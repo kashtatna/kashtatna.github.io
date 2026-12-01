@@ -5,7 +5,7 @@
    - Cold never lowers the rating; it only adds a reminder to bring a لحاف.
    - Green hour: wind up to 15 km/h, gusts up to 25, no rain, no dust.
    - Red hour: wind 20 or more, gusts 35 or more, thunder, heavy rain, or thick dust.
-     (The night of 7 Nov in البر الغربي, wind 18 to 21 with gusts 26 to 36, was «غير محتمل».)
+     (The night of 7 Nov in السالمي, wind 18 to 21 with gusts 26 to 36, was «غير محتمل».)
    - Yellow hour: anything in between, or stifling humidity, fog, or heat above 38.
    - The stretch is red when two or more hours are red; yellow when one hour is red or a third
      of the hours are yellow; green otherwise.
