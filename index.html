@@ -326,6 +326,17 @@
   /* Calculator */
   .calc { display: flex; flex-direction: column; gap: 16px; padding-top: 18px; }
   .calc .note { margin: 4px 0 0; }
+
+  /* Useful links */
+  .lk-main { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+  .lk-text { flex: 1; min-width: 0; }
+  .lk-text strong { display: block; font-size: 17px; }
+  .lk-text .note { display: block; margin: 2px 0 0; }
+  .lk-go { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px;
+    background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; line-height: 1; }
+  .lk-go svg { width: 16px; height: 16px; }
+  .lk-hint { margin: 0; font-size: 14px; }
+  .lk-main:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
   .card {
     display: flex;
     flex-direction: column;
@@ -595,7 +606,7 @@
     transition: opacity .2s ease, visibility 0s linear .2s;
   }
   body.loading .loader { opacity: 1; visibility: visible; transition: opacity .2s ease; }
-  body.loading[data-view="calculator"] .loader { opacity: 0; visibility: hidden; }
+  body.loading[data-view="calculator"] .loader, body.loading[data-view="links"] .loader { opacity: 0; visibility: hidden; }
   .loader .gear { display: block; width: 60px; height: 60px; color: var(--accent); animation: gear-turn 1.6s linear infinite; }
   @keyframes gear-turn { to { transform: rotate(360deg); } }
   body.loading #viewHome, body.loading #viewItems, body.loading #nameCard { visibility: hidden; }
@@ -659,6 +670,7 @@
     <nav class="tabs" aria-label="أقسام الصفحة">
       <button type="button" class="tab" data-tab="items">الأغراض</button>
       <button type="button" class="tab" data-tab="calculator">حاسبة الماچلة</button>
+      <button type="button" class="tab" data-tab="links">روابط مفيدة</button>
     </nav>
   </header>
 
@@ -865,6 +877,23 @@
 
     <p class="note">المعدلات للشخص في الوجبة: 4 بيضات وخبزتين في الريوق، و120 غرام عيش مع نص دجاجة أو 350 غرام لحم بالعظم في الغدا والعشا. وللشخص في كل يوم من أيام الطلعة: كيسين بطاط و3 ككاوات.</p>
   </section>
+
+  <section id="viewLinks" class="calc" hidden aria-labelledby="linksTitle" data-view="links">
+    <div>
+      <h2 id="linksTitle">روابط مفيدة</h2>
+      <p class="note">أدلة تنفعك بالكشتة.</p>
+    </div>
+    <div class="card">
+      <a class="lk-main" href="knots.html" download="دليل-الربطات.html">
+        <span class="lk-text">
+          <strong>دليل الربطات</strong>
+          <span class="note">ثمان ربطات بالصور خطوة خطوة: حبال الخيمة، تثبيت الحمولة، وصل حبلين، وغيرها.</span>
+        </span>
+        <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>تنزيل</span>
+      </a>
+      <p class="note lk-hint">ينزل الملف على تلفونك ويبقى معاك. بعدها تلقاه بالتنزيلات، ويفتح بدون نت.</p>
+    </div>
+  </section>
 </div>
 <div id="loader" class="loader" role="status">
   <svg class="gear" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd" d="M41.9 14.92L43.88 6.43A44 44 0 0 1 56.12 6.43L58.1 14.92A36 36 0 0 1 69.08 19.47L76.48 14.86A44 44 0 0 1 85.14 23.52L80.53 30.92A36 36 0 0 1 85.08 41.9L93.57 43.88A44 44 0 0 1 93.57 56.12L85.08 58.1A36 36 0 0 1 80.53 69.08L85.14 76.48A44 44 0 0 1 76.48 85.14L69.08 80.53A36 36 0 0 1 58.1 85.08L56.12 93.57A44 44 0 0 1 43.88 93.57L41.9 85.08A36 36 0 0 1 30.92 80.53L23.52 85.14A44 44 0 0 1 14.86 76.48L19.47 69.08A36 36 0 0 1 14.92 58.1L6.43 56.12A44 44 0 0 1 6.43 43.88L14.92 41.9A36 36 0 0 1 19.47 30.92L14.86 23.52A44 44 0 0 1 23.52 14.86L30.92 19.47A36 36 0 0 1 41.9 14.92ZM65 50 A15 15 0 1 0 35 50 A15 15 0 1 0 65 50 Z"/></svg>
@@ -910,7 +939,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var nameCard = $("nameCard"), nameForm = $("nameForm"), nameInput = $("nameInput");
-  var viewItems = $("viewItems"), viewCalc = $("viewCalc");
+  var viewItems = $("viewItems"), viewCalc = $("viewCalc"), viewLinks = $("viewLinks");
   var meName = $("meName"), syncNote = $("syncNote"), list = $("list"), sharedList = $("sharedList");
   var doneNum = $("doneNum"), totalNum = $("totalNum"), leftText = $("leftText");
   var bar = $("bar"), barFill = $("barFill"), filterBtn = $("filterBtn"), resetBtn = $("resetBtn");
@@ -2053,6 +2082,7 @@
     viewItems.hidden = key !== "items" || needName || !CODE;
     viewHome.hidden = key !== "items" || needName || !!CODE;
     viewCalc.hidden = key !== "calculator";
+    viewLinks.hidden = key !== "links";
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
       t.setAttribute("aria-current", t.getAttribute("data-tab") === key ? "page" : "false");
     });
