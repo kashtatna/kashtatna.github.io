@@ -78,9 +78,12 @@
     });
     if (!n) return { level: null, score: null, reds: 0, yellows: 0, hours: 0 };
     var level = reds >= 2 ? RED : (reds === 1 || yellows * 3 >= n) ? YELLOW : GREEN;
-    var band = level === GREEN ? [8, 10] : level === YELLOW ? [5, 7.5] : [1, 4.5];
-    var score = Math.min(band[1], Math.max(band[0], sum / n));
-    return { level: level, score: Math.round(score * 2) / 2, reds: reds, yellows: yellows, hours: n };
+    return { level: level, score: inBand(level, sum / n), reds: reds, yellows: yellows, hours: n };
+  }
+  var BANDS = [[8, 10], [5, 7.5], [1, 4.5]];
+  function inBand(level, v) {
+    var band = BANDS[level];
+    return Math.round(Math.min(band[1], Math.max(band[0], v)) * 2) / 2;
   }
 
   /* "7 المغرب", "12 بالليل", "4 الفجر"… */
@@ -236,6 +239,71 @@
     return { rows: rows, cold: cold };
   }
 
+  /* ---------- trips of more than one night ---------- */
+
+  function nightsWord(n) { return n === 1 ? "ليلة وحدة" : n === 2 ? "ليلتين" : n <= 10 ? n + " ليالي" : n + " ليلة"; }
+
+  /* Cut a stretch into kashta days, noon to noon, so each piece holds one night, named the way
+     people say it: Thursday 4 pm to Friday noon is "ليلة الجمعة". A piece with no night in it
+     (a morning at the start, an afternoon at the end) joins its neighbour. */
+  function splitNights(hours, dw) {
+    var cuts = [0];
+    for (var i = 1; i < hours.length; i++) if (+hours[i].time.slice(11, 13) === 12) cuts.push(i);
+    var parts = cuts.map(function (a, k) { return [a, (k + 1 < cuts.length ? cuts[k + 1] : hours.length) - 1]; });
+    function nightIn(p) {
+      for (var j = p[0]; j <= p[1]; j++) if (+hours[j].time.slice(11, 13) === 0) return hours[j].time;
+      return null;
+    }
+    for (var k = 0; k < parts.length && parts.length > 1;) {
+      if (nightIn(parts[k])) { k++; continue; }
+      if (k > 0) { parts[k - 1][1] = parts[k][1]; parts.splice(k, 1); }
+      else { parts[1][0] = parts[0][0]; parts.splice(0, 1); }
+    }
+    return parts.map(function (p) {
+      var night = nightIn(p);
+      return { a: p[0], b: p[1], label: night ? "ليلة " + dayName(night) : (dw || dayName)(hours[p[0]].time) };
+    });
+  }
+
+  /* A trip: each night rated on its own with the agreed rule; the trip is red when more than
+     half the nights are red, green when every night is green, yellow otherwise. */
+  function tripOverall(nights) {
+    var n = nights.length, reds = 0, greens = 0, sum = 0;
+    nights.forEach(function (x) {
+      if (x.level === RED) reds++;
+      if (x.level === GREEN) greens++;
+      sum += x.score;
+    });
+    var level = reds * 2 > n ? RED : greens === n ? GREEN : YELLOW;
+    return { level: level, score: inBand(level, sum / n), reds: reds };
+  }
+
+  /* The verdict for any stretch: one night as agreed, or a trip night by night. */
+  function judge(hours, rated, dw) {
+    var multi = hours[0].time.slice(0, 10) !== hours[hours.length - 1].time.slice(0, 10);
+    var parts = splitNights(hours, dw);
+    if (parts.length < 2) {
+      var o = overall(rated);
+      o.reasons = reasons(hours, rated, multi, dw);
+      o.nights = null;
+      return o;
+    }
+    var nights = parts.map(function (p) {
+      var h = hours.slice(p.a, p.b + 1), r = rated.slice(p.a, p.b + 1), x = overall(r);
+      var m = h[0].time.slice(0, 10) !== h[h.length - 1].time.slice(0, 10);
+      return { label: p.label, a: p.a, b: p.b, start: h[0].time, level: x.level, score: x.score, reasons: reasons(h, r, m, dw) };
+    });
+    var t = tripOverall(nights);
+    var counts = [0, 0, 0];
+    nights.forEach(function (x) { counts[x.level]++; });
+    var said = [];
+    [GREEN, YELLOW, RED].forEach(function (l) { if (counts[l]) said.push(LABELS[l] + " " + nightsWord(counts[l])); });
+    var worst = nights.slice().sort(function (x, y) { return y.level - x.level || x.score - y.score; })[0];
+    t.reasons = [said.join("، و") + ".", worst.level === GREEN ? reasons(hours, rated, multi, dw)[0] : "أسوأها " + worst.label + ": " + worst.reasons[0]];
+    t.nights = nights;
+    return t;
+  }
+
   /* Days between today and the start: high up to 2, medium up to 7, low after that. */
   function confidence(daysAhead) {
     return daysAhead <= 2 ? "عالية" : daysAhead <= 7 ? "متوسطة" : "ضعيفة";
@@ -244,6 +312,7 @@
   var api = {
     T: T, GREEN: GREEN, YELLOW: YELLOW, RED: RED, LABELS: LABELS, DAYS: DAYS,
     rateHour: rateHour, overall: overall, reasons: reasons, details: details, confidence: confidence,
+    splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord,
     hourLabel: hourLabel, timeLabel: timeLabel, dayName: dayName, dirName: dirName, mainDir: mainDir,
     degrees: degrees, dustWord: dustWord
   };

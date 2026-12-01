@@ -93,11 +93,18 @@
     display: flex; flex-direction: column; gap: 10px; padding: 14px;
     background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
   }
-  .places, .quick, .layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .duo button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-  .duo svg { width: 18px; height: 18px; flex: none; }
-  .duo button[aria-busy="true"] { opacity: .7; }
+  .places, .quick, .layers, .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .acts button { padding: 6px 4px; }
+  .acts button[aria-busy="true"] { opacity: .7; }
+  .search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
+  .search input {
+    width: 100%; min-width: 0; font: inherit; font-size: 16px; min-height: 42px; padding: 6px 12px;
+    border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  .search input::placeholder { color: var(--muted); }
+  .search button { padding: 6px 18px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .results { display: flex; flex-direction: column; gap: 6px; }
+  .results button { display: block; width: 100%; padding: 8px 12px; text-align: start; }
 
   .when { display: grid; grid-template-columns: auto minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; align-items: center; }
   .when .lab { font-weight: 600; font-size: 15px; color: var(--muted); min-width: 26px; }
@@ -163,6 +170,19 @@
   .rwhy { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
   .rscore { flex: none; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.4; }
   .rscore b { font-size: 18px; color: var(--ink); }
+  .nights li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; }
+
+  /* The full-screen map for picking a spot. */
+  html.noscroll, html.noscroll body { overflow: hidden; }
+  .picker { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; background: var(--bg); }
+  .pk-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 16px 2px; }
+  .pk-close { width: 42px; padding: 0; display: grid; place-items: center; }
+  .pk-close svg { width: 20px; height: 20px; }
+  .pk-hint { padding: 0 16px 8px; }
+  .pk-map { flex: 1; min-height: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .pk-foot { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .pk-ok { width: 100%; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .pk-ok:disabled { opacity: .45; cursor: default; }
 
   .mapbox { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); height: min(70vh, 620px); min-height: 380px; }
   .mapbox iframe { display: block; width: 100%; height: 100%; border: 0; }
@@ -197,10 +217,16 @@
     <div class="card">
       <h2 class="mini">وين؟</h2>
       <div class="places" id="places" role="group" aria-label="المكان"></div>
-      <div class="duo">
-        <button type="button" id="meBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="meText">موقعي الحين</span></button>
-        <button type="button" id="compareBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>قارن كل المناطق</span></button>
+      <div class="acts">
+        <button type="button" id="meBtn" aria-pressed="false"><span id="meText">موقعي الحين</span></button>
+        <button type="button" id="pickBtn" aria-pressed="false">من الخريطة</button>
+        <button type="button" id="compareBtn" aria-pressed="false" aria-label="قارن كل المناطق">قارن الكل</button>
       </div>
+      <form class="search" id="searchForm" role="search">
+        <input type="search" id="q" placeholder="دوّر على أي مكان…" enterkeyhint="search" autocomplete="off" aria-label="اسم المكان">
+        <button type="submit">دوّر</button>
+      </form>
+      <div class="results" id="results" hidden></div>
       <h2 class="mini">متى؟</h2>
       <div class="quick" id="quick" role="group" aria-label="وقت سريع">
         <button type="button" data-q="tonight" aria-pressed="false">الليلة</button>
@@ -223,7 +249,7 @@
     <div class="foot">
       <p class="src"><span id="updated"></span> <button type="button" class="linkish" id="refresh" hidden>حدّث</button></p>
       <p class="src">مصدر البيانات:</p>
-      <p class="src" dir="ltr" lang="en"><a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> · <a href="https://atmosphere.copernicus.eu/" rel="noopener">Copernicus CAMS</a></p>
+      <p class="src" dir="ltr" lang="en"><a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> · <a href="https://atmosphere.copernicus.eu/" rel="noopener">Copernicus CAMS</a> · <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap</a></p>
     </div>
   </main>
 
@@ -239,16 +265,27 @@
   </section>
 </div>
 
+<div class="picker" id="picker" role="dialog" aria-modal="true" aria-labelledby="pickTitle" hidden>
+  <div class="pk-head">
+    <h2 id="pickTitle">اختار مكان الكشتة</h2>
+    <button type="button" class="pk-close" id="pickClose" aria-label="سكّر الخريطة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <p class="note pk-hint" id="pickHint"></p>
+  <div class="pk-map" id="pickMap" dir="ltr"></div>
+  <div class="pk-foot"><button type="button" class="pk-ok" id="pickOk" disabled>اعتمد هالمكان</button></div>
+</div>
+
 <template id="tplLoading"><div class="card loading" role="status"><svg class="gear" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd" d="M41.9 14.92L43.88 6.43A44 44 0 0 1 56.12 6.43L58.1 14.92A36 36 0 0 1 69.08 19.47L76.48 14.86A44 44 0 0 1 85.14 23.52L80.53 30.92A36 36 0 0 1 85.08 41.9L93.57 43.88A44 44 0 0 1 93.57 56.12L85.08 58.1A36 36 0 0 1 80.53 69.08L85.14 76.48A44 44 0 0 1 76.48 85.14L69.08 80.53A36 36 0 0 1 58.1 85.08L56.12 93.57A44 44 0 0 1 43.88 93.57L41.9 85.08A36 36 0 0 1 30.92 80.53L23.52 85.14A44 44 0 0 1 14.86 76.48L19.47 69.08A36 36 0 0 1 14.92 58.1L6.43 56.12A44 44 0 0 1 6.43 43.88L14.92 41.9A36 36 0 0 1 19.47 30.92L14.86 23.52A44 44 0 0 1 23.52 14.86L30.92 19.47A36 36 0 0 1 41.9 14.92ZM65 50 A15 15 0 1 0 35 50 A15 15 0 1 0 65 50 Z"/></svg><span>نجيب حالة الجو…</span></div></template>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="rate.js?v=2"></script>
+<script src="rate.js?v=3"></script>
 <script>
 (function () {
   "use strict";
   /* The weather page. It asks Open-Meteo for the six places in one call (and dust in a second
-     call), rates the chosen hours with rate.js, and tints the page by the verdict. Nothing is
-     saved anywhere except the last place chosen, on this phone. */
+     call), rates the chosen hours with rate.js, and tints the page by the verdict. Any other
+     place can be found by name or picked on a map (both through OpenStreetMap), or taken from
+     the phone's location. Nothing is saved except the last of the six places chosen. */
   var WX = window.WX;
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -262,12 +299,13 @@
     { id: "zulfi", name: "الزلفي", lat: 26.30, lon: 44.80 },
     { id: "hail", name: "حايل", lat: 27.50, lon: 41.50 }
   ];
-  var ME = { lat: null, lon: null };
   var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
   var HOURLY = "temperature_2m,dew_point_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility";
+  var OSM = "https://nominatim.openstreetmap.org/";
   var DAYS_AHEAD = 16;
   var STALE_MS = 30 * 60 * 1000;
   var HOUR_HINT = "الرقم بالمربع هو سرعة الهوا. اضغط على أي ساعة تشوف تفاصيلها.";
+  var PICK_HINT = "اضغط على مكان الكشتة بالخريطة. تقدر تقرب وتبعد بأصبعين.";
   var TINT = { light: ["#E2F1E6", "#FAEFC9", "#F7DDD9", "#F2F4EE"], dark: ["#0E2016", "#231C07", "#2A1311", "#111614"] };
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
@@ -279,14 +317,18 @@
   function addDays(iso, n) { var d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); }
   function daysBetween(a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5); }
   function placeIndex(id) { for (var i = 0; i < PLACES.length; i++) if (PLACES[i].id === id) return i; return -1; }
+  /* About a kilometre: plenty for a forecast, and it keeps an exact spot private. */
+  function round2(v) { return Math.round(v * 100) / 100; }
 
   var saved = lsGet("wxPlace");
   var S = {
-    place: placeIndex(saved) >= 0 ? saved : "west",
+    place: placeIndex(saved) >= 0 ? saved : "west",   /* one of the six, or "pt" for S.pt */
     compare: false,
     today: isoDay(kNow()),
     day: 0, from: 16, to: 8, toDay: 1, quick: null, clamped: false,
-    fixed: null, err: false, me: null, meErr: false, locating: false, loadedAt: 0,
+    fixed: null, err: false, loadedAt: 0,
+    pt: null,   /* { kind: "me" | "search" | "map", name, lat, lon, hours, err } */
+    locating: false,
     view: "check", overlay: "rain", mapSrc: ""
   };
 
@@ -321,7 +363,9 @@
     var end = S.toDay === 0 || (S.toDay === 1 && S.to < 4) ? WX.hourLabel(S.to) : at(S.day + S.toDay, S.to);
     var t = "من " + start + " لين " + end;
     if (!long) return t;
-    return "يعني " + t + "، " + hoursWord(S.toDay * 24 + S.to - S.from) + "." + (S.clamped ? " التوقع يوصل لين هني بس." : "");
+    var nights = S.toDay + (S.from === 0 ? 1 : 0);   /* midnights inside the stretch */
+    var size = nights >= 2 ? WX.nightsWord(nights) : hoursWord(S.toDay * 24 + S.to - S.from);
+    return "يعني " + t + "، " + size + "." + (S.clamped ? " التوقع يوصل لين هني بس." : "");
   }
   function syncWhen() {
     $("day").value = String(S.day);
@@ -329,7 +373,7 @@
     $("to").value = String(S.to);
     var td = $("toDay");
     td.innerHTML = "";
-    for (var k = 0; k <= 2 && S.day + k < DAYS_AHEAD; k++) td.add(new Option(dayWord(S.day + k), String(k)));
+    for (var k = 0; S.day + k < DAYS_AHEAD; k++) td.add(new Option(dayOption(S.day + k), String(k)));
     td.value = String(S.toDay);
     each(document.querySelectorAll("#quick button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-q") === S.quick)); });
     $("span").textContent = spanText(true);
@@ -417,13 +461,27 @@
       else { S.err = true; render(); }
     });
   }
-  function loadMe(keep) {
-    S.meErr = false;
-    if (keep !== true) { S.me = null; render(); }
-    return load([ME]).then(function (r) { S.me = r[0]; render(); }, function () {
-      if (keep === true && S.me) toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية.");
-      else { S.meErr = true; render(); }
+  /* The extra point: my location, a place found by name, or a spot picked on the map. */
+  function loadPt(keep) {
+    var pt = S.pt;
+    pt.err = false;
+    if (keep !== true) { pt.hours = null; render(); }
+    return load([pt]).then(function (r) {
+      if (S.pt !== pt) return;
+      pt.hours = r[0];
+      render();
+    }, function () {
+      if (S.pt !== pt) return;
+      if (keep === true && pt.hours) toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية.");
+      else { pt.err = true; render(); }
     });
+  }
+  function usePoint(pt) {
+    S.pt = pt;
+    S.compare = false;
+    S.place = "pt";
+    loadPt();
+    mapUpdate();
   }
   function refresh() {
     var today = isoDay(kNow());
@@ -435,7 +493,7 @@
       syncWhen();
     }
     loadFixed();
-    if (S.place === "me" && ME.lat !== null) loadMe(true);
+    if (S.place === "pt" && S.pt) loadPt(true);
   }
 
   /* ---------- rating and drawing ---------- */
@@ -443,9 +501,8 @@
     var a = S.day * 24 + S.from, b = Math.min(hours.length - 1, (S.day + S.toDay) * 24 + S.to);
     var slice = hours.slice(a, b + 1);
     if (!slice.length) return null;
-    var rated = slice.map(WX.rateHour), o = WX.overall(rated);
-    var multi = slice[0].time.slice(0, 10) !== slice[slice.length - 1].time.slice(0, 10);
-    o.reasons = WX.reasons(slice, rated, multi, dayWordIso);
+    var rated = slice.map(WX.rateHour);
+    var o = WX.judge(slice, rated, dayWordIso);
     o.det = WX.details(slice);
     o.slice = slice;
     o.rated = rated;
@@ -490,23 +547,32 @@
     }).join("");
   }
   function render() {
+    if (S.place === "pt" && !S.pt) S.place = "west";
     syncPlaces();
-    var out = $("out"), meMode = !S.compare && S.place === "me";
-    if (meMode ? S.meErr : S.err) return showError(out, meMode);
-    var hours = S.compare ? S.fixed : meMode ? S.me : S.fixed && S.fixed[placeIndex(S.place)];
+    var out = $("out"), pt = !S.compare && S.place === "pt" ? S.pt : null;
+    if (pt ? pt.err : S.err) return showError(out, !!pt);
+    var hours = S.compare ? S.fixed : pt ? pt.hours : S.fixed && S.fixed[placeIndex(S.place)];
     if (!hours) { tint(null); out.innerHTML = $("tplLoading").innerHTML; return; }
-    if (S.compare) renderCompare(out); else renderOne(out, hours);
+    if (S.compare) renderCompare(out);
+    else renderOne(out, hours, pt ? pt.name : PLACES[placeIndex(S.place)].name);
   }
-  function showError(out, meMode) {
+  function showError(out, isPt) {
     tint(null);
     out.innerHTML = '<div class="card"><p class="note">ما قدرنا نجيب حالة الجو. شيك على النت وجرب مرة ثانية.</p>' +
       '<button type="button" id="retry">جرب مرة ثانية</button></div>';
-    $("retry").addEventListener("click", function () { if (meMode) loadMe(); else loadFixed(); });
+    $("retry").addEventListener("click", function () { if (isPt) loadPt(); else loadFixed(); });
   }
-  function renderOne(out, hours) {
+  function nightsHTML(o) {
+    return '<div class="card"><h2>ليلة بليلة</h2><ol class="rank nights">' + o.nights.map(function (x) {
+      var far = daysBetween(S.today, x.start.slice(0, 10)) > 7;
+      return '<li><span class="dot" data-l="' + x.level + '"></span><span class="rtext"><span class="rname">' + esc(x.label) +
+        '</span><span class="rwhy">' + esc((far ? "بعيد، خذه كفكرة. " : "") + x.reasons[0]) + '</span></span><span class="rscore">' +
+        WX.LABELS[x.level] + "<br><b>" + x.score + "</b></span></li>";
+    }).join("") + "</ol></div>";
+  }
+  function renderOne(out, hours, name) {
     var o = analyse(hours);
     if (!o) { tint(null); out.innerHTML = '<div class="card"><p class="note">ما فيه توقع لهالوقت.</p></div>'; return; }
-    var name = S.place === "me" ? "موقعك" : PLACES[placeIndex(S.place)].name;
     tint(o.level);
     out.innerHTML =
       '<div class="card verdict">' +
@@ -516,6 +582,7 @@
         (o.det.cold ? '<p class="cold">' + esc(o.det.cold) + "</p>" : "") +
         confHTML() +
       "</div>" +
+      (o.nights ? nightsHTML(o) : "") +
       '<div class="card"><h2>التفاصيل</h2><dl class="rows">' +
         o.det.rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") +
       "</dl></div>" +
@@ -555,14 +622,17 @@
       var b = e.target.closest("button");
       if (!b) return;
       choosePlace(b.getAttribute("data-id"));
-      $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+      showOut();
     });
   }
+  function showOut() { $("out").scrollIntoView({ behavior: "smooth", block: "start" }); }
 
   /* ---------- places ---------- */
   function syncPlaces() {
+    var pt = !S.compare && S.place === "pt" ? S.pt : null;
     each($("places").children, function (b) { b.setAttribute("aria-pressed", String(!S.compare && S.place === b.getAttribute("data-id"))); });
-    $("meBtn").setAttribute("aria-pressed", String(!S.compare && S.place === "me"));
+    $("meBtn").setAttribute("aria-pressed", String(!!pt && pt.kind === "me"));
+    $("pickBtn").setAttribute("aria-pressed", String(!!pt && pt.kind === "map"));
     $("compareBtn").setAttribute("aria-pressed", String(S.compare));
   }
   function choosePlace(id) {
@@ -582,26 +652,125 @@
     function done() { S.locating = false; btn.removeAttribute("aria-busy"); $("meText").textContent = "موقعي الحين"; }
     navigator.geolocation.getCurrentPosition(function (pos) {
       done();
-      /* About a kilometre is plenty for a forecast, and keeps the exact spot private. */
-      var lat = Math.round(pos.coords.latitude * 100) / 100, lon = Math.round(pos.coords.longitude * 100) / 100;
-      var moved = lat !== ME.lat || lon !== ME.lon;
-      ME.lat = lat; ME.lon = lon;
-      S.compare = false;
-      S.place = "me";
-      if (moved || !S.me) loadMe(); else render();
-      mapUpdate();
+      var lat = round2(pos.coords.latitude), lon = round2(pos.coords.longitude), p = S.pt;
+      if (p && p.kind === "me" && p.lat === lat && p.lon === lon && p.hours) {
+        S.compare = false;
+        S.place = "pt";
+        render();
+        mapUpdate();
+      } else usePoint({ kind: "me", name: "موقعك", lat: lat, lon: lon });
     }, function (err) {
       done();
       toast(err && err.code === 1 ? "ما عطيت المتصفح إذن الموقع. فعّله من الإعدادات وجرب مرة ثانية." : "ما قدرنا نعرف موقعك. جرب مرة ثانية.");
     }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   }
 
-  /* ---------- the map ---------- */
+  /* ---------- find a place by name: OpenStreetMap, Kuwait and Saudi only ---------- */
+  var lastOsm = 0, found = [];
+  /* OpenStreetMap asks for one request a second at most. */
+  function osm(path) {
+    var wait = Math.max(0, lastOsm + 1100 - Date.now());
+    lastOsm = Date.now() + wait;
+    return new Promise(function (ok) { setTimeout(ok, wait); }).then(function () { return getJSON(OSM + path); });
+  }
+  function search(q) {
+    var box = $("results");
+    box.hidden = false;
+    box.innerHTML = '<p class="note">ندور…</p>';
+    osm("search?format=jsonv2&limit=6&countrycodes=kw,sa&accept-language=ar&q=" + encodeURIComponent(q)).then(function (list) {
+      found = (list || []).map(function (x) {
+        var parts = String(x.display_name || "").split(/\s*[,،]\s*/).filter(function (p) { return p && !/^[\d\s-]+$/.test(p); });
+        var name = x.name || parts[0] || q;
+        var rest = parts.slice(1).filter(function (p) { return p !== name; });
+        return { name: name, where: rest.slice(-3).join("، "), lat: +x.lat, lon: +x.lon };
+      }).filter(function (r) { return isFinite(r.lat) && isFinite(r.lon); });
+      if (!found.length) { box.innerHTML = '<p class="note">ما لقيت مكان بهالاسم. جرب اسم ثاني، أو اختار من الخريطة.</p>'; return; }
+      box.innerHTML = found.map(function (r, i) {
+        return '<button type="button" data-i="' + i + '"><span class="rname">' + esc(r.name) + '</span><span class="rwhy">' + esc(r.where) + "</span></button>";
+      }).join("");
+    }, function () { box.innerHTML = '<p class="note">ما قدرنا ندور الحين. شيك على النت وجرب مرة ثانية.</p>'; });
+  }
+
+  /* ---------- pick a spot on a map ---------- */
+  var leaflet = null, pick = { map: null, dot: null, at: null };
+  function loadLeaflet() {
+    if (leaflet) return leaflet;
+    leaflet = new Promise(function (ok, bad) {
+      var css = document.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "vendor/leaflet.css?v=1.9.4";
+      document.head.appendChild(css);
+      var js = document.createElement("script");
+      js.src = "vendor/leaflet.js?v=1.9.4";
+      js.onload = function () { ok(window.L); };
+      js.onerror = function () { leaflet = null; bad(new Error("leaflet")); };
+      document.head.appendChild(js);
+    });
+    return leaflet;
+  }
+  /* Where the page is now: the extra point, or one of the six. */
+  function here() {
+    if (S.place === "pt" && S.pt) return S.pt;
+    return PLACES[placeIndex(S.place)] || PLACES[0];
+  }
+  function openPicker() {
+    $("picker").hidden = false;
+    document.documentElement.classList.add("noscroll");
+    pick.at = null;
+    $("pickOk").disabled = true;
+    $("pickHint").textContent = PICK_HINT;
+    loadLeaflet().then(function (L) {
+      var c = here();
+      if (!pick.map) {
+        pick.map = L.map("pickMap", { zoomControl: true }).setView([c.lat, c.lon], 8);
+        pick.map.attributionControl.setPrefix("");
+        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 17, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+        }).addTo(pick.map);
+        pick.map.on("click", function (e) { setPick(L, e.latlng.wrap()); });
+      } else pick.map.setView([c.lat, c.lon], 8);
+      if (pick.dot) { pick.dot.remove(); pick.dot = null; }
+      setTimeout(function () { pick.map.invalidateSize(); }, 50);
+    }, function () {
+      closePicker();
+      toast("ما قدرنا نفتح الخريطة. شيك على النت وجرب مرة ثانية.");
+    });
+  }
+  function setPick(L, ll) {
+    pick.at = ll;
+    if (pick.dot) pick.dot.setLatLng(ll);
+    else pick.dot = L.circleMarker(ll, { radius: 10, color: "#FFFFFF", weight: 3, fillColor: "#C5372B", fillOpacity: 1 }).addTo(pick.map);
+    $("pickOk").disabled = false;
+    $("pickHint").textContent = "تمام. اضغط «اعتمد هالمكان»، أو اضغط على مكان ثاني.";
+  }
+  function closePicker() {
+    $("picker").hidden = true;
+    document.documentElement.classList.remove("noscroll");
+  }
+  function confirmPick() {
+    if (!pick.at) return;
+    var pt = { kind: "map", name: "نقطة على الخريطة", lat: round2(pick.at.lat), lon: round2(pick.at.lng) };
+    closePicker();
+    usePoint(pt);
+    showOut();
+    /* Give the spot a name people know: the nearest village, or the area it is in. */
+    osm("reverse?format=jsonv2&zoom=12&accept-language=ar&lat=" + pt.lat + "&lon=" + pt.lon).then(function (j) {
+      var a = (j && j.address) || {};
+      var near = a.village || a.town || a.city || a.hamlet || a.suburb;
+      var area = a.county || a.state_district || a.state;
+      var name = near ? "قرب " + near : area ? "بر " + area : "";
+      if (!name || S.pt !== pt) return;
+      pt.name = name;
+      render();
+      mapUpdate();
+    }, function () {});
+  }
+
+  /* ---------- the weather map ---------- */
   function mapCenter() {
     if (S.compare) return { lat: 27.8, lon: 45.2, zoom: 5, marker: false, name: "الكويت والسعودية" };
-    if (S.place === "me" && ME.lat !== null) return { lat: ME.lat, lon: ME.lon, zoom: 6, marker: true, name: "موقعك" };
-    var p = PLACES[placeIndex(S.place)] || PLACES[0];
-    return { lat: p.lat, lon: p.lon, zoom: 6, marker: true, name: p.name };
+    var c = here();
+    return { lat: c.lat, lon: c.lon, zoom: 6, marker: true, name: c.name };
   }
   function mapUpdate() {
     if (S.view !== "map") return;
@@ -640,7 +809,26 @@
   });
   $("places").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) choosePlace(b.getAttribute("data-id")); });
   $("meBtn").addEventListener("click", locate);
+  $("pickBtn").addEventListener("click", openPicker);
+  $("pickClose").addEventListener("click", closePicker);
+  $("pickOk").addEventListener("click", confirmPick);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
   $("compareBtn").addEventListener("click", function () { S.compare = !S.compare; render(); mapUpdate(); });
+  $("searchForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var q = $("q").value.trim();
+    if (q.length < 2) { toast("اكتب اسم المكان أول."); return; }
+    $("q").blur();
+    search(q);
+  });
+  $("results").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    var r = found[+b.getAttribute("data-i")];
+    $("results").hidden = true;
+    usePoint({ kind: "search", name: r.name, lat: round2(r.lat), lon: round2(r.lon) });
+    showOut();
+  });
   $("quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) preset(b.getAttribute("data-q")); });
   $("day").addEventListener("change", function () { S.day = +this.value; onWhen(); });
   $("from").addEventListener("change", function () { S.from = +this.value; onWhen(); });
