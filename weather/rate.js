@@ -1,43 +1,57 @@
 /* How the weather page rates a stretch of hours for a kashta. Pure functions with no page
    code, so the same rules run in the page and in the tests.
 
-   The rules were agreed with Abdullah and come from his own notes on past nights:
-   - Cold never lowers the rating; it only adds a reminder to bring a لحاف.
-   - Green hour: wind up to 15 km/h, gusts up to 25, no rain, no dust.
-   - Red hour: wind 20 or more, gusts 35 or more, thunder, heavy rain, or thick dust.
+   Colours, agreed with Abdullah from his notes on real nights:
+   - Red hour: wind 20 km/h or more, gusts 35 or more, or thick dust.
      (The night of 7 Nov in السالمي, wind 18 to 21 with gusts 26 to 36, was «غير محتمل».)
-   - Yellow hour: anything in between, or stifling humidity, fog, or heat above 38.
-   - The stretch is red when two or more hours are red; yellow when one hour is red or a third
-     of the hours are yellow; green otherwise.
-   Dust is the CAMS forecast of dust near the ground. Its levels here were set against a real
-   day: about 950 µg/m³ while Kuwait airport saw 3.4 km of visibility in rain, so 400 is where
-   dust starts to show in the air and 1000 is a dusty day. */
+   - Yellow hour: wind above 15, gusts above 25, dust, stifling humidity, fog, heat above 38;
+     and, for safety, thunder (lightning) and torrential rain (floods in the شعبان).
+   - Green hour otherwise. Rain, clouds and cold never make an hour worse: he likes them.
+   - A night is red with two red hours or more; yellow with one red hour, any thunder or
+     torrential rain, or a third of its time yellow (evening hours count double); green
+     otherwise.
+   Dust is the CAMS forecast of dust near the ground: about 950 µg/m³ came with 3.4 km of
+   visibility at Kuwait airport in rain, so 400 is where dust shows and 1000 is a dusty day.
+
+   The score out of 10 stays inside its colour. Each hour starts at 10 and loses a little at a
+   time for wind, gusts, dust, humidity and heat, and gains a little for cold, clouds and rain;
+   calm wind loses nothing. The hours people sit outside, 3 pm to midnight, count double.
+
+   Days are named the way people say them: the small hours belong to the night before, so
+   Friday 1:00 is "الخميس 1 بالليل", and the night from Thursday evening is "الخميس بالليل". */
 (function (root) {
   "use strict";
 
   var T = {
     windYellow: 15, windRed: 20,         // km/h, sustained: yellow above 15, red from 20
     gustYellow: 25, gustRed: 35,         // km/h: yellow above 25, red from 35
-    rainYellow: 0.1, rainRed: 2,         // mm in the hour
-    chanceYellow: 50,                    // percent chance of rain
     dustLight: 150, dustYellow: 400, dustRed: 1000,   // µg/m³ near the ground
     dewYellow: 24,                       // °C dew point: stifling from here
     visYellow: 1000,                     // m
     heatYellow: 38,                      // °C
+    torrent: 8,                          // mm in one hour: flash-flood rain
     coldNote: 12                         // °C: from this down, remind them of a لحاف
   };
   var GREEN = 0, YELLOW = 1, RED = 2;
   var LABELS = ["ممتاز", "نص ونص", "سيئ جداً"];
+  var BANDS = [[8, 10], [5, 7.5], [1, 4.5]];
   var DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   var DIRS = ["شمالي", "شمالي شرقي", "شرقي", "جنوبي شرقي", "جنوبي", "جنوبي غربي", "غربي", "شمالي غربي"];
 
   function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
   function round(v) { return Math.round(v); }
+  function clamp(level, v) { var b = BANDS[level]; return Math.min(b[1], Math.max(b[0], v)); }
+  function inBand(level, v) { return Math.round(clamp(level, v) * 10) / 10; }
+  /* The hours people sit outside count double. */
+  function weightOf(iso) { return +String(iso).slice(11, 13) >= 15 ? 2 : 1; }
 
-  /* One hour: {wind, gust, code, rain, chance, dust, dew, vis, temp} → {level, score, flags}. */
+  /* One hour: {time, wind, gust, code, rain, chance, dust, dew, vis, temp, cloud}
+     → {level, score, flags, w}. */
   function rateHour(h) {
-    var w = num(h.wind), g = num(h.gust), code = num(h.code), rain = num(h.rain);
-    var chance = num(h.chance), dust = num(h.dust), dew = num(h.dew), vis = num(h.vis), temp = num(h.temp);
+    var w = num(h.wind), g = num(h.gust), code = num(h.code), rain = num(h.rain), dust = num(h.dust);
+    var dew = num(h.dew), vis = num(h.vis), temp = num(h.temp), cloud = num(h.cloud);
+    var thunder = code !== null && code >= 95, fogCode = code === 45 || code === 48;
+    var fog = fogCode || (vis !== null && vis < T.visYellow);
     var flags = [];
     function flag(k, level) { flags.push({ k: k, level: level }); }
 
@@ -45,45 +59,47 @@
     else if (w !== null && w > T.windYellow) flag("wind", YELLOW);
     if (g !== null && g >= T.gustRed) flag("gust", RED);
     else if (g !== null && g > T.gustYellow) flag("gust", YELLOW);
-    var thunder = code !== null && code >= 95;
-    if (thunder) flag("thunder", RED);
-    if (rain !== null && rain >= T.rainRed) flag("rainHeavy", RED);
-    else if (!thunder && rain !== null && rain >= T.rainYellow) flag("rain", YELLOW);
-    else if (!thunder && chance !== null && chance >= T.chanceYellow) flag("chance", YELLOW);
     if (dust !== null && dust >= T.dustRed) flag("dustHeavy", RED);
     else if (dust !== null && dust >= T.dustYellow) flag("dust", YELLOW);
+    if (thunder) flag("thunder", YELLOW);
+    if (rain !== null && rain >= T.torrent) flag("torrent", YELLOW);
     if (dew !== null && dew >= T.dewYellow) flag("humid", YELLOW);
-    if (code === 45 || code === 48) flag("fog", YELLOW);
-    else if (vis !== null && vis < T.visYellow) flag("vis", YELLOW);
+    if (fog) flag(fogCode ? "fog" : "vis", YELLOW);
     if (temp !== null && temp > T.heatYellow) flag("heat", YELLOW);
-
     var level = GREEN;
     flags.forEach(function (f) { if (f.level > level) level = f.level; });
-    var score;
-    if (level === RED) score = 3;
-    else if (level === YELLOW) score = 6;
-    else if ((w === null || w <= 8) && (g === null || g <= 15)) score = 10;
-    else if ((w === null || w <= 12) && (g === null || g <= 20)) score = 9;
-    else score = 8;
-    return { level: level, score: score, flags: flags };
+
+    /* Points lost, a little at a time, steeper past each colour line. */
+    var pw = w === null || w <= 5 ? 0 : w <= 15 ? 0.2 * (w - 5) : w < 20 ? 2.5 + 0.5 * (w - 15) : 5.5 + 0.25 * (w - 20);
+    var pg = g === null || g <= 12 ? 0 : g <= 25 ? 0.08 * (g - 12) : g < 35 ? 2.5 + 0.25 * (g - 25) : 5.5 + 0.15 * (g - 35);
+    var pd = dust === null || dust < T.dustLight ? 0 : dust < T.dustYellow ? 0.004 * (dust - T.dustLight) :
+      dust < T.dustRed ? 2.5 + 0.004 * (dust - T.dustYellow) : 5.5 + 0.002 * (dust - T.dustRed);
+    var ph = dew === null || dew < 20 ? 0 : dew < T.dewYellow ? 0.25 * (dew - 20) : 2.5 + 0.5 * (dew - T.dewYellow);
+    var pt = temp === null || temp <= 28 ? 0 : temp <= T.heatYellow ? 0.15 * (temp - 28) : 2.5 + 0.5 * (temp - T.heatYellow);
+    var pc = (thunder ? 2.5 : 0) + (rain !== null && rain >= T.torrent ? 2.5 : 0) + (fog ? 2.5 : 0);
+    /* Points gained: cold, rain, clouds. */
+    var plus = 0;
+    if (temp !== null && temp < 22) plus += Math.min(0.8, 0.08 * (22 - temp));
+    if (rain !== null && rain >= 0.1 && rain < T.torrent) plus += 0.6;
+    else if (cloud !== null && cloud >= 40) plus += cloud >= 70 ? 0.5 : 0.3;
+    var raw = 10 - (Math.max(pw, pg) + 0.25 * Math.min(pw, pg)) - pd - ph - pt - pc + plus;
+    return { level: level, score: clamp(level, raw), flags: flags, w: weightOf(h.time) };
   }
 
-  /* The whole stretch: the agreed rule, and a score out of 10 that stays inside its colour. */
+  /* A night or any short stretch: the agreed rule, and a score out of 10 inside its colour. */
   function overall(rated) {
-    var n = rated.length, reds = 0, yellows = 0, sum = 0;
+    var n = rated.length, reds = 0, wAll = 0, wYellow = 0, sum = 0, caution = false;
     rated.forEach(function (r) {
+      var w = r.w || 1;
       if (r.level === RED) reds++;
-      else if (r.level === YELLOW) yellows++;
-      sum += r.score;
+      else if (r.level === YELLOW) wYellow += w;
+      r.flags.forEach(function (f) { if (f.k === "thunder" || f.k === "torrent") caution = true; });
+      wAll += w;
+      sum += w * r.score;
     });
-    if (!n) return { level: null, score: null, reds: 0, yellows: 0, hours: 0 };
-    var level = reds >= 2 ? RED : (reds === 1 || yellows * 3 >= n) ? YELLOW : GREEN;
-    return { level: level, score: inBand(level, sum / n), reds: reds, yellows: yellows, hours: n };
-  }
-  var BANDS = [[8, 10], [5, 7.5], [1, 4.5]];
-  function inBand(level, v) {
-    var band = BANDS[level];
-    return Math.round(Math.min(band[1], Math.max(band[0], v)) * 2) / 2;
+    if (!n) return { level: null, score: null, reds: 0, hours: 0 };
+    var level = reds >= 2 ? RED : (reds === 1 || caution || wYellow * 3 >= wAll) ? YELLOW : GREEN;
+    return { level: level, score: inBand(level, sum / wAll), reds: reds, hours: n };
   }
 
   /* "7 المغرب", "12 بالليل", "4 الفجر"… */
@@ -93,12 +109,19 @@
     return n + " " + part;
   }
   function dayName(iso) { return DAYS[new Date(iso.slice(0, 10) + "T00:00:00Z").getUTCDay()]; }
-  /* "2026-12-03T19:00" → "الخميس 7 المغرب" (the day only when asked for). The small hours
-     belong to the night before, as people say it: Friday 1:00 is "ليلة الجمعة 1 بالليل". */
+  function prevDay(iso) {
+    var d = new Date(iso.slice(0, 10) + "T00:00:00Z");
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10) + String(iso).slice(10);
+  }
+  /* The day an hour belongs to, as people count it: the small hours go with the night before.
+     dw names a day ("اليوم", "باجر"…); without it, the weekday. */
+  function ownDay(iso) { return +iso.slice(11, 13) < 4 ? prevDay(iso).slice(0, 10) : iso.slice(0, 10); }
+  function dayOf(iso, dw) { return (dw || dayName)(ownDay(iso)); }
+  /* "2026-12-03T19:00" → "الخميس 7 المغرب" (the day only when asked for). */
   function timeLabel(iso, withDay, dw) {
     var h = +iso.slice(11, 13);
-    if (!withDay) return hourLabel(h);
-    return (h < 4 ? "ليلة " + dayName(iso) : (dw || dayName)(iso)) + " " + hourLabel(h);
+    return withDay ? dayOf(iso, dw) + " " + hourLabel(h) : hourLabel(h);
   }
   function dirName(deg) { return DIRS[Math.round((((deg % 360) + 360) % 360) / 45) % 8]; }
   /* The main wind direction over the hours, weighted by speed. */
@@ -125,18 +148,15 @@
   function dustWord(v) {
     return v >= T.dustRed ? "كثيف" : v >= T.dustYellow ? "فيه غبار" : v >= T.dustLight ? "خفيف، ما يأثر" : "ما فيه";
   }
+  function skyWord(c) { return c < 20 ? "صافي" : c < 50 ? "غيوم خفيفة" : c < 80 ? "غيوم" : "غايم"; }
 
-  /* When something happens, said the short way: "اليوم من 4 العصر لين 11 بالليل", and a night
-     that runs past midnight ends "لين 2 بالليل" without naming the next day. dw names a day
-     ("اليوم", "باجر"…); without it, the weekday. */
+  /* When something happens, said the short way: "اليوم من 6 المغرب لين 2 بالليل". */
   function span(idx, hours, withDay, dw) {
     var a = hours[idx[0]].time, b = hours[idx[idx.length - 1]].time;
     var ha = +a.slice(11, 13), hb = +b.slice(11, 13);
-    if (idx.length === 1) return withDay ? (ha < 4 ? "ليلة " + dayName(a) : (dw || dayName)(a)) + " الساعة " + hourLabel(ha) : "الساعة " + hourLabel(ha);
+    if (idx.length === 1) return withDay ? dayOf(a, dw) + " الساعة " + hourLabel(ha) : "الساعة " + hourLabel(ha);
     if (!withDay) return "من " + hourLabel(ha) + " لين " + hourLabel(hb);
-    if (a.slice(0, 10) === b.slice(0, 10)) return (ha < 4 ? "ليلة " + dayName(a) : (dw || dayName)(a)) + " من " + hourLabel(ha) + " لين " + hourLabel(hb);
-    var nextDay = Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10)) === 864e5;
-    if (nextDay && ha >= 4 && hb < 4) return "من " + timeLabel(a, true, dw) + " لين " + hourLabel(hb);
+    if (ownDay(a) === ownDay(b)) return dayOf(a, dw) + " من " + hourLabel(ha) + " لين " + hourLabel(hb);
     return "من " + timeLabel(a, true, dw) + " لين " + timeLabel(b, true, dw);
   }
   /* The same, saying "على فترات" when it comes and goes inside that stretch. */
@@ -148,6 +168,33 @@
     var m = null;
     idx.forEach(function (i) { var v = num(hours[i][field]); if (v !== null && (m === null || v > m)) m = v; });
     return m;
+  }
+  function stat(hours, field) {
+    var min = null, max = null, n = 0, sum = 0;
+    hours.forEach(function (h) {
+      var v = num(h[field]);
+      if (v === null) return;
+      n++;
+      sum += v;
+      if (min === null || v < min) min = v;
+      if (max === null || v > max) max = v;
+    });
+    return n ? { min: min, max: max, n: n, mean: sum / n } : null;
+  }
+  function rainSum(hours) { var s = 0; hours.forEach(function (h) { s += num(h.rain) || 0; }); return s; }
+
+  /* The good side of a stretch: "هوا خفيف لين 9 كيلو بالساعة، والجو بارد وغايم، وما فيه غبار." */
+  function calmLine(hours) {
+    var w = stat(hours, "wind"), t = stat(hours, "temp"), c = stat(hours, "cloud"), d = stat(hours, "dust");
+    var s = "هوا خفيف لين " + round(w ? w.max : 0) + " كيلو بالساعة";
+    var sky = [];
+    if (t && t.min <= 16) sky.push("بارد");
+    if (rainSum(hours) >= 0.1) sky.push("فيه مطر");
+    else if (c && c.mean >= 60) sky.push("غايم");
+    else if (c && c.mean >= 30) sky.push("فيه غيوم");
+    if (sky.length) s += "، والجو " + sky.join(" و");
+    if (d && d.max < T.dustYellow) s += "، وما فيه غبار";
+    return s + ".";
   }
 
   /* Up to two short lines saying why, worst first, with when it happens. */
@@ -161,16 +208,15 @@
       });
     });
     var list = Object.keys(byKind).map(function (k) { return byKind[k]; });
-    list.sort(function (a, b) { return b.level - a.level || b.idx.length - a.idx.length; });
+    var safety = { thunder: 1, torrent: 1 };
+    list.sort(function (a, b) { return b.level - a.level || (safety[b.k] || 0) - (safety[a.k] || 0) || b.idx.length - a.idx.length; });
     var out = list.slice(0, 2).map(function (e) {
       var when = spanOf(e.idx, hours, withDay, dw);
       switch (e.k) {
         case "wind": return (e.level === RED ? "هوا قوي يوصل " : "هوا متوسط يوصل ") + round(peak(hours, e.idx, "wind")) + " كيلو بالساعة، " + when + ".";
         case "gust": return "هبات توصل " + round(peak(hours, e.idx, "gust")) + " كيلو بالساعة، " + when + ".";
-        case "thunder": return "رعد ومطر، " + when + ".";
-        case "rainHeavy": return "مطر قوي، " + when + ".";
-        case "rain": return "مطر خفيف، " + when + ".";
-        case "chance": return "احتمال مطر يوصل " + round(peak(hours, e.idx, "chance")) + " بالمية، " + when + ".";
+        case "thunder": return "رعد وبرق، " + when + ".";
+        case "torrent": return "مطر غزير، " + when + ".";
         case "dustHeavy": return "غبار كثيف، " + when + ".";
         case "dust": return "غبار، " + when + ".";
         case "humid": return "رطوبة خانقة، " + when + ".";
@@ -180,72 +226,57 @@
       }
       return "";
     });
-    if (!out.length) {
-      var maxW = peak(hours, hours.map(function (h, i) { return i; }), "wind");
-      var anyDust = hours.some(function (h) { return num(h.dust) !== null; });
-      out.push("هوا خفيف لين " + round(maxW || 0) + " كيلو بالساعة، وما فيه مطر" + (anyDust ? " ولا غبار." : "."));
-    } else if (overall(rated).level === GREEN) {
+    if (!out.length) out.push(calmLine(hours));
+    else if (overall(rated).level === GREEN) {
       /* A good stretch with a short bad patch: lead with the good, then the exception. */
-      var calm = [];
-      rated.forEach(function (r, i) { if (r.level === GREEN) calm.push(i); });
-      out = ["أغلب الوقت هوا خفيف لين " + round(peak(hours, calm, "wind") || 0) + " كيلو بالساعة.", "بس " + out[0]];
+      var calm = hours.filter(function (h, i) { return rated[i].level === GREEN; });
+      out = ["أغلب الوقت " + calmLine(calm), "بس " + out[0]];
     }
     return out;
   }
 
-  function stat(hours, field) {
-    var min = null, max = null, n = 0;
-    hours.forEach(function (h) {
-      var v = num(h[field]);
-      if (v === null) return;
-      n++;
-      if (min === null || v < min) min = v;
-      if (max === null || v > max) max = v;
-    });
-    return n ? { min: min, max: max, n: n } : null;
-  }
-  function fromTo(s) {
-    var a = round(s.min), b = round(s.max);
-    return a === b ? String(b) : "من " + a + " إلى " + b;
-  }
-
-  /* The detail rows under the verdict, and the cold reminder. */
+  /* The detail rows under the verdict, and the tips (cold, lightning, floods). */
   function details(hours) {
-    var t = stat(hours, "temp"), w = stat(hours, "wind"), g = stat(hours, "gust");
+    var t = stat(hours, "temp"), w = stat(hours, "wind"), g = stat(hours, "gust"), c = stat(hours, "cloud");
     var ch = stat(hours, "chance"), d = stat(hours, "dust"), dew = stat(hours, "dew");
-    var rows = [];
+    var rows = [], tips = [];
     if (t) {
       var lo = round(t.min), hi = round(t.max);
       rows.push(["الحرارة", lo === hi ? degrees(hi) : "من " + lo + " إلى " + hi + " " + degWord(hi)]);
     }
     if (w) {
-      var v = fromTo(w) + " كيلو بالساعة", dn = mainDir(hours);
+      var a = round(w.min), b = round(w.max), dn = mainDir(hours);
+      var v = (a === b ? String(b) : "من " + a + " إلى " + b) + " كيلو بالساعة";
       if (dn) v += "، " + dn;
       if (g) v += "، والهبات لين " + round(g.max);
       rows.push(["الهوا", v]);
     }
-    var sum = 0;
-    hours.forEach(function (h) { sum += num(h.rain) || 0; });
+    if (c) rows.push(["الغيوم", skyWord(c.mean)]);
+    var sum = rainSum(hours);
     var thunder = hours.some(function (h) { return num(h.code) !== null && h.code >= 95; });
+    var torrent = hours.some(function (h) { return num(h.rain) !== null && h.rain >= T.torrent; });
     var r = [];
     if (thunder) r.push("فيه رعد");
-    if (sum >= T.rainYellow) r.push(sum < 1 ? "مطر خفيف أقل من ملم" : "مطر حوالي " + round(sum) + " ملم");
+    if (sum >= 0.1) r.push(sum < 1 ? "مطر خفيف أقل من ملم" : (torrent ? "مطر غزير حوالي " : "مطر حوالي ") + round(sum) + " ملم");
     else if (ch && ch.max >= 20) r.push("احتماله يوصل " + round(ch.max) + " بالمية");
     rows.push(["المطر", r.length ? r.join("، و") : "ما فيه"]);
     if (d) rows.push(["الغبار", dustWord(d.max) + (d.n < hours.length ? "، والباقي ما ينعرف ليلحين" : "")]);
     else rows.push(["الغبار", "ما ينعرف ليلحين. توقعه يطلع قبلها بخمس أيام"]);
     if (dew && dew.max >= T.dewYellow) rows.push(["الرطوبة", "خانقة"]);
-    var cold = t && t.min <= T.coldNote ? "برد، الحرارة تنزل لين " + degrees(round(t.min)) + ". جيبوا لحاف." : "";
-    return { rows: rows, cold: cold };
+    if (t && t.min <= T.coldNote) tips.push("برد، الحرارة تنزل لين " + degrees(round(t.min)) + ". جيبوا لحاف.");
+    if (thunder) tips.push("فيه رعد وبرق: وقت العاصفة خلكم بالسيارات، وابعدوا عن الأماكن العالية.");
+    if (torrent) tips.push("مطر غزير: لا تخيمون بالشعبان ولا بالأماكن المنخفضة.");
+    return { rows: rows, tips: tips };
   }
 
   /* ---------- trips of more than one night ---------- */
 
   function nightsWord(n) { return n === 1 ? "ليلة وحدة" : n === 2 ? "ليلتين" : n <= 10 ? n + " ليالي" : n + " ليلة"; }
 
-  /* Cut a stretch into kashta days, noon to noon, so each piece holds one night, named the way
-     people say it: Thursday 4 pm to Friday noon is "ليلة الجمعة". A piece with no night in it
-     (a morning at the start, an afternoon at the end) joins its neighbour. */
+  /* Cut a stretch into kashta days, noon to noon, so each piece holds one night, named after
+     its evening: Thursday 4 pm to Friday noon is "الخميس بالليل" (or "الليلة" for tonight).
+     A piece with no night in it (a morning at the start, an afternoon at the end) joins its
+     neighbour. */
   function splitNights(hours, dw) {
     var cuts = [0];
     for (var i = 1; i < hours.length; i++) if (+hours[i].time.slice(11, 13) === 12) cuts.push(i);
@@ -260,13 +291,17 @@
       else { parts[1][0] = parts[0][0]; parts.splice(0, 1); }
     }
     return parts.map(function (p) {
-      var night = nightIn(p);
-      return { a: p[0], b: p[1], label: night ? "ليلة " + dayName(night) : (dw || dayName)(hours[p[0]].time) };
+      var night = nightIn(p), label;
+      if (night) {
+        var eve = (dw || dayName)(prevDay(night));
+        label = eve === "اليوم" ? "الليلة" : eve + " بالليل";
+      } else label = (dw || dayName)(hours[p[0]].time);
+      return { a: p[0], b: p[1], label: label };
     });
   }
 
-  /* A trip: each night rated on its own with the agreed rule; the trip is red when more than
-     half the nights are red, green when every night is green, yellow otherwise. */
+  /* A trip: each night rated on its own; the trip is red when more than half the nights are
+     red, green when every night is green, yellow otherwise. */
   function tripOverall(nights) {
     var n = nights.length, reds = 0, greens = 0, sum = 0;
     nights.forEach(function (x) {
@@ -280,7 +315,7 @@
 
   /* The verdict for any stretch: one night as agreed, or a trip night by night. */
   function judge(hours, rated, dw) {
-    var multi = hours[0].time.slice(0, 10) !== hours[hours.length - 1].time.slice(0, 10);
+    var multi = ownDay(hours[0].time) !== ownDay(hours[hours.length - 1].time);
     var parts = splitNights(hours, dw);
     if (parts.length < 2) {
       var o = overall(rated);
@@ -290,7 +325,7 @@
     }
     var nights = parts.map(function (p) {
       var h = hours.slice(p.a, p.b + 1), r = rated.slice(p.a, p.b + 1), x = overall(r);
-      var m = h[0].time.slice(0, 10) !== h[h.length - 1].time.slice(0, 10);
+      var m = ownDay(h[0].time) !== ownDay(h[h.length - 1].time);
       return { label: p.label, a: p.a, b: p.b, start: h[0].time, level: x.level, score: x.score, reasons: reasons(h, r, m, dw) };
     });
     var t = tripOverall(nights);
@@ -312,9 +347,9 @@
   var api = {
     T: T, GREEN: GREEN, YELLOW: YELLOW, RED: RED, LABELS: LABELS, DAYS: DAYS,
     rateHour: rateHour, overall: overall, reasons: reasons, details: details, confidence: confidence,
-    splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord,
-    hourLabel: hourLabel, timeLabel: timeLabel, dayName: dayName, dirName: dirName, mainDir: mainDir,
-    degrees: degrees, dustWord: dustWord
+    splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord, weightOf: weightOf,
+    hourLabel: hourLabel, timeLabel: timeLabel, dayName: dayName, ownDay: ownDay, dirName: dirName, mainDir: mainDir,
+    degrees: degrees, dustWord: dustWord, skyWord: skyWord
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WX = api;
