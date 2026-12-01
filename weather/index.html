@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حالة الجو للكشتة</title>
+<meta name="description" content="اختار المكان والوقت، وتعرف الجو ممتاز ولا نص ونص ولا سيئ.">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" id="themeColor" content="#F2F4EE">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الكشتة">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="أغراض الكشتة">
+<meta property="og:title" content="حالة الجو للكشتة">
+<meta property="og:description" content="اختار المكان والوقت، وتعرف الجو ممتاز ولا نص ونص ولا سيئ.">
+<meta property="og:url" content="https://kashtatna.github.io/weather/">
+<meta property="og:image" content="https://kashtatna.github.io/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_KW">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://air-quality-api.open-meteo.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* One phone-width column, same look as the main page. The whole page takes the colour of
+     the verdict: green ممتاز, yellow نص ونص, red سيئ جداً. */
+  :root {
+    --bg: #F2F4EE; --surface: #FFFFFF; --ink: #1B2420; --muted: #65706A; --line: #DCE1D7;
+    --accent: #0E6B5B; --on-accent: #FFFFFF; --accent-soft: #DCEEE8;
+    --g-bg: #E2F1E6; --g-ink: #17663A;
+    --y-bg: #FAEFC9; --y-ink: #7A5600;
+    --r-bg: #F7DDD9; --r-ink: #A3231A;
+    --cell-g: #23864A; --cell-y: #F2C230; --cell-r: #C5372B;
+    --font: "IBM Plex Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111614; --surface: #1A211E; --ink: #E7ECE6; --muted: #95A099; --line: #2A3430;
+      --accent: #4CC2A6; --on-accent: #0B1512; --accent-soft: #1C3A33;
+      --g-bg: #0E2016; --g-ink: #74D69A;
+      --y-bg: #231C07; --y-ink: #F2CB55;
+      --r-bg: #2A1311; --r-ink: #FF8E84;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--page, var(--bg)); color: var(--ink);
+    font-family: var(--font); font-size: 17px; line-height: 1.6;
+    transition: background-color .35s ease;
+  }
+  body[data-level="0"] { --page: var(--g-bg); --lv: var(--g-ink); }
+  body[data-level="1"] { --page: var(--y-bg); --lv: var(--y-ink); }
+  body[data-level="2"] { --page: var(--r-bg); --lv: var(--r-ink); }
+  .page { max-width: 560px; margin: 0 auto; padding: 0 16px 48px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  header { padding: 14px 0 6px; }
+  .back {
+    display: inline-flex; align-items: center; gap: 4px; min-height: 36px;
+    color: var(--accent); font-weight: 600; font-size: 15px; text-decoration: none;
+  }
+  .back svg { width: 18px; height: 18px; }
+  h1 { margin: 2px 0 2px; font-weight: 700; font-size: 28px; line-height: 1.3; }
+  .lede { margin: 0; color: var(--muted); font-size: 15px; }
+  h2 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.4; }
+  h2.mini { font-size: 16px; color: var(--muted); font-weight: 600; }
+  .note { margin: 0; color: var(--muted); font-size: 15px; }
+
+  button {
+    font: inherit; font-size: 15px; font-weight: 500; min-height: 42px; padding: 6px 12px;
+    border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+    cursor: pointer; min-width: 0;
+  }
+  button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .tabs { display: flex; gap: 8px; margin-top: 12px; }
+  .tab { flex: 1 1 0; font-weight: 600; font-size: 15px; }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
+  main, .view { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
+  .card {
+    display: flex; flex-direction: column; gap: 10px; padding: 14px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  }
+  .places, .quick, .layers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .duo button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .duo svg { width: 18px; height: 18px; flex: none; }
+  .duo button[aria-busy="true"] { opacity: .7; }
+
+  .when { display: grid; grid-template-columns: auto minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+  .when .lab { font-weight: 600; font-size: 15px; color: var(--muted); min-width: 26px; }
+  .sel { position: relative; display: block; min-width: 0; }
+  .sel select {
+    width: 100%; font: inherit; font-size: 16px; min-height: 42px; padding: 6px 12px 6px 28px;
+    border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+    -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
+  }
+  .sel::after {
+    content: ""; position: absolute; left: 12px; top: 50%; width: 7px; height: 7px; pointer-events: none;
+    border-left: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: translateY(-70%) rotate(-45deg);
+  }
+
+  .loading { flex-direction: row; align-items: center; justify-content: center; gap: 12px; min-height: 120px; color: var(--muted); }
+  .gear { width: 40px; height: 40px; color: var(--accent); animation: spin 1.4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .verdict { border: 2px solid var(--lv, var(--line)); }
+  .vwhere { margin: 0; color: var(--muted); font-size: 15px; }
+  .vhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .vlabel { font-size: 38px; font-weight: 700; line-height: 1.15; color: var(--lv, var(--ink)); }
+  .vlabel.small { font-size: 26px; line-height: 1.3; }
+  .vscore { font-size: 22px; font-weight: 700; white-space: nowrap; }
+  .vscore small { font-size: 15px; font-weight: 500; color: var(--muted); }
+  .vsub { margin: 0; font-size: 16px; }
+  .reasons { margin: 0; padding: 0 18px 0 0; font-size: 16px; }
+  .reasons li + li { margin-top: 2px; }
+  .cold { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 15px; }
+  .conf { margin: 0; font-size: 14px; color: var(--muted); }
+  .conf b { color: var(--ink); }
+
+  dl.rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 16px; }
+  dl.rows dt { color: var(--muted); font-weight: 600; }
+  dl.rows dd { margin: 0; }
+
+  .strip { display: flex; gap: 4px; overflow-x: auto; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; }
+  .cell {
+    flex: 0 0 32px; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink);
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  .cell .cday { align-self: flex-start; height: 18px; font-size: 12px; font-weight: 600; line-height: 18px; color: var(--muted); white-space: nowrap; }
+  .cell b {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
+    font-size: 13px; font-weight: 700; color: #FFFFFF;
+  }
+  .cell[data-l="0"] b { background: var(--cell-g); }
+  .cell[data-l="1"] b { background: var(--cell-y); color: #1B2420; }
+  .cell[data-l="2"] b { background: var(--cell-r); }
+  .cell[aria-pressed="true"] { background: none; color: var(--ink); }
+  .cell[aria-pressed="true"] b { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
+  .cell .chr { font-size: 12px; line-height: 1; color: var(--muted); }
+  .hourinfo { min-height: 48px; }
+
+  .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .rank button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: start; }
+  .dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+  .dot[data-l="0"] { background: var(--cell-g); }
+  .dot[data-l="1"] { background: var(--cell-y); }
+  .dot[data-l="2"] { background: var(--cell-r); }
+  .rtext { flex: 1; min-width: 0; }
+  .rname { display: block; font-weight: 700; font-size: 16px; }
+  .rwhy { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+  .rscore { flex: none; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .rscore b { font-size: 18px; color: var(--ink); }
+
+  .mapbox { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); height: min(70vh, 620px); min-height: 380px; }
+  .mapbox iframe { display: block; width: 100%; height: 100%; border: 0; }
+
+  .foot { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; margin-top: 6px; }
+  .src { margin: 0; font-size: 13px; color: var(--muted); }
+  .src a { color: inherit; }
+  button.linkish { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: underline; }
+  .toast {
+    position: fixed; inset-inline: 16px; bottom: 18px; margin: 0 auto; max-width: 520px; z-index: 10;
+    padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 15px; text-align: center;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    body { transition: none; }
+    .gear { animation-duration: 4s; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <a class="back" id="back" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>رجوع للكشتة</a>
+    <h1>حالة الجو</h1>
+    <p class="lede">اختار المكان والوقت، ونقولك الجو شلون للكشتة.</p>
+    <div class="tabs" role="tablist" aria-label="حالة الجو">
+      <button type="button" class="tab" role="tab" id="tabCheck" aria-controls="viewCheck" aria-selected="true">التوقع</button>
+      <button type="button" class="tab" role="tab" id="tabMap" aria-controls="viewMap" aria-selected="false">الخريطة</button>
+    </div>
+  </header>
+
+  <main id="viewCheck" role="tabpanel" aria-labelledby="tabCheck">
+    <div class="card">
+      <h2 class="mini">وين؟</h2>
+      <div class="places" id="places" role="group" aria-label="المكان"></div>
+      <div class="duo">
+        <button type="button" id="meBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="meText">موقعي الحين</span></button>
+        <button type="button" id="compareBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 20v-8M12 20V5M19 20v-5"/></svg><span>قارن كل المناطق</span></button>
+      </div>
+      <h2 class="mini">متى؟</h2>
+      <div class="quick" id="quick" role="group" aria-label="وقت سريع">
+        <button type="button" data-q="tonight" aria-pressed="false">الليلة</button>
+        <button type="button" data-q="tomorrow" aria-pressed="false">باجر</button>
+        <button type="button" data-q="weekend" aria-pressed="false">الويكند</button>
+      </div>
+      <div class="when">
+        <span class="lab" id="labFrom">من</span>
+        <span class="sel"><select id="day" aria-labelledby="labFrom"></select></span>
+        <span class="sel"><select id="from" aria-label="ساعة البداية"></select></span>
+        <span class="lab" id="labTo">لين</span>
+        <span class="sel"><select id="toDay" aria-labelledby="labTo"></select></span>
+        <span class="sel"><select id="to" aria-label="ساعة النهاية"></select></span>
+      </div>
+      <p class="note" id="span"></p>
+    </div>
+
+    <div id="out" class="view" aria-live="polite"></div>
+
+    <div class="foot">
+      <p class="src"><span id="updated"></span> <button type="button" class="linkish" id="refresh" hidden>حدّث</button></p>
+      <p class="src">مصدر البيانات:</p>
+      <p class="src" dir="ltr" lang="en"><a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a> · <a href="https://atmosphere.copernicus.eu/" rel="noopener">Copernicus CAMS</a></p>
+    </div>
+  </main>
+
+  <section id="viewMap" class="view" role="tabpanel" aria-labelledby="tabMap" hidden>
+    <div class="layers" id="layers" role="group" aria-label="طبقة الخريطة">
+      <button type="button" data-o="rain" aria-pressed="true">المطر والرعد</button>
+      <button type="button" data-o="clouds" aria-pressed="false">الغيوم</button>
+      <button type="button" data-o="wind" aria-pressed="false">الهوا</button>
+    </div>
+    <p class="note" id="mapWhere"></p>
+    <div class="mapbox"><iframe id="map" title="خريطة المطر والغيوم" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+    <p class="note">هذا توقع وليس رادار. اضغط زر التشغيل اللي تحت الخريطة، وتشوف حركة المطر والغيوم بالساعات الياية.</p>
+  </section>
+</div>
+
+<template id="tplLoading"><div class="card loading" role="status"><svg class="gear" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd" d="M41.9 14.92L43.88 6.43A44 44 0 0 1 56.12 6.43L58.1 14.92A36 36 0 0 1 69.08 19.47L76.48 14.86A44 44 0 0 1 85.14 23.52L80.53 30.92A36 36 0 0 1 85.08 41.9L93.57 43.88A44 44 0 0 1 93.57 56.12L85.08 58.1A36 36 0 0 1 80.53 69.08L85.14 76.48A44 44 0 0 1 76.48 85.14L69.08 80.53A36 36 0 0 1 58.1 85.08L56.12 93.57A44 44 0 0 1 43.88 93.57L41.9 85.08A36 36 0 0 1 30.92 80.53L23.52 85.14A44 44 0 0 1 14.86 76.48L19.47 69.08A36 36 0 0 1 14.92 58.1L6.43 56.12A44 44 0 0 1 6.43 43.88L14.92 41.9A36 36 0 0 1 19.47 30.92L14.86 23.52A44 44 0 0 1 23.52 14.86L30.92 19.47A36 36 0 0 1 41.9 14.92ZM65 50 A15 15 0 1 0 35 50 A15 15 0 1 0 65 50 Z"/></svg><span>نجيب حالة الجو…</span></div></template>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="rate.js?v=1"></script>
+<script>
+(function () {
+  "use strict";
+  /* The weather page. It asks Open-Meteo for the six places in one call (and dust in a second
+     call), rates the chosen hours with rate.js, and tints the page by the verdict. Nothing is
+     saved anywhere except the last place chosen, on this phone. */
+  var WX = window.WX;
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function each(list, fn) { Array.prototype.forEach.call(list, fn); }
+
+  var PLACES = [
+    { id: "west", name: "البر الغربي", lat: 29.4411, lon: 47.3282 },
+    { id: "wafra", name: "الوفرة", lat: 28.6392, lon: 47.9306 },
+    { id: "subiya", name: "الصبية", lat: 29.60, lon: 47.90 },
+    { id: "mashthoba", name: "مشذوبة", lat: 26.75, lon: 45.35 },
+    { id: "zulfi", name: "الزلفي", lat: 26.30, lon: 44.80 },
+    { id: "hail", name: "حايل", lat: 27.50, lon: 41.50 }
+  ];
+  var ME = { lat: null, lon: null };
+  var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  var HOURLY = "temperature_2m,dew_point_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility";
+  var DAYS_AHEAD = 16;
+  var STALE_MS = 30 * 60 * 1000;
+  var HOUR_HINT = "الرقم بالمربع هو سرعة الهوا. اضغط على أي ساعة تشوف تفاصيلها.";
+  var TINT = { light: ["#E2F1E6", "#FAEFC9", "#F7DDD9", "#F2F4EE"], dark: ["#0E2016", "#231C07", "#2A1311", "#111614"] };
+
+  function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+
+  /* Kuwait and Saudi are on UTC+3 all year, whatever zone the phone is set to. */
+  function kNow() { return new Date(Date.now() + 3 * 3600 * 1000); }
+  function isoDay(d) { return d.toISOString().slice(0, 10); }
+  function addDays(iso, n) { var d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); }
+  function daysBetween(a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5); }
+  function placeIndex(id) { for (var i = 0; i < PLACES.length; i++) if (PLACES[i].id === id) return i; return -1; }
+
+  var saved = lsGet("wxPlace");
+  var S = {
+    place: placeIndex(saved) >= 0 ? saved : "west",
+    compare: false,
+    today: isoDay(kNow()),
+    day: 0, from: 16, to: 8, toDay: 1, quick: null, clamped: false,
+    fixed: null, err: false, me: null, meErr: false, locating: false, loadedAt: 0,
+    view: "check", overlay: "rain", mapSrc: ""
+  };
+
+  /* ---------- the time controls ---------- */
+  function dayWord(i) { return i === 0 ? "اليوم" : i === 1 ? "باجر" : WX.dayName(addDays(S.today, i)); }
+  function dayWordIso(iso) { return dayWord(daysBetween(S.today, iso.slice(0, 10))); }
+  function dayOption(i) {
+    var iso = addDays(S.today, i), d = new Date(iso + "T00:00:00Z"), dn = WX.dayName(iso);
+    if (i === 0) return "اليوم، " + dn;
+    if (i === 1) return "باجر، " + dn;
+    return dn + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()];
+  }
+  function fillSelects() {
+    var day = $("day");
+    day.innerHTML = "";
+    for (var i = 0; i < DAYS_AHEAD; i++) day.add(new Option(dayOption(i), String(i)));
+    ["from", "to"].forEach(function (id) {
+      var sel = $(id);
+      if (sel.options.length) return;
+      for (var h = 0; h < 24; h++) sel.add(new Option(WX.hourLabel(h), String(h)));
+    });
+  }
+  function hoursWord(n) { return n === 1 ? "ساعة وحدة" : n === 2 ? "ساعتين" : n <= 10 ? n + " ساعات" : n + " ساعة"; }
+  /* A point in time as people say it; the small hours belong to the night before. */
+  function at(dayIdx, h) {
+    if (h < 4) return "ليلة " + WX.dayName(addDays(S.today, dayIdx)) + " " + WX.hourLabel(h);
+    return dayWord(dayIdx) + " " + WX.hourLabel(h);
+  }
+  function spanText(long) {
+    var now = kNow();
+    var start = S.day === 0 && S.from === now.getUTCHours() && S.today === isoDay(now) ? "الحين" : at(S.day, S.from);
+    var end = S.toDay === 0 || (S.toDay === 1 && S.to < 4) ? WX.hourLabel(S.to) : at(S.day + S.toDay, S.to);
+    var t = "من " + start + " لين " + end;
+    if (!long) return t;
+    return "يعني " + t + "، " + hoursWord(S.toDay * 24 + S.to - S.from) + "." + (S.clamped ? " التوقع يوصل لين هني بس." : "");
+  }
+  function syncWhen() {
+    $("day").value = String(S.day);
+    $("from").value = String(S.from);
+    $("to").value = String(S.to);
+    var td = $("toDay");
+    td.innerHTML = "";
+    for (var k = 0; k <= 2 && S.day + k < DAYS_AHEAD; k++) td.add(new Option(dayWord(S.day + k), String(k)));
+    td.value = String(S.toDay);
+    each(document.querySelectorAll("#quick button"), function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-q") === S.quick)); });
+    $("span").textContent = spanText(true);
+  }
+  /* The end must come after the start (a night carries into the next day), and inside the 16 days. */
+  function fixEnd() {
+    if (S.toDay === 0 && S.to <= S.from) S.toDay = 1;
+    S.clamped = false;
+    if ((S.day + S.toDay) * 24 + S.to > DAYS_AHEAD * 24 - 1) {
+      S.toDay = DAYS_AHEAD - 1 - S.day;
+      S.to = 23;
+      if (S.toDay === 0 && S.from > 21) S.from = 21;
+      S.clamped = true;
+    }
+  }
+  function preset(q, quiet) {
+    var now = kNow(), h = now.getUTCHours(), dow = now.getUTCDay();
+    if (q === "tonight") {
+      if (h < 6) { S.day = 0; S.from = h; S.toDay = 0; S.to = 8; }
+      else { S.day = 0; S.from = Math.max(16, h); S.toDay = 1; S.to = 8; }
+    } else if (q === "tomorrow") {
+      S.day = 1; S.from = 16; S.toDay = 1; S.to = 8;
+    } else if (q === "weekend") {
+      /* Thursday 4 العصر لين Saturday 12 الظهر; when we are already in it, from now. */
+      var inside = (dow === 4 && h >= 16) || dow === 5 || (dow === 6 && h < 12);
+      if (inside) { S.day = 0; S.from = h; S.toDay = 6 - dow; S.to = 12; }
+      else { S.day = (4 - dow + 7) % 7; S.from = 16; S.toDay = 2; S.to = 12; }
+    }
+    S.quick = q;
+    fixEnd();
+    if (!quiet) { syncWhen(); render(); }
+  }
+  function onWhen() { S.quick = null; fixEnd(); syncWhen(); render(); }
+
+  /* ---------- data ---------- */
+  function getJSON(url) {
+    var ctl = typeof AbortController === "function" ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 20000) : 0;
+    return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) {
+      clearTimeout(timer);
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function load(pts) {
+    var q = "latitude=" + pts.map(function (p) { return p.lat; }).join(",") +
+      "&longitude=" + pts.map(function (p) { return p.lon; }).join(",") + "&timezone=Asia%2FKuwait";
+    var f = getJSON("https://api.open-meteo.com/v1/forecast?" + q + "&hourly=" + HOURLY + "&wind_speed_unit=kmh&forecast_days=" + DAYS_AHEAD);
+    var a = getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?" + q + "&hourly=dust&forecast_days=7").catch(function () { return null; });
+    return Promise.all([f, a]).then(function (res) {
+      var fs = [].concat(res[0]), as = res[1] ? [].concat(res[1]) : [];
+      return fs.map(function (x, i) { return merge(x, as[i]); });
+    });
+  }
+  function merge(f, a) {
+    var H = f.hourly, dust = {};
+    if (a && a.hourly && a.hourly.dust) a.hourly.time.forEach(function (t, i) { dust[t] = a.hourly.dust[i]; });
+    return H.time.map(function (t, i) {
+      return {
+        time: t, temp: H.temperature_2m[i], dew: H.dew_point_2m[i], rain: H.precipitation[i],
+        chance: H.precipitation_probability[i], code: H.weather_code[i], wind: H.wind_speed_10m[i],
+        dir: H.wind_direction_10m[i], gust: H.wind_gusts_10m[i], vis: H.visibility[i],
+        dust: dust[t] == null ? null : dust[t]
+      };
+    });
+  }
+  function clock(d) {
+    var m = d.getUTCMinutes();
+    return WX.hourLabel(d.getUTCHours()).replace(/^\d+/, function (n) { return n + ":" + (m < 10 ? "0" : "") + m; });
+  }
+  function loadFixed() {
+    S.err = false;
+    if (!S.fixed) render();
+    return load(PLACES).then(function (all) {
+      S.fixed = all;
+      S.loadedAt = Date.now();
+      var first = all[0][0].time.slice(0, 10);
+      if (first !== S.today) { S.today = first; fillSelects(); syncWhen(); }
+      $("updated").textContent = "آخر تحديث: " + clock(kNow());
+      $("refresh").hidden = false;
+      render();
+    }, function () {
+      /* A failed refresh keeps the numbers already on screen. */
+      if (S.fixed) toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية.");
+      else { S.err = true; render(); }
+    });
+  }
+  function loadMe(keep) {
+    S.meErr = false;
+    if (keep !== true) { S.me = null; render(); }
+    return load([ME]).then(function (r) { S.me = r[0]; render(); }, function () {
+      if (keep === true && S.me) toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية.");
+      else { S.meErr = true; render(); }
+    });
+  }
+  function refresh() {
+    var today = isoDay(kNow());
+    if (today !== S.today) {
+      S.day = Math.max(0, S.day - daysBetween(S.today, today));
+      S.today = today;
+      fillSelects();
+      if (S.quick) preset(S.quick, true); else fixEnd();
+      syncWhen();
+    }
+    loadFixed();
+    if (S.place === "me" && ME.lat !== null) loadMe(true);
+  }
+
+  /* ---------- rating and drawing ---------- */
+  function analyse(hours) {
+    var a = S.day * 24 + S.from, b = Math.min(hours.length - 1, (S.day + S.toDay) * 24 + S.to);
+    var slice = hours.slice(a, b + 1);
+    if (!slice.length) return null;
+    var rated = slice.map(WX.rateHour), o = WX.overall(rated);
+    var multi = slice[0].time.slice(0, 10) !== slice[slice.length - 1].time.slice(0, 10);
+    o.reasons = WX.reasons(slice, rated, multi, dayWordIso);
+    o.det = WX.details(slice);
+    o.slice = slice;
+    o.rated = rated;
+    return o;
+  }
+  function tint(level) {
+    document.body.setAttribute("data-level", level === null || level === undefined ? "" : String(level));
+    var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    $("themeColor").setAttribute("content", TINT[dark ? "dark" : "light"][level === null || level === undefined ? 3 : level]);
+  }
+  function confHTML() {
+    var c = WX.confidence(S.day);
+    var more = c === "عالية" ? "" : c === "متوسطة" ? " شيك عليه مرة ثانية قبلها بيومين." : " بعيد واجد، خذه كفكرة وشيك عليه قبلها بيومين.";
+    return '<p class="conf">دقة التوقع: <b>' + c + "</b>." + more + "</p>";
+  }
+  function rnd(v) { return v === null || v === undefined ? "؟" : Math.round(v); }
+  function dustShort(v) { return v >= WX.T.dustRed ? "كثيف" : v >= WX.T.dustYellow ? "متوسط" : v >= WX.T.dustLight ? "خفيف" : "ما فيه"; }
+  function hourInfo(h, r) {
+    var p = [];
+    if (h.wind !== null) p.push("الهوا " + rnd(h.wind) + " كيلو بالساعة" + (h.dir !== null ? " " + WX.dirName(h.dir) : ""));
+    if (h.gust !== null) p.push("الهبات " + rnd(h.gust));
+    if (h.temp !== null) p.push("الحرارة " + WX.degrees(rnd(h.temp)));
+    if (h.code !== null && h.code >= 95) p.push("رعد");
+    if (h.rain !== null && h.rain >= 0.1) p.push("مطر " + Math.round(h.rain * 10) / 10 + " ملم");
+    else if (h.chance !== null) p.push("احتمال المطر " + rnd(h.chance) + " بالمية");
+    if (h.dust !== null) p.push("الغبار " + dustShort(h.dust));
+    return WX.timeLabel(h.time, true, dayWordIso) + ": " + WX.LABELS[r.level] + ". " + p.join("، ") + ".";
+  }
+  function cells(o) {
+    /* A day name sits over the first hour of each day; it is dropped when the next one is too
+       close to fit (a stretch that starts at 11 بالليل). */
+    var marks = [];
+    o.slice.forEach(function (h, i) { if (i === 0 || h.time.slice(0, 10) !== o.slice[i - 1].time.slice(0, 10)) marks.push(i); });
+    var show = {};
+    marks.forEach(function (i, k) { if (k + 1 >= marks.length || marks[k + 1] - i >= 4) show[i] = true; });
+    return o.slice.map(function (h, i) {
+      var hr = +h.time.slice(11, 13), lv = o.rated[i].level;
+      var top = show[i] ? dayWordIso(h.time) : "";
+      return '<button type="button" class="cell" data-i="' + i + '" data-l="' + lv + '" aria-pressed="false" aria-label="' +
+        esc(WX.timeLabel(h.time, true, dayWordIso) + "، " + WX.LABELS[lv]) + '"><span class="cday" aria-hidden="true">' + esc(top) +
+        '</span><b aria-hidden="true">' + rnd(h.wind) + '</b><span class="chr" aria-hidden="true">' + (hr % 12 || 12) + "</span></button>";
+    }).join("");
+  }
+  function render() {
+    syncPlaces();
+    var out = $("out"), meMode = !S.compare && S.place === "me";
+    if (meMode ? S.meErr : S.err) return showError(out, meMode);
+    var hours = S.compare ? S.fixed : meMode ? S.me : S.fixed && S.fixed[placeIndex(S.place)];
+    if (!hours) { tint(null); out.innerHTML = $("tplLoading").innerHTML; return; }
+    if (S.compare) renderCompare(out); else renderOne(out, hours);
+  }
+  function showError(out, meMode) {
+    tint(null);
+    out.innerHTML = '<div class="card"><p class="note">ما قدرنا نجيب حالة الجو. شيك على النت وجرب مرة ثانية.</p>' +
+      '<button type="button" id="retry">جرب مرة ثانية</button></div>';
+    $("retry").addEventListener("click", function () { if (meMode) loadMe(); else loadFixed(); });
+  }
+  function renderOne(out, hours) {
+    var o = analyse(hours);
+    if (!o) { tint(null); out.innerHTML = '<div class="card"><p class="note">ما فيه توقع لهالوقت.</p></div>'; return; }
+    var name = S.place === "me" ? "موقعك" : PLACES[placeIndex(S.place)].name;
+    tint(o.level);
+    out.innerHTML =
+      '<div class="card verdict">' +
+        '<p class="vwhere">' + esc(name) + "، " + esc(spanText(false)) + "</p>" +
+        '<div class="vhead"><strong class="vlabel">' + WX.LABELS[o.level] + '</strong><span class="vscore">' + o.score + " <small>من 10</small></span></div>" +
+        '<ul class="reasons">' + o.reasons.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+        (o.det.cold ? '<p class="cold">' + esc(o.det.cold) + "</p>" : "") +
+        confHTML() +
+      "</div>" +
+      '<div class="card"><h2>التفاصيل</h2><dl class="rows">' +
+        o.det.rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") +
+      "</dl></div>" +
+      '<div class="card"><h2>ساعة بساعة</h2><div class="strip" id="strip" role="group" aria-label="ساعة بساعة">' + cells(o) + "</div>" +
+        '<p class="note hourinfo" id="hourInfo">' + HOUR_HINT + "</p></div>";
+    $("strip").addEventListener("click", function (e) {
+      var b = e.target.closest(".cell");
+      if (!b) return;
+      var i = +b.getAttribute("data-i");
+      each(this.querySelectorAll(".cell"), function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+      $("hourInfo").textContent = hourInfo(o.slice[i], o.rated[i]);
+    });
+  }
+  function renderCompare(out) {
+    var list = [];
+    PLACES.forEach(function (p, i) { var o = analyse(S.fixed[i]); if (o) list.push({ p: p, o: o }); });
+    if (!list.length) { tint(null); out.innerHTML = '<div class="card"><p class="note">ما فيه توقع لهالوقت.</p></div>'; return; }
+    list.sort(function (x, y) { return x.o.level - y.o.level || y.o.score - x.o.score; });
+    var best = list[0];
+    tint(best.o.level);
+    var head = best.o.level === WX.RED ? "كل الأماكن سيئة بهالوقت" : "أحسن مكان: " + best.p.name;
+    out.innerHTML =
+      '<div class="card verdict">' +
+        '<p class="vwhere">كل المناطق، ' + esc(spanText(false)) + "</p>" +
+        '<strong class="vlabel small">' + esc(head) + "</strong>" +
+        '<p class="vsub">' + WX.LABELS[best.o.level] + "، " + best.o.score + " من 10. " + esc(best.o.reasons[0]) + "</p>" +
+        confHTML() +
+      "</div>" +
+      '<div class="card"><h2>الترتيب</h2><ol class="rank" id="rank">' +
+        list.map(function (x) {
+          return '<li><button type="button" data-id="' + x.p.id + '"><span class="dot" data-l="' + x.o.level + '"></span>' +
+            '<span class="rtext"><span class="rname">' + esc(x.p.name) + '</span><span class="rwhy">' + esc(x.o.reasons[0]) + "</span></span>" +
+            '<span class="rscore">' + WX.LABELS[x.o.level] + "<br><b>" + x.o.score + "</b></span></button></li>";
+        }).join("") +
+      '</ol><p class="note">اضغط على أي مكان تشوف تفاصيله.</p></div>';
+    $("rank").addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      choosePlace(b.getAttribute("data-id"));
+      $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
+  /* ---------- places ---------- */
+  function syncPlaces() {
+    each($("places").children, function (b) { b.setAttribute("aria-pressed", String(!S.compare && S.place === b.getAttribute("data-id"))); });
+    $("meBtn").setAttribute("aria-pressed", String(!S.compare && S.place === "me"));
+    $("compareBtn").setAttribute("aria-pressed", String(S.compare));
+  }
+  function choosePlace(id) {
+    S.compare = false;
+    S.place = id;
+    lsSet("wxPlace", id);
+    render();
+    mapUpdate();
+  }
+  function locate() {
+    if (S.locating) return;
+    if (!navigator.geolocation) { toast("جهازك ما يقدر يحدد الموقع."); return; }
+    var btn = $("meBtn");
+    S.locating = true;
+    btn.setAttribute("aria-busy", "true");
+    $("meText").textContent = "ندور موقعك…";
+    function done() { S.locating = false; btn.removeAttribute("aria-busy"); $("meText").textContent = "موقعي الحين"; }
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      done();
+      /* About a kilometre is plenty for a forecast, and keeps the exact spot private. */
+      var lat = Math.round(pos.coords.latitude * 100) / 100, lon = Math.round(pos.coords.longitude * 100) / 100;
+      var moved = lat !== ME.lat || lon !== ME.lon;
+      ME.lat = lat; ME.lon = lon;
+      S.compare = false;
+      S.place = "me";
+      if (moved || !S.me) loadMe(); else render();
+      mapUpdate();
+    }, function (err) {
+      done();
+      toast(err && err.code === 1 ? "ما عطيت المتصفح إذن الموقع. فعّله من الإعدادات وجرب مرة ثانية." : "ما قدرنا نعرف موقعك. جرب مرة ثانية.");
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+  }
+
+  /* ---------- the map ---------- */
+  function mapCenter() {
+    if (S.compare) return { lat: 27.8, lon: 45.2, zoom: 5, marker: false, name: "الكويت والسعودية" };
+    if (S.place === "me" && ME.lat !== null) return { lat: ME.lat, lon: ME.lon, zoom: 6, marker: true, name: "موقعك" };
+    var p = PLACES[placeIndex(S.place)] || PLACES[0];
+    return { lat: p.lat, lon: p.lon, zoom: 6, marker: true, name: p.name };
+  }
+  function mapUpdate() {
+    if (S.view !== "map") return;
+    var c = mapCenter();
+    $("mapWhere").textContent = "الخريطة على " + c.name + ". تغيّر المكان من التوقع.";
+    var src = "https://embed.windy.com/embed2.html?lat=" + c.lat + "&lon=" + c.lon + "&detailLat=" + c.lat + "&detailLon=" + c.lon +
+      "&zoom=" + c.zoom + "&level=surface&overlay=" + S.overlay + "&product=ecmwf&menu=&message=&marker=" + (c.marker ? "true" : "") +
+      "&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1";
+    if (src !== S.mapSrc) { S.mapSrc = src; $("map").src = src; }
+  }
+  function showView(v) {
+    S.view = v;
+    $("viewCheck").hidden = v !== "check";
+    $("viewMap").hidden = v !== "map";
+    $("tabCheck").setAttribute("aria-selected", String(v === "check"));
+    $("tabMap").setAttribute("aria-selected", String(v === "map"));
+    mapUpdate();
+  }
+
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 5000);
+  }
+
+  /* ---------- start ---------- */
+  PLACES.forEach(function (p) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = p.name;
+    b.setAttribute("data-id", p.id);
+    $("places").appendChild(b);
+  });
+  $("places").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) choosePlace(b.getAttribute("data-id")); });
+  $("meBtn").addEventListener("click", locate);
+  $("compareBtn").addEventListener("click", function () { S.compare = !S.compare; render(); mapUpdate(); });
+  $("quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) preset(b.getAttribute("data-q")); });
+  $("day").addEventListener("change", function () { S.day = +this.value; onWhen(); });
+  $("from").addEventListener("change", function () { S.from = +this.value; onWhen(); });
+  $("to").addEventListener("change", function () { S.to = +this.value; onWhen(); });
+  $("toDay").addEventListener("change", function () { S.toDay = +this.value; onWhen(); });
+  $("tabCheck").addEventListener("click", function () { showView("check"); });
+  $("tabMap").addEventListener("click", function () { showView("map"); });
+  $("layers").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    S.overlay = b.getAttribute("data-o");
+    each(this.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+    mapUpdate();
+  });
+  $("refresh").addEventListener("click", refresh);
+  $("back").addEventListener("click", function (e) {
+    /* Came from the kashta page: go back to it as it was, instead of loading it again. */
+    if (document.referrer.indexOf(location.origin + "/") === 0 && window.history.length > 1) { e.preventDefault(); window.history.back(); }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && S.loadedAt && Date.now() - S.loadedAt > STALE_MS) refresh();
+  });
+
+  fillSelects();
+  preset("tonight", true);
+  syncWhen();
+  loadFixed();
+})();
+</script>
+</body>
+</html>
