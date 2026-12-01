@@ -301,7 +301,8 @@
   .addform button { flex: none; min-width: 76px; }
 
   /* Tabs */
-  .tabs { display: flex; gap: 8px; margin-top: 14px; }
+  /* Four sections in two tidy rows. */
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
   .tabs a {
     flex: 1 1 0;
     text-align: center;
@@ -427,6 +428,8 @@
     line-height: 1.4;
   }
   .tabs .tab[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .tabs .tab { display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .tabs .tab svg { width: 18px; height: 18px; flex: none; }
   .namecard { margin-top: 18px; }
   .namecard h2 { margin: 0; }
   .namebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 15px; }
@@ -606,7 +609,8 @@
     transition: opacity .2s ease, visibility 0s linear .2s;
   }
   body.loading .loader { opacity: 1; visibility: visible; transition: opacity .2s ease; }
-  body.loading[data-view="calculator"] .loader, body.loading[data-view="links"] .loader { opacity: 0; visibility: hidden; }
+  body.loading[data-view="calculator"] .loader, body.loading[data-view="links"] .loader,
+  body.loading[data-view="weather"] .loader { opacity: 0; visibility: hidden; }
   .loader .gear { display: block; width: 60px; height: 60px; color: var(--accent); animation: gear-turn 1.6s linear infinite; }
   @keyframes gear-turn { to { transform: rotate(360deg); } }
   body.loading #viewHome, body.loading #viewItems, body.loading #nameCard { visibility: hidden; }
@@ -668,9 +672,10 @@
     <h1 id="title">أغراض الكشتة</h1>
     <p id="kBy" class="kby" hidden></p>
     <nav class="tabs" aria-label="أقسام الصفحة">
-      <button type="button" class="tab" data-tab="items">الأغراض</button>
-      <button type="button" class="tab" data-tab="calculator">حاسبة الماچلة</button>
-      <button type="button" class="tab" data-tab="links">روابط مفيدة</button>
+      <button type="button" class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 8V6a4 4 0 0 1 8 0v2"/><rect x="4" y="8" width="16" height="13" rx="3"/></svg>الأغراض</button>
+      <button type="button" class="tab" data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 11.5a3.75 3.75 0 0 1-.5 7.5z"/></svg>حالة الجو</button>
+      <button type="button" class="tab" data-tab="calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg>حاسبة الماچلة</button>
+      <button type="button" class="tab" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13.5a4 4 0 0 0 5.7.3l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.1 1.1"/><path d="M14 10.5a4 4 0 0 0-5.7-.3l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg>روابط مفيدة</button>
     </nav>
   </header>
 
@@ -878,19 +883,18 @@
     <p class="note">المعدلات للشخص في الوجبة: 4 بيضات وخبزتين في الريوق، و120 غرام عيش مع نص دجاجة أو 350 غرام لحم بالعظم في الغدا والعشا. وللشخص في كل يوم من أيام الطلعة: كيسين بطاط و3 ككاوات.</p>
   </section>
 
+  <section id="viewWeather" class="calc" hidden aria-labelledby="weatherTitle" data-view="weather">
+    <div>
+      <h2 id="weatherTitle">حالة الجو</h2>
+      <p class="note">اختار المكان والوقت، ونقولك الجو شلون للكشتة.</p>
+    </div>
+    <div class="wx" id="wxRoot"></div>
+  </section>
+
   <section id="viewLinks" class="calc" hidden aria-labelledby="linksTitle" data-view="links">
     <div>
       <h2 id="linksTitle">روابط مفيدة</h2>
       <p class="note">أدلة وأدوات تنفعك بالكشتة.</p>
-    </div>
-    <div class="card">
-      <a class="lk-main" href="weather/">
-        <span class="lk-text">
-          <strong>حالة الجو</strong>
-          <span class="note">اختار المكان والوقت، وتعرف الجو ممتاز ولا نص ونص ولا سيئ. وفيها خريطة المطر والغيوم.</span>
-        </span>
-        <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>افتح</span>
-      </a>
     </div>
     <div class="card">
       <a class="lk-main" href="knots.html" download="دليل-الربطات.html">
@@ -948,7 +952,7 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var nameCard = $("nameCard"), nameForm = $("nameForm"), nameInput = $("nameInput");
-  var viewItems = $("viewItems"), viewCalc = $("viewCalc"), viewLinks = $("viewLinks");
+  var viewItems = $("viewItems"), viewCalc = $("viewCalc"), viewLinks = $("viewLinks"), viewWeather = $("viewWeather");
   var meName = $("meName"), syncNote = $("syncNote"), list = $("list"), sharedList = $("sharedList");
   var doneNum = $("doneNum"), totalNum = $("totalNum"), leftText = $("leftText");
   var bar = $("bar"), barFill = $("barFill"), filterBtn = $("filterBtn"), resetBtn = $("resetBtn");
@@ -2092,9 +2096,41 @@
     viewHome.hidden = key !== "items" || needName || !!CODE;
     viewCalc.hidden = key !== "calculator";
     viewLinks.hidden = key !== "links";
+    viewWeather.hidden = key !== "weather";
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
       t.setAttribute("aria-current", t.getAttribute("data-tab") === key ? "page" : "false");
     });
+    weatherShown(key === "weather");
+  }
+
+  /* The weather tab (weather/app.js), loaded the first time it is opened. Its page tint is on
+     only while the tab is shown. */
+  var wxLoad = null;
+  function loadWeather() {
+    if (wxLoad) return wxLoad;
+    var css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "weather/app.css?v=1";
+    document.head.appendChild(css);
+    wxLoad = ["weather/rate.js?v=6", "weather/app.js?v=1"].reduce(function (p, src) {
+      return p.then(function () {
+        return new Promise(function (ok, bad) {
+          var js = document.createElement("script");
+          js.src = src;
+          js.onload = ok;
+          js.onerror = bad;
+          document.head.appendChild(js);
+        });
+      });
+    }, Promise.resolve()).then(function () { window.WXApp.mount($("wxRoot")); });
+    wxLoad.catch(function () { wxLoad = null; });
+    return wxLoad;
+  }
+  function weatherShown(on) {
+    if (!on) { if (window.WXApp) window.WXApp.deactivate(); return; }
+    loadWeather().then(function () {
+      if (document.body.getAttribute("data-view") === "weather") window.WXApp.activate();
+    }, function () { toast("ما قدرنا نفتح حالة الجو. شيك على النت وجرب مرة ثانية."); });
   }
   Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
     t.addEventListener("click", function () { showView(t.getAttribute("data-tab")); });
