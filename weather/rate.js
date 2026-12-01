@@ -15,7 +15,9 @@
 
    The score out of 10 stays inside its colour. Each hour starts at 10 and loses a little at a
    time for wind, gusts, dust, humidity and heat, and gains a little for cold, clouds and rain;
-   calm wind loses nothing. The hours people sit outside, 3 pm to midnight, count double.
+   calm wind loses nothing. The hours people sit outside, 3 pm to midnight, count double. The
+   average is then spread across the colour's range (not cut at its edge), so two places only
+   get the same score when their hours really are the same.
 
    Days are named the way people say them: the small hours belong to the night before, so
    Friday 1:00 is "الخميس 1 بالليل", and the night from Thursday evening is "الخميس بالليل". */
@@ -35,13 +37,18 @@
   var GREEN = 0, YELLOW = 1, RED = 2;
   var LABELS = ["ممتاز", "نص ونص", "سيئ جداً"];
   var BANDS = [[8, 10], [5, 7.5], [1, 4.5]];
+  /* The usual range of the hour average for each colour, spread over that colour's band. */
+  var SPANS = [[7, 11], [3, 10.5], [-3, 9.5]];
   var DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   var DIRS = ["شمالي", "شمالي شرقي", "شرقي", "جنوبي شرقي", "جنوبي", "جنوبي غربي", "غربي", "شمالي غربي"];
 
   function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
   function round(v) { return Math.round(v); }
-  function clamp(level, v) { var b = BANDS[level]; return Math.min(b[1], Math.max(b[0], v)); }
-  function inBand(level, v) { return Math.round(clamp(level, v) * 10) / 10; }
+  function inBand(level, q) {
+    var b = BANDS[level], r = SPANS[level];
+    var f = Math.min(1, Math.max(0, (q - r[0]) / (r[1] - r[0])));
+    return Math.round((b[0] + (b[1] - b[0]) * f) * 10) / 10;
+  }
   /* The hours people sit outside count double. */
   function weightOf(iso) { return +String(iso).slice(11, 13) >= 15 ? 2 : 1; }
 
@@ -83,7 +90,7 @@
     if (rain !== null && rain >= 0.1 && rain < T.torrent) plus += 0.6;
     else if (cloud !== null && cloud >= 40) plus += cloud >= 70 ? 0.5 : 0.3;
     var raw = 10 - (Math.max(pw, pg) + 0.25 * Math.min(pw, pg)) - pd - ph - pt - pc + plus;
-    return { level: level, score: clamp(level, raw), flags: flags, w: weightOf(h.time) };
+    return { level: level, score: raw, flags: flags, w: weightOf(h.time) };
   }
 
   /* A night or any short stretch: the agreed rule, and a score out of 10 inside its colour. */
@@ -97,9 +104,9 @@
       wAll += w;
       sum += w * r.score;
     });
-    if (!n) return { level: null, score: null, reds: 0, hours: 0 };
+    if (!n) return { level: null, score: null, q: null, reds: 0, hours: 0 };
     var level = reds >= 2 ? RED : (reds === 1 || caution || wYellow * 3 >= wAll) ? YELLOW : GREEN;
-    return { level: level, score: inBand(level, sum / wAll), reds: reds, hours: n };
+    return { level: level, score: inBand(level, sum / wAll), q: sum / wAll, reds: reds, hours: n };
   }
 
   /* "7 المغرب", "12 بالليل", "4 الفجر"… */
@@ -307,10 +314,10 @@
     nights.forEach(function (x) {
       if (x.level === RED) reds++;
       if (x.level === GREEN) greens++;
-      sum += x.score;
+      sum += x.q !== undefined ? x.q : x.score;
     });
     var level = reds * 2 > n ? RED : greens === n ? GREEN : YELLOW;
-    return { level: level, score: inBand(level, sum / n), reds: reds };
+    return { level: level, score: inBand(level, sum / n), q: sum / n, reds: reds };
   }
 
   /* The verdict for any stretch: one night as agreed, or a trip night by night. */
@@ -326,7 +333,7 @@
     var nights = parts.map(function (p) {
       var h = hours.slice(p.a, p.b + 1), r = rated.slice(p.a, p.b + 1), x = overall(r);
       var m = ownDay(h[0].time) !== ownDay(h[h.length - 1].time);
-      return { label: p.label, a: p.a, b: p.b, start: h[0].time, level: x.level, score: x.score, reasons: reasons(h, r, m, dw) };
+      return { label: p.label, a: p.a, b: p.b, start: h[0].time, level: x.level, score: x.score, q: x.q, reasons: reasons(h, r, m, dw) };
     });
     var t = tripOverall(nights);
     var counts = [0, 0, 0];
