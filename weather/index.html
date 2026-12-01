@@ -34,10 +34,12 @@
   :root {
     --bg: #F2F4EE; --surface: #FFFFFF; --ink: #1B2420; --muted: #65706A; --line: #DCE1D7;
     --accent: #0E6B5B; --on-accent: #FFFFFF; --accent-soft: #DCEEE8;
-    --g-bg: #E2F1E6; --g-ink: #17663A;
-    --y-bg: #FAEFC9; --y-ink: #7A5600;
-    --r-bg: #F7DDD9; --r-ink: #A3231A;
-    --cell-g: #23864A; --cell-y: #F2C230; --cell-r: #C5372B;
+    --l0-bg: #D6EFDD; --l0-ink: #0E5C2F;
+    --l1-bg: #E9F5EC; --l1-ink: #2A7A47;
+    --l2-bg: #FAEFC9; --l2-ink: #7A5600;
+    --l3-bg: #FCE4CF; --l3-ink: #9A4300;
+    --l4-bg: #F7DDD9; --l4-ink: #A3231A;
+    --c0: #146C3A; --c1: #7CCB8F; --c2: #F2C230; --c3: #F0A04B; --c4: #C5372B;
     --font: "IBM Plex Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
     color-scheme: light;
   }
@@ -45,9 +47,11 @@
     :root {
       --bg: #111614; --surface: #1A211E; --ink: #E7ECE6; --muted: #95A099; --line: #2A3430;
       --accent: #4CC2A6; --on-accent: #0B1512; --accent-soft: #1C3A33;
-      --g-bg: #0E2016; --g-ink: #74D69A;
-      --y-bg: #231C07; --y-ink: #F2CB55;
-      --r-bg: #2A1311; --r-ink: #FF8E84;
+      --l0-bg: #0A2315; --l0-ink: #5BD389;
+      --l1-bg: #12261A; --l1-ink: #9BE3B1;
+      --l2-bg: #231C07; --l2-ink: #F2CB55;
+      --l3-bg: #2A1B0B; --l3-ink: #F7A85E;
+      --l4-bg: #2A1311; --l4-ink: #FF8E84;
       color-scheme: dark;
     }
   }
@@ -59,9 +63,11 @@
     font-family: var(--font); font-size: 17px; line-height: 1.6;
     transition: background-color .35s ease;
   }
-  body[data-level="0"] { --page: var(--g-bg); --lv: var(--g-ink); }
-  body[data-level="1"] { --page: var(--y-bg); --lv: var(--y-ink); }
-  body[data-level="2"] { --page: var(--r-bg); --lv: var(--r-ink); }
+  body[data-level="0"] { --page: var(--l0-bg); --lv: var(--l0-ink); }
+  body[data-level="1"] { --page: var(--l1-bg); --lv: var(--l1-ink); }
+  body[data-level="2"] { --page: var(--l2-bg); --lv: var(--l2-ink); }
+  body[data-level="3"] { --page: var(--l3-bg); --lv: var(--l3-ink); }
+  body[data-level="4"] { --page: var(--l4-bg); --lv: var(--l4-ink); }
   .page { max-width: 560px; margin: 0 auto; padding: 0 16px 48px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -104,6 +110,18 @@
   .search input::placeholder { color: var(--muted); }
   .search button { padding: 6px 18px; font-weight: 600; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .results { display: flex; flex-direction: column; gap: 6px; }
+  .places button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .places .mine svg, .pb-name svg { width: 14px; height: 14px; margin-inline-end: 4px; vertical-align: -2px; }
+  .placebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
+  .pb-name { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .placebar button { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+  .pb-form { display: flex; gap: 8px; width: 100%; margin: 0; }
+  .pb-form input {
+    flex: 1; min-width: 0; font: inherit; font-size: 16px; min-height: 38px; padding: 4px 10px;
+    border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+  }
+  .placebar .pb-ok { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .placebar .pb-del { border-color: var(--c4); color: var(--c4); font-weight: 600; }
   .results button { display: block; width: 100%; padding: 8px 12px; text-align: start; }
 
   .when { display: grid; grid-template-columns: auto minmax(0, 1.35fr) minmax(0, 1fr); gap: 8px; align-items: center; }
@@ -151,9 +169,11 @@
     display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
     font-size: 13px; font-weight: 700; color: #FFFFFF;
   }
-  .cell[data-l="0"] b { background: var(--cell-g); }
-  .cell[data-l="1"] b { background: var(--cell-y); color: #1B2420; }
-  .cell[data-l="2"] b { background: var(--cell-r); }
+  .cell[data-l="0"] b { background: var(--c0); }
+  .cell[data-l="1"] b { background: var(--c1); color: #1B2420; }
+  .cell[data-l="2"] b { background: var(--c2); color: #1B2420; }
+  .cell[data-l="3"] b { background: var(--c3); color: #1B2420; }
+  .cell[data-l="4"] b { background: var(--c4); }
   .cell[aria-pressed="true"] { background: none; color: var(--ink); }
   .cell[aria-pressed="true"] b { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
   .cell .chr { font-size: 12px; line-height: 1; color: var(--muted); }
@@ -162,9 +182,11 @@
   .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .rank button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: start; }
   .dot { flex: none; width: 14px; height: 14px; border-radius: 50%; }
-  .dot[data-l="0"] { background: var(--cell-g); }
-  .dot[data-l="1"] { background: var(--cell-y); }
-  .dot[data-l="2"] { background: var(--cell-r); }
+  .dot[data-l="0"] { background: var(--c0); }
+  .dot[data-l="1"] { background: var(--c1); }
+  .dot[data-l="2"] { background: var(--c2); }
+  .dot[data-l="3"] { background: var(--c3); }
+  .dot[data-l="4"] { background: var(--c4); }
   .rtext { flex: 1; min-width: 0; }
   .rname { display: block; font-weight: 700; font-size: 16px; }
   .rwhy { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
@@ -227,6 +249,7 @@
         <button type="submit">دوّر</button>
       </form>
       <div class="results" id="results" hidden></div>
+      <div class="placebar" id="placeBar" hidden></div>
       <h2 class="mini">متى؟</h2>
       <div class="quick" id="quick" role="group" aria-label="وقت سريع">
         <button type="button" data-q="tonight" aria-pressed="false">الليلة</button>
@@ -278,14 +301,15 @@
 <template id="tplLoading"><div class="card loading" role="status"><svg class="gear" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd" d="M41.9 14.92L43.88 6.43A44 44 0 0 1 56.12 6.43L58.1 14.92A36 36 0 0 1 69.08 19.47L76.48 14.86A44 44 0 0 1 85.14 23.52L80.53 30.92A36 36 0 0 1 85.08 41.9L93.57 43.88A44 44 0 0 1 93.57 56.12L85.08 58.1A36 36 0 0 1 80.53 69.08L85.14 76.48A44 44 0 0 1 76.48 85.14L69.08 80.53A36 36 0 0 1 58.1 85.08L56.12 93.57A44 44 0 0 1 43.88 93.57L41.9 85.08A36 36 0 0 1 30.92 80.53L23.52 85.14A44 44 0 0 1 14.86 76.48L19.47 69.08A36 36 0 0 1 14.92 58.1L6.43 56.12A44 44 0 0 1 6.43 43.88L14.92 41.9A36 36 0 0 1 19.47 30.92L14.86 23.52A44 44 0 0 1 23.52 14.86L30.92 19.47A36 36 0 0 1 41.9 14.92ZM65 50 A15 15 0 1 0 35 50 A15 15 0 1 0 65 50 Z"/></svg><span>نجيب حالة الجو…</span></div></template>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="rate.js?v=5"></script>
+<script src="rate.js?v=6"></script>
 <script>
 (function () {
   "use strict";
   /* The weather page. It asks Open-Meteo for the six places in one call (and dust in a second
      call), rates the chosen hours with rate.js, and tints the page by the verdict. Any other
      place can be found by name or picked on a map (both through OpenStreetMap), or taken from
-     the phone's location. Nothing is saved except the last of the six places chosen. */
+     the phone's location, and kept under any name. Nothing leaves the phone: his places and
+     the last place chosen are kept on it. */
   var WX = window.WX;
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
@@ -313,7 +337,7 @@
   var STALE_MS = 30 * 60 * 1000;
   var HOUR_HINT = "الرقم بالمربع هو سرعة الهوا. اضغط على أي ساعة تشوف تفاصيلها.";
   var PICK_HINT = "اضغط على مكان الكشتة بالخريطة. تقدر تقرب وتبعد بأصبعين.";
-  var TINT = { light: ["#E2F1E6", "#FAEFC9", "#F7DDD9", "#F2F4EE"], dark: ["#0E2016", "#231C07", "#2A1311", "#111614"] };
+  var TINT = { light: ["#D6EFDD", "#E9F5EC", "#FAEFC9", "#FCE4CF", "#F7DDD9", "#F2F4EE"], dark: ["#0A2315", "#12261A", "#231C07", "#2A1B0B", "#2A1311", "#111614"] };
 
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
@@ -323,17 +347,31 @@
   function isoDay(d) { return d.toISOString().slice(0, 10); }
   function addDays(iso, n) { var d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); }
   function daysBetween(a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5); }
-  function placeIndex(id) { for (var i = 0; i < PLACES.length; i++) if (PLACES[i].id === id) return i; return -1; }
+  /* My places: kept on this phone only, named as he likes, and removable. */
+  var SAVED_KEY = "wxSaved", MAX_SAVED = 12;
+  var SAVED = (function () {
+    try {
+      var list = JSON.parse(lsGet(SAVED_KEY) || "[]");
+      return (Array.isArray(list) ? list : []).filter(function (p) {
+        return p && typeof p.id === "string" && typeof p.name === "string" && isFinite(p.lat) && isFinite(p.lon);
+      }).map(function (p) { return { id: p.id, name: p.name, lat: +p.lat, lon: +p.lon, mine: true }; });
+    } catch (e) { return []; }
+  })();
+  function storeSaved() {
+    lsSet(SAVED_KEY, JSON.stringify(SAVED.map(function (p) { return { id: p.id, name: p.name, lat: p.lat, lon: p.lon }; })));
+  }
+  function allPlaces() { return PLACES.concat(SAVED); }
+  function findPlace(id) { var all = allPlaces(); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; }
   /* About a kilometre: plenty for a forecast, and it keeps an exact spot private. */
   function round2(v) { return Math.round(v * 100) / 100; }
 
   var saved = lsGet("wxPlace");
   var S = {
-    place: placeIndex(saved) >= 0 ? saved : "west",   /* one of the six, or "pt" for S.pt */
+    place: findPlace(saved) ? saved : "west",   /* one of the six, one of mine, or "pt" for S.pt */
     compare: false,
     today: isoDay(kNow()),
     day: 0, from: 16, to: 8, toDay: 1, quick: null, clamped: false,
-    fixed: null, err: false, loadedAt: 0,
+    data: null, err: false, loadedAt: 0, editing: null,
     pt: null,   /* { kind: "me" | "search" | "map", name, lat, lon, data, err } */
     locating: false,
     view: "check", overlay: "rain", mapSrc: ""
@@ -486,9 +524,14 @@
   }
   function loadFixed() {
     S.err = false;
-    if (!S.fixed) render();
-    return load(PLACES).then(function (all) {
-      S.fixed = all;
+    if (!S.data) render();
+    var places = allPlaces();
+    return load(places).then(function (all) {
+      var data = {};
+      places.forEach(function (p, i) { data[p.id] = all[i]; });
+      /* A place saved while this was loading keeps the forecast it already has. */
+      allPlaces().forEach(function (p) { if (!data[p.id] && S.data && S.data[p.id]) data[p.id] = S.data[p.id]; });
+      S.data = data;
       S.loadedAt = Date.now();
       var first = all[0].hours[0].time.slice(0, 10);
       if (first !== S.today) { S.today = first; fillSelects(); syncWhen(); }
@@ -497,7 +540,7 @@
       render();
     }, function () {
       /* A failed refresh keeps the numbers already on screen. */
-      if (S.fixed) toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية.");
+      if (S.data) toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية.");
       else { S.err = true; render(); }
     });
   }
@@ -517,6 +560,7 @@
     });
   }
   function usePoint(pt) {
+    S.editing = null;
     S.pt = pt;
     S.compare = false;
     S.place = "pt";
@@ -554,19 +598,20 @@
       if (!hs) return;
       var part = hs.slice(a, b + 1);
       if (part.filter(function (h) { return h.wind !== null; }).length < part.length * 0.8) return;
-      o.models.push({ name: m[1], level: WX.judge(part, part.map(WX.rateHour), dayWordIso).level });
+      var j = WX.judge(part, part.map(WX.rateHour), dayWordIso);
+      o.models.push({ name: m[1], level: j.level, cls: j.cls });
     });
     return o;
   }
   function tint(level) {
     document.body.setAttribute("data-level", level === null || level === undefined ? "" : String(level));
     var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    $("themeColor").setAttribute("content", TINT[dark ? "dark" : "light"][level === null || level === undefined ? 3 : level]);
+    $("themeColor").setAttribute("content", TINT[dark ? "dark" : "light"][level === null || level === undefined ? 5 : level]);
   }
   /* How sure: by how far ahead it is, one step lower when the models disagree. */
   function confHTML(o) {
     var c = CONF.indexOf(WX.confidence(S.day)), ms = o.models || [];
-    var agree = ms.every(function (m) { return m.level === ms[0].level; });
+    var agree = ms.every(function (m) { return m.cls === ms[0].cls; });
     if (ms.length >= 2 && !agree) c = Math.min(2, c + 1);
     var said = ms.length < 2 ? "" : agree ? (ms.length === 3 ? " النماذج الثلاثة متفقة." : " النموذجين متفقين.") :
       " النماذج مختلفة: " + ms.map(function (m) { return m.name + " " + WX.LABELS[m.level]; }).join("، و") + ".";
@@ -603,14 +648,15 @@
     }).join("");
   }
   function render() {
-    if (S.place === "pt" && !S.pt) S.place = "west";
+    if (S.place === "pt" ? !S.pt : !findPlace(S.place)) S.place = "west";
     syncPlaces();
+    syncBar();
     var out = $("out"), pt = !S.compare && S.place === "pt" ? S.pt : null;
     if (pt ? pt.err : S.err) return showError(out, !!pt);
-    var data = S.compare ? S.fixed : pt ? pt.data : S.fixed && S.fixed[placeIndex(S.place)];
+    var data = S.compare ? S.data : pt ? pt.data : S.data && S.data[S.place];
     if (!data) { tint(null); out.innerHTML = $("tplLoading").innerHTML; return; }
     if (S.compare) renderCompare(out);
-    else renderOne(out, data, pt ? pt.name : PLACES[placeIndex(S.place)].name);
+    else renderOne(out, data, pt ? pt.name : findPlace(S.place).name);
   }
   function showError(out, isPt) {
     tint(null);
@@ -654,12 +700,12 @@
   }
   function renderCompare(out) {
     var list = [];
-    PLACES.forEach(function (p, i) { var o = analyse(S.fixed[i]); if (o) list.push({ p: p, o: o }); });
+    allPlaces().forEach(function (p) { var d = S.data[p.id], o = d && analyse(d); if (o) list.push({ p: p, o: o }); });
     if (!list.length) { tint(null); out.innerHTML = '<div class="card"><p class="note">ما فيه توقع لهالوقت.</p></div>'; return; }
     list.sort(function (x, y) { return x.o.level - y.o.level || y.o.score - x.o.score; });
     var best = list[0];
     tint(best.o.level);
-    var head = best.o.level === WX.RED ? "كل الأماكن سيئة بهالوقت" : "أحسن مكان: " + best.p.name;
+    var head = best.o.cls === WX.RED ? "كل الأماكن سيئة بهالوقت" : "أحسن مكان: " + best.p.name;
     out.innerHTML =
       '<div class="card verdict">' +
         '<p class="vwhere">كل المناطق، ' + esc(spanText(false)) + "</p>" +
@@ -684,6 +730,34 @@
   function showOut() { $("out").scrollIntoView({ behavior: "smooth", block: "start" }); }
 
   /* ---------- places ---------- */
+  var MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10v16l-5-4-5 4z"/></svg>';
+  function buildPlaces() {
+    $("places").innerHTML = allPlaces().map(function (p) {
+      return '<button type="button" data-id="' + esc(p.id) + '"' + (p.mine ? ' class="mine"' : "") + ">" +
+        (p.mine ? MARK : "") + "<span>" + esc(p.name) + "</span></button>";
+    }).join("");
+    syncPlaces();
+  }
+  /* Under the places: save the point he is on, or rename or remove one of his places. */
+  function syncBar() {
+    var bar = $("placeBar");
+    if (S.editing) return;   /* leave an open form alone while he types */
+    var mine = !S.compare && S.place !== "pt" ? findPlace(S.place) : null;
+    var pt = !S.compare && S.place === "pt" ? S.pt : null;
+    if (mine && !mine.mine) mine = null;
+    if (!mine && !(pt && pt.data)) { bar.hidden = true; bar.innerHTML = ""; return; }
+    bar.hidden = false;
+    bar.innerHTML = mine ?
+      '<span class="pb-name">' + MARK + esc(mine.name) + '</span><button type="button" data-a="rename">غيّر الاسم</button><button type="button" data-a="delete">امسحه</button>' :
+      '<span class="pb-name">' + esc(pt.name) + '</span><button type="button" data-a="save">احفظ المكان</button>';
+  }
+  function nameForm(value) {
+    $("placeBar").innerHTML = '<form class="pb-form" id="nameForm"><input id="nameIn" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="اسم المكان" value="' +
+      esc(value) + '"><button type="submit" class="pb-ok">احفظ</button><button type="button" data-a="cancel">إلغاء</button></form>';
+    var input = $("nameIn");
+    input.focus();
+    input.select();
+  }
   function syncPlaces() {
     var pt = !S.compare && S.place === "pt" ? S.pt : null;
     each($("places").children, function (b) { b.setAttribute("aria-pressed", String(!S.compare && S.place === b.getAttribute("data-id"))); });
@@ -692,6 +766,7 @@
     $("compareBtn").setAttribute("aria-pressed", String(S.compare));
   }
   function choosePlace(id) {
+    S.editing = null;
     S.compare = false;
     S.place = id;
     lsSet("wxPlace", id);
@@ -767,7 +842,7 @@
   /* Where the page is now: the extra point, or one of the six. */
   function here() {
     if (S.place === "pt" && S.pt) return S.pt;
-    return PLACES[placeIndex(S.place)] || PLACES[0];
+    return findPlace(S.place) || PLACES[0];
   }
   function openPicker() {
     $("picker").hidden = false;
@@ -856,12 +931,61 @@
   }
 
   /* ---------- start ---------- */
-  PLACES.forEach(function (p) {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.textContent = p.name;
-    b.setAttribute("data-id", p.id);
-    $("places").appendChild(b);
+  buildPlaces();
+  $("placeBar").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-a]");
+    if (!b) return;
+    var a = b.getAttribute("data-a"), mine = findPlace(S.place);
+    if (a === "save") {
+      if (SAVED.length >= MAX_SAVED) { toast("وصلت للحد، " + MAX_SAVED + " مكان. امسح واحد عشان تحفظ غيره."); return; }
+      S.editing = "save";
+      nameForm(S.pt.name);
+    } else if (a === "rename" && mine) {
+      S.editing = "rename";
+      nameForm(mine.name);
+    } else if (a === "delete" && mine) {
+      S.editing = "delete";
+      this.innerHTML = '<span class="pb-name">تمسح «' + esc(mine.name) + '»؟</span><button type="button" data-a="really" class="pb-del">إي امسحه</button><button type="button" data-a="cancel">لا</button>';
+    } else if (a === "really" && mine) {
+      SAVED = SAVED.filter(function (p) { return p.id !== mine.id; });
+      storeSaved();
+      if (S.data) delete S.data[mine.id];
+      S.editing = null;
+      S.place = "west";
+      lsSet("wxPlace", "west");
+      buildPlaces();
+      render();
+      mapUpdate();
+      toast("انمسح «" + mine.name + "».");
+    } else if (a === "cancel") {
+      S.editing = null;
+      syncBar();
+    }
+  });
+  $("placeBar").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("nameIn").value.replace(/\s+/g, " ").trim();
+    if (S.editing === "save" && S.pt) {
+      var pt = S.pt, p = { id: "s" + Date.now().toString(36), name: name || pt.name, lat: pt.lat, lon: pt.lon, mine: true };
+      SAVED.push(p);
+      storeSaved();
+      S.data = S.data || {};
+      S.data[p.id] = pt.data;
+      S.editing = null;
+      S.place = p.id;
+      lsSet("wxPlace", p.id);
+      buildPlaces();
+      render();
+      mapUpdate();
+      toast("انحفظ «" + p.name + "» بأماكنك.");
+    } else if (S.editing === "rename") {
+      var m = findPlace(S.place);
+      if (name && m && m.mine) { m.name = name; storeSaved(); }
+      S.editing = null;
+      buildPlaces();
+      render();
+      mapUpdate();
+    }
   });
   $("places").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) choosePlace(b.getAttribute("data-id")); });
   $("meBtn").addEventListener("click", locate);
@@ -869,7 +993,7 @@
   $("pickClose").addEventListener("click", closePicker);
   $("pickOk").addEventListener("click", confirmPick);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
-  $("compareBtn").addEventListener("click", function () { S.compare = !S.compare; render(); mapUpdate(); });
+  $("compareBtn").addEventListener("click", function () { S.editing = null; S.compare = !S.compare; render(); mapUpdate(); });
   $("searchForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var q = $("q").value.trim();

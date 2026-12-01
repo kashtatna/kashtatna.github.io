@@ -13,6 +13,10 @@
    Dust is the CAMS forecast of dust near the ground: about 950 µg/m³ came with 3.4 km of
    visibility at Kuwait airport in rain, so 400 is where dust shows and 1000 is a dusty day.
 
+   Five words, from the score: ممتاز جداً from 9, ممتاز from 7.5, نص ونص from 5.5, سيء from
+   3.5, سيء جداً below. The colour rules above decide the range a stretch can land in: green
+   gives ممتاز جداً or ممتاز, yellow gives نص ونص, red gives سيء or سيء جداً.
+
    The score out of 10 stays inside its colour. Each hour starts at 10 and loses a little at a
    time for wind, gusts, dust, humidity and heat, and gains a little for cold, clouds and rain;
    calm wind loses nothing. The hours people sit outside, 3 pm to midnight, count double. The
@@ -35,8 +39,8 @@
     coldNote: 12                         // °C: from this down, remind them of a لحاف
   };
   var GREEN = 0, YELLOW = 1, RED = 2;
-  var LABELS = ["ممتاز", "نص ونص", "سيئ جداً"];
-  var BANDS = [[8, 10], [5, 7.5], [1, 4.5]];
+  var LABELS = ["ممتاز جداً", "ممتاز", "نص ونص", "سيء", "سيء جداً"];
+  var BANDS = [[7.5, 10], [5.5, 7.4], [1, 5.4]];
   /* The usual range of the hour average for each colour, spread over that colour's band. */
   var SPANS = [[7, 11], [3, 10.5], [-3, 9.5]];
   var DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -44,6 +48,9 @@
 
   function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
   function round(v) { return Math.round(v); }
+  function gradeOf(score) { return score >= 9 ? 0 : score >= 7.5 ? 1 : score >= 5.5 ? 2 : score >= 3.5 ? 3 : 4; }
+  /* An hour's own word: its colour, split by how good or bad it is. */
+  function hourLevel(cls, raw) { return cls === GREEN ? (raw >= 9.5 ? 0 : 1) : cls === YELLOW ? 2 : (raw >= 2 ? 3 : 4); }
   function inBand(level, q) {
     var b = BANDS[level], r = SPANS[level];
     var f = Math.min(1, Math.max(0, (q - r[0]) / (r[1] - r[0])));
@@ -53,7 +60,7 @@
   function weightOf(iso) { return +String(iso).slice(11, 13) >= 15 ? 2 : 1; }
 
   /* One hour: {time, wind, gust, code, rain, chance, dust, dew, vis, temp, cloud}
-     → {level, score, flags, w}. */
+     → {cls (colour 0 to 2), level (word 0 to 4), score, flags, w}. */
   function rateHour(h) {
     var w = num(h.wind), g = num(h.gust), code = num(h.code), rain = num(h.rain), dust = num(h.dust);
     var dew = num(h.dew), vis = num(h.vis), temp = num(h.temp), cloud = num(h.cloud);
@@ -73,8 +80,8 @@
     if (dew !== null && dew >= T.dewYellow) flag("humid", YELLOW);
     if (fog) flag(fogCode ? "fog" : "vis", YELLOW);
     if (temp !== null && temp > T.heatYellow) flag("heat", YELLOW);
-    var level = GREEN;
-    flags.forEach(function (f) { if (f.level > level) level = f.level; });
+    var cls = GREEN;
+    flags.forEach(function (f) { if (f.level > cls) cls = f.level; });
 
     /* Points lost, a little at a time, steeper past each colour line. */
     var pw = w === null || w <= 5 ? 0 : w <= 15 ? 0.2 * (w - 5) : w < 20 ? 2.5 + 0.5 * (w - 15) : 5.5 + 0.25 * (w - 20);
@@ -90,7 +97,7 @@
     if (rain !== null && rain >= 0.1 && rain < T.torrent) plus += 0.6;
     else if (cloud !== null && cloud >= 40) plus += cloud >= 70 ? 0.5 : 0.3;
     var raw = 10 - (Math.max(pw, pg) + 0.25 * Math.min(pw, pg)) - pd - ph - pt - pc + plus;
-    return { level: level, score: raw, flags: flags, w: weightOf(h.time) };
+    return { cls: cls, level: hourLevel(cls, raw), score: raw, flags: flags, w: weightOf(h.time) };
   }
 
   /* A night or any short stretch: the agreed rule, and a score out of 10 inside its colour. */
@@ -98,15 +105,16 @@
     var n = rated.length, reds = 0, wAll = 0, wYellow = 0, sum = 0, caution = false;
     rated.forEach(function (r) {
       var w = r.w || 1;
-      if (r.level === RED) reds++;
-      else if (r.level === YELLOW) wYellow += w;
+      if (r.cls === RED) reds++;
+      else if (r.cls === YELLOW) wYellow += w;
       r.flags.forEach(function (f) { if (f.k === "thunder" || f.k === "torrent") caution = true; });
       wAll += w;
       sum += w * r.score;
     });
-    if (!n) return { level: null, score: null, q: null, reds: 0, hours: 0 };
-    var level = reds >= 2 ? RED : (reds === 1 || caution || wYellow * 3 >= wAll) ? YELLOW : GREEN;
-    return { level: level, score: inBand(level, sum / wAll), q: sum / wAll, reds: reds, hours: n };
+    if (!n) return { cls: null, level: null, score: null, q: null, reds: 0, hours: 0 };
+    var cls = reds >= 2 ? RED : (reds === 1 || caution || wYellow * 3 >= wAll) ? YELLOW : GREEN;
+    var score = inBand(cls, sum / wAll);
+    return { cls: cls, level: gradeOf(score), score: score, q: sum / wAll, reds: reds, hours: n };
   }
 
   /* "7 المغرب", "12 بالليل", "4 الفجر"… */
@@ -234,9 +242,9 @@
       return "";
     });
     if (!out.length) out.push(calmLine(hours));
-    else if (overall(rated).level === GREEN) {
+    else if (overall(rated).cls === GREEN) {
       /* A good stretch with a short bad patch: lead with the good, then the exception. */
-      var calm = hours.filter(function (h, i) { return rated[i].level === GREEN; });
+      var calm = hours.filter(function (h, i) { return rated[i].cls === GREEN; });
       out = ["أغلب الوقت " + calmLine(calm), "بس " + out[0]];
     }
     return out;
@@ -312,12 +320,13 @@
   function tripOverall(nights) {
     var n = nights.length, reds = 0, greens = 0, sum = 0;
     nights.forEach(function (x) {
-      if (x.level === RED) reds++;
-      if (x.level === GREEN) greens++;
+      if (x.cls === RED) reds++;
+      if (x.cls === GREEN) greens++;
       sum += x.q !== undefined ? x.q : x.score;
     });
-    var level = reds * 2 > n ? RED : greens === n ? GREEN : YELLOW;
-    return { level: level, score: inBand(level, sum / n), q: sum / n, reds: reds };
+    var cls = reds * 2 > n ? RED : greens === n ? GREEN : YELLOW;
+    var score = inBand(cls, sum / n);
+    return { cls: cls, level: gradeOf(score), score: score, q: sum / n, reds: reds };
   }
 
   /* The verdict for any stretch: one night as agreed, or a trip night by night. */
@@ -333,15 +342,15 @@
     var nights = parts.map(function (p) {
       var h = hours.slice(p.a, p.b + 1), r = rated.slice(p.a, p.b + 1), x = overall(r);
       var m = ownDay(h[0].time) !== ownDay(h[h.length - 1].time);
-      return { label: p.label, a: p.a, b: p.b, start: h[0].time, level: x.level, score: x.score, q: x.q, reasons: reasons(h, r, m, dw) };
+      return { label: p.label, a: p.a, b: p.b, start: h[0].time, cls: x.cls, level: x.level, score: x.score, q: x.q, reasons: reasons(h, r, m, dw) };
     });
     var t = tripOverall(nights);
-    var counts = [0, 0, 0];
+    var counts = [0, 0, 0, 0, 0];
     nights.forEach(function (x) { counts[x.level]++; });
     var said = [];
-    [GREEN, YELLOW, RED].forEach(function (l) { if (counts[l]) said.push(LABELS[l] + " " + nightsWord(counts[l])); });
+    counts.forEach(function (c, l) { if (c) said.push(LABELS[l] + " " + nightsWord(c)); });
     var worst = nights.slice().sort(function (x, y) { return y.level - x.level || x.score - y.score; })[0];
-    t.reasons = [said.join("، و") + ".", worst.level === GREEN ? reasons(hours, rated, multi, dw)[0] : "أسوأها " + worst.label + ": " + worst.reasons[0]];
+    t.reasons = [said.join("، و") + ".", worst.cls === GREEN ? reasons(hours, rated, multi, dw)[0] : "أسوأها " + worst.label + ": " + worst.reasons[0]];
     t.nights = nights;
     return t;
   }
@@ -354,7 +363,7 @@
   var api = {
     T: T, GREEN: GREEN, YELLOW: YELLOW, RED: RED, LABELS: LABELS, DAYS: DAYS,
     rateHour: rateHour, overall: overall, reasons: reasons, details: details, confidence: confidence,
-    splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord, weightOf: weightOf,
+    splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord, weightOf: weightOf, gradeOf: gradeOf,
     hourLabel: hourLabel, timeLabel: timeLabel, dayName: dayName, ownDay: ownDay, dirName: dirName, mainDir: mainDir,
     degrees: degrees, dustWord: dustWord, skyWord: skyWord
   };
