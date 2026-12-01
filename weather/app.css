@@ -10,14 +10,12 @@
     --l4-bg: #F7DDD9; --l4-ink: #A3231A;
     --c0: #146C3A; --c1: #7CCB8F; --c2: #F2C230; --c3: #F0A04B; --c4: #C5372B;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --l0-bg: #0A2315; --l0-ink: #5BD389;
-      --l1-bg: #12261A; --l1-ink: #9BE3B1;
-      --l2-bg: #231C07; --l2-ink: #F2CB55;
-      --l3-bg: #2A1B0B; --l3-ink: #F7A85E;
-      --l4-bg: #2A1311; --l4-ink: #FF8E84;
-    }
+  :root[data-theme="dark"] {
+    --l0-bg: #0A2315; --l0-ink: #5BD389;
+    --l1-bg: #12261A; --l1-ink: #9BE3B1;
+    --l2-bg: #231C07; --l2-ink: #F2CB55;
+    --l3-bg: #2A1B0B; --l3-ink: #F7A85E;
+    --l4-bg: #2A1311; --l4-ink: #FF8E84;
   }
   body { background: var(--page, var(--bg)); transition: background-color .35s ease; }
   body[data-level="0"] { --page: var(--l0-bg); --lv: var(--l0-ink); }

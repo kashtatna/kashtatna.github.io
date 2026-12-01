@@ -317,12 +317,13 @@
       if (!active) return;
       var none = shown === null || shown === undefined;
       document.body.setAttribute("data-level", none ? "" : String(shown));
-      if (!metas) metas = Array.prototype.map.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) { return { el: m, was: m.getAttribute("content") }; });
-      var darkNow = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      metas.forEach(function (m) {
-        var media = m.el.getAttribute("media") || "", dark = /dark/.test(media) || (!/light/.test(media) && darkNow);
-        m.el.setAttribute("content", none ? m.was : TINT[dark ? "dark" : "light"][shown]);
-      });
+      setBar(none ? 5 : shown);
+    }
+    /* The phone's bar colour: the tint, or the page colour (index 5) for light or dark. */
+    function setBar(i) {
+      if (!metas) metas = document.querySelectorAll('meta[name="theme-color"]');
+      var dark = document.documentElement.getAttribute("data-theme") === "dark";
+      Array.prototype.forEach.call(metas, function (m) { m.setAttribute("content", TINT[dark ? "dark" : "light"][i]); });
     }
     function tint(level) { shown = level; paint(); }
     function activate() {
@@ -334,7 +335,7 @@
     function deactivate() {
       active = false;
       document.body.removeAttribute("data-level");
-      if (metas) metas.forEach(function (m) { m.el.setAttribute("content", m.was); });
+      setBar(5);
     }
     /* How sure: by how far ahead it is, one step lower when the models disagree. */
     function confHTML(o) {
