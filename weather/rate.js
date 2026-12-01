@@ -129,12 +129,17 @@
   function span(idx, hours, withDay, dw) {
     var a = hours[idx[0]].time, b = hours[idx[idx.length - 1]].time;
     var ha = +a.slice(11, 13), hb = +b.slice(11, 13);
-    if (idx.length === 1) return "الساعة " + timeLabel(a, withDay, dw);
+    if (idx.length === 1) return withDay ? (ha < 4 ? "ليلة " + dayName(a) : (dw || dayName)(a)) + " الساعة " + hourLabel(ha) : "الساعة " + hourLabel(ha);
     if (!withDay) return "من " + hourLabel(ha) + " لين " + hourLabel(hb);
     if (a.slice(0, 10) === b.slice(0, 10)) return (ha < 4 ? "ليلة " + dayName(a) : (dw || dayName)(a)) + " من " + hourLabel(ha) + " لين " + hourLabel(hb);
     var nextDay = Date.parse(b.slice(0, 10)) - Date.parse(a.slice(0, 10)) === 864e5;
     if (nextDay && ha >= 4 && hb < 4) return "من " + timeLabel(a, true, dw) + " لين " + hourLabel(hb);
     return "من " + timeLabel(a, true, dw) + " لين " + timeLabel(b, true, dw);
+  }
+  /* The same, saying "على فترات" when it comes and goes inside that stretch. */
+  function spanOf(idx, hours, withDay, dw) {
+    var gaps = idx[idx.length - 1] - idx[0] + 1 > idx.length;
+    return span(idx, hours, withDay, dw) + (gaps ? " على فترات" : "");
   }
   function peak(hours, idx, field) {
     var m = null;
@@ -155,7 +160,7 @@
     var list = Object.keys(byKind).map(function (k) { return byKind[k]; });
     list.sort(function (a, b) { return b.level - a.level || b.idx.length - a.idx.length; });
     var out = list.slice(0, 2).map(function (e) {
-      var when = span(e.idx, hours, withDay, dw);
+      var when = spanOf(e.idx, hours, withDay, dw);
       switch (e.k) {
         case "wind": return (e.level === RED ? "هوا قوي يوصل " : "هوا متوسط يوصل ") + round(peak(hours, e.idx, "wind")) + " كيلو بالساعة، " + when + ".";
         case "gust": return "هبات توصل " + round(peak(hours, e.idx, "gust")) + " كيلو بالساعة، " + when + ".";
@@ -176,6 +181,11 @@
       var maxW = peak(hours, hours.map(function (h, i) { return i; }), "wind");
       var anyDust = hours.some(function (h) { return num(h.dust) !== null; });
       out.push("هوا خفيف لين " + round(maxW || 0) + " كيلو بالساعة، وما فيه مطر" + (anyDust ? " ولا غبار." : "."));
+    } else if (overall(rated).level === GREEN) {
+      /* A good stretch with a short bad patch: lead with the good, then the exception. */
+      var calm = [];
+      rated.forEach(function (r, i) { if (r.level === GREEN) calm.push(i); });
+      out = ["أغلب الوقت هوا خفيف لين " + round(peak(hours, calm, "wind") || 0) + " كيلو بالساعة.", "بس " + out[0]];
     }
     return out;
   }
