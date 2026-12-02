@@ -1238,6 +1238,31 @@
     render();
   }
 
+  /* Every tap changes the screen at once, then goes to the sheet. Answers can come back out of
+     order (a tap made earlier, or a refresh asked before the tap, may answer later), and each
+     answer only knows the sheet as it was when it was read. So an answer is put on screen only
+     when no other tap is still on its way and nothing was tapped after it was sent; otherwise
+     the page asks the sheet again once the last tap has landed. Without this, an item tapped
+     a moment after another one came back for a few seconds and then went away again. */
+  var epoch = 0;
+  function send(fn, args, after) {
+    var code = CODE, mine = ++epoch;
+    busy++;
+    call(fn, args).then(function (res) {
+      busy--;
+      if (code !== CODE) return;
+      if (after) after(res);
+      if (busy > 0) return;
+      if (res && res.shared && mine === epoch) applyShared(res.shared);
+      else refresh();
+    }, function () {
+      busy--;
+      if (code !== CODE) return;
+      toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
+      if (busy === 0) refresh();
+    });
+  }
+
   function toggleClaim(key, mineNow) {
     var holders = (SHARED.claims[key] || []).filter(function (n) { return n !== ME; });
     if (!mineNow) holders.push(ME);
@@ -1247,21 +1272,11 @@
       if (stillIn.length) SHARED.loaded[key] = stillIn; else delete SHARED.loaded[key];
     }
     render();
-    var code = CODE;
-    busy++;
-    call(mineNow ? "unclaim" : "claim", [ME, key, code]).then(function (res) {
-      busy--;
-      if (code !== CODE) return;
-      if (res && res.shared) applyShared(res.shared);
+    send(mineNow ? "unclaim" : "claim", [ME, key, CODE], function (res) {
       if (res && res.ok === false) {
         if (res.reason === "full") toast("سبقك " + joinNames(res.by) + " عليه.");
         else if (res.reason === "gone") toast("هذا الغرض انشال من القائمة.");
       }
-    }, function () {
-      busy--;
-      if (code !== CODE) return;
-      toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
-      refresh();
     });
   }
 
@@ -1270,18 +1285,8 @@
     if (on) list.push(ME);
     if (list.length) SHARED.loaded[key] = list; else delete SHARED.loaded[key];
     render();
-    var code = CODE;
-    busy++;
-    call("setLoaded", [ME, key, on, code]).then(function (res) {
-      busy--;
-      if (code !== CODE) return;
-      if (res && res.shared) applyShared(res.shared);
+    send("setLoaded", [ME, key, on, CODE], function (res) {
       if (res && res.ok === false && res.reason === "notmine") toast("هذا الغرض مو عليك.");
-    }, function () {
-      busy--;
-      if (code !== CODE) return;
-      toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
-      refresh();
     });
   }
 
@@ -1289,18 +1294,7 @@
     SHARED.extras = SHARED.extras.filter(function (x) { return x !== name; });
     if (on) SHARED.extras.push(name);
     render();
-    var code = CODE;
-    busy++;
-    call("setExtra", [name, on, code]).then(function (res) {
-      busy--;
-      if (code !== CODE) return;
-      if (res && res.shared) applyShared(res.shared);
-    }, function () {
-      busy--;
-      if (code !== CODE) return;
-      toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
-      refresh();
-    });
+    send("setExtra", [name, on, CODE]);
   }
 
   /* ---------- loading and refreshing ---------- */
@@ -1336,9 +1330,9 @@
 
   function refresh() {
     if (!loaded || busy > 0 || !CODE) return;
-    var code = CODE;
+    var code = CODE, asked = epoch;
     call("poll", [code]).then(function (st) {
-      if (busy > 0 || code !== CODE) return;
+      if (busy > 0 || code !== CODE || asked !== epoch) return;
       if (!st || st.missing) {
         forgetKashta(code);
         toast("ما لقيت هالكشتة. يمكن انحذفت.");
@@ -1863,6 +1857,7 @@
   var editBusy = 0;
   function listCall(fn, args, okMsg) {
     var code = CODE;
+    epoch++;
     busy++;
     editBusy++;
     return call(fn, args).then(function (res) {
@@ -2066,18 +2061,7 @@
         if (left.length) SHARED.loaded[k] = left; else delete SHARED.loaded[k];
       });
       render();
-      var code = CODE;
-      busy++;
-      call("clearMyCar", [ME, code]).then(function (res) {
-        busy--;
-        if (code !== CODE) return;
-        if (res && res.shared) applyShared(res.shared);
-      }, function () {
-        busy--;
-        if (code !== CODE) return;
-        toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
-        refresh();
-      });
+      send("clearMyCar", [ME, CODE]);
       toast("مسحت تأشيراتك. اللي عليك باقي عليك.");
       return;
     }
