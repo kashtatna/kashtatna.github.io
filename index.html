@@ -1200,6 +1200,9 @@
   /* Sends a waiting save now, for the kashta it was made in. Also runs before leaving a kashta,
      and when the page goes out of sight (`leaving`), so a tick made just before closing still
      reaches the sheet. */
+  /* Pull-to-refresh (ptr.js) waits while a tap is still on its way to the sheet. */
+  window.ptrReady = function () { return busy === 0; };
+
   function flushSave(leaving) {
     if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
     var p = pendingSave;
@@ -2792,5 +2795,6 @@
 })();
 
 </script>
+<script src="ptr.js?v=1" defer></script>
 </body>
 </html>
