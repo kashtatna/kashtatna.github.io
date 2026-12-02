@@ -312,7 +312,7 @@
       if (!slice.length) return null;
       var rated = slice.map(WX.rateHour);
       var o = WX.judge(slice, rated, dayWordIso);
-      o.det = WX.details(slice);
+      o.det = WX.details(slice, dayWordIso);
       o.slice = slice;
       o.rated = rated;
       /* What each model says on its own, when it covers these hours. */
@@ -413,7 +413,7 @@
       return '<div class="card"><h2>ليلة بليلة</h2><ol class="rank nights">' + o.nights.map(function (x) {
         var far = daysBetween(S.today, x.start.slice(0, 10)) > 7;
         return '<li><span class="dot" data-l="' + x.level + '"></span><span class="rtext"><span class="rname">' + esc(x.label) +
-          '</span><span class="rwhy">' + esc((far ? "بعيد، خذه كفكرة. " : "") + x.reasons[0]) + '</span></span><span class="rscore">' +
+          '</span><span class="rwhy">' + esc((far ? "بعيد، خذه كفكرة. " : "") + x.reasons.join(" ")) + '</span></span><span class="rscore">' +
           WX.LABELS[x.level] + "<br><b>" + x.score + "</b></span></li>";
       }).join("") + "</ol></div>";
     }

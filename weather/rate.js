@@ -199,8 +199,10 @@
   function rainSum(hours) { var s = 0; hours.forEach(function (h) { s += num(h.rain) || 0; }); return s; }
 
   /* The good side of a stretch: "هوا خفيف لين 9 كيلو بالساعة، والجو بارد وغايم، وما فيه غبار." */
-  function calmLine(hours) {
-    var w = stat(hours, "wind"), t = stat(hours, "temp"), c = stat(hours, "cloud"), d = stat(hours, "dust");
+  /* «all» is the whole stretch when «hours» is only its good part: "ما فيه غبار" is said only when
+     none of it is dusty, so it never sits next to a dusty hour said elsewhere. */
+  function calmLine(hours, all) {
+    var w = stat(hours, "wind"), t = stat(hours, "temp"), c = stat(hours, "cloud"), d = stat(all || hours, "dust");
     var s = "هوا خفيف لين " + round(w ? w.max : 0) + " كيلو بالساعة";
     var sky = [];
     if (t && t.min <= 16) sky.push("بارد");
@@ -245,13 +247,13 @@
     else if (overall(rated).cls === GREEN) {
       /* A good stretch with a short bad patch: lead with the good, then the exception. */
       var calm = hours.filter(function (h, i) { return rated[i].cls === GREEN; });
-      out = ["أغلب الوقت " + calmLine(calm), "بس " + out[0]];
+      out = ["أغلب الوقت " + calmLine(calm, hours), "بس " + out[0]];
     }
     return out;
   }
 
   /* The detail rows under the verdict, and the tips (cold, lightning, floods). */
-  function details(hours) {
+  function details(hours, dw) {
     var t = stat(hours, "temp"), w = stat(hours, "wind"), g = stat(hours, "gust"), c = stat(hours, "cloud");
     var ch = stat(hours, "chance"), d = stat(hours, "dust"), dew = stat(hours, "dew");
     var rows = [], tips = [];
@@ -275,7 +277,15 @@
     if (sum >= 0.1) r.push(sum < 1 ? "مطر خفيف أقل من ملم" : (torrent ? "مطر غزير حوالي " : "مطر حوالي ") + round(sum) + " ملم");
     else if (ch && ch.max >= 20) r.push("احتماله يوصل " + round(ch.max) + " بالمية");
     rows.push(["المطر", r.length ? r.join("، و") : "ما فيه"]);
-    if (d) rows.push(["الغبار", dustWord(d.max) + (d.n < hours.length ? "، والباقي ما ينعرف ليلحين" : "")]);
+    if (d) {
+      /* When it is dusty, say when, so it can be matched with the nights. */
+      var dv = dustWord(d.max), di = [];
+      if (d.max >= T.dustYellow) {
+        hours.forEach(function (h, i) { var v = num(h.dust); if (v !== null && v >= T.dustYellow) di.push(i); });
+        dv += "، " + spanOf(di, hours, ownDay(hours[0].time) !== ownDay(hours[hours.length - 1].time), dw);
+      }
+      rows.push(["الغبار", dv + (d.n < hours.length ? "، والباقي ما ينعرف ليلحين" : "")]);
+    }
     else rows.push(["الغبار", "ما ينعرف ليلحين. توقعه يطلع قبلها بخمس أيام"]);
     if (dew && dew.max >= T.dewYellow) rows.push(["الرطوبة", "خانقة"]);
     if (t && t.min <= T.coldNote) tips.push("برد، الحرارة تنزل لين " + degrees(round(t.min)) + ". جيبوا لحاف.");

@@ -572,6 +572,10 @@
     color: var(--ink);
   }
   .stackform .note { margin: -4px 0 0; font-size: 14px; }
+  .role-form { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .role-form h3 { margin: 0; font-size: 16px; }
+  .edit-duty .tag { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
+  .edit-duty > .note { margin: 8px 0 0; font-size: 14px; }
   .stackform .from-lbl { margin: 4px 0 -4px; font-size: 15px; font-weight: 600; }
   .stackform button { flex: none; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
@@ -757,7 +761,7 @@
           <h2>تعديل قائمة الكشتة</h2>
           <button type="button" id="editDone" class="small">خلصت</button>
         </div>
-        <p class="note">اضغط «شيله» على أي غرض ما تحتاجونه بهالكشتة، وينشال عند كل الربع. وتحت كل غرض مشترك تحدد جم واحد ييبه. وتقدر تضيف غرض لهالكشتة بس.</p>
+        <p class="note">اضغط «شيله» على أي غرض ما تحتاجونه بهالكشتة، وينشال عند كل الربع. وتحت كل غرض مشترك تحدد جم واحد ييبه. وتقدر تضيف غرض أو مسؤولية لهالكشتة بس.</p>
         <form id="addItemForm" class="stackform">
           <input id="addItemName" type="text" maxlength="40" placeholder="اسم الغرض" aria-label="اسم الغرض" autocomplete="off">
           <select id="addItemSection" aria-label="القسم"></select>
@@ -768,6 +772,12 @@
             <option value="كل واحد إذا يحتاجه">كل واحد إذا يحتاجه</option>
           </select>
           <button type="submit" id="addItemBtn">أضف للكشتة</button>
+        </form>
+        <form id="addRoleForm" class="stackform role-form">
+          <h3>مسؤولية جديدة</h3>
+          <p class="note">مثل عزبة الشاي: يمسكها شخص واحد، وأغراضها تطلع له. بعد ما تضيفها، اختارها من خانة القسم فوق وأضف أغراضها.</p>
+          <input id="addRoleName" type="text" maxlength="30" placeholder="اسم المسؤولية، مثلاً عدة الشوي" aria-label="اسم المسؤولية" autocomplete="off">
+          <button type="submit" id="addRoleBtn">أضف المسؤولية</button>
         </form>
         <div id="hiddenBox" class="hidden-box" hidden>
           <h3>اللي شلته من هالكشتة</h3>
@@ -1069,7 +1079,8 @@
     return {
       hide: l && Array.isArray(l.hide) ? l.hide.slice() : [],
       add: l && Array.isArray(l.add) ? l.add.slice() : [],
-      need: l && l.need && typeof l.need === "object" ? JSON.parse(JSON.stringify(l.need)) : {}
+      need: l && l.need && typeof l.need === "object" ? JSON.parse(JSON.stringify(l.need)) : {},
+      roles: l && Array.isArray(l.roles) ? l.roles.slice() : []
     };
   }
 
@@ -1544,7 +1555,9 @@
     if (EDIT) {
       var ec = el("div", "duty edit-duty");
       var eq = el("div", "q");
-      eq.appendChild(el("span", "q-text", sec.name));
+      var eqt = el("span", "q-text", sec.name);
+      if (sec.added) eqt.appendChild(el("span", "tag", "مضافة لهالكشتة"));
+      eq.appendChild(eqt);
       var drop = el("button", "drop", "شيلها");
       drop.type = "button";
       drop.setAttribute("aria-label", "شيل مسؤولية " + sec.name + " من الكشتة");
@@ -1556,6 +1569,8 @@
         var eul = el("ul");
         entriesOf(sec, 0).forEach(function (e) { eul.appendChild(editRow(e, et)); });
         ec.appendChild(eul);
+      } else {
+        ec.appendChild(el("p", "note", "ما فيها أغراض للحين. اختارها من خانة القسم فوق وأضف أغراضها."));
       }
       return ec;
     }
@@ -1913,7 +1928,7 @@
         forgetPin(code);
         EDIT = false;
         toast("رمز الإدارة تغيّر. دخّله من جديد من «إدارة الكشتة».");
-      } else if (why === "dup") toast("هالغرض موجود بالقائمة.");
+      } else if (why === "dup") toast("هالاسم موجود بالقائمة.");
       else if (why === "section") toast("اختار قسم من القائمة.");
       else if (why === "item") toast("اكتب اسم الغرض.");
       else if (why === "many") toast("وصلت الحد من الأغراض المضافة.");
@@ -1941,13 +1956,17 @@
     var at = key.indexOf(SEP);
     var sec = key.slice(0, at), item = key.slice(at + SEP.length);
     var wasAdded = !isRole && LIST.add.some(function (a) { return a.s === sec && a.i === item; });
+    var ownRole = isRole && LIST.roles.indexOf(role) >= 0;
     CATALOG = CATALOG.filter(function (s) {
       return !(isRole && ((s.kind === "role" && s.name === role) || (s.kind === "extra" && s.parent === role)));
     }).map(function (s) {
       if (isRole || s.name !== sec) return s;
       return { name: s.name, kind: s.kind, parent: s.parent, items: s.items.filter(function (it) { return it.name !== item; }) };
     });
-    if (wasAdded) LIST.add = LIST.add.filter(function (a) { return !(a.s === sec && a.i === item); });
+    if (ownRole) {
+      LIST.roles = LIST.roles.filter(function (r) { return r !== role; });
+      LIST.add = LIST.add.filter(function (a) { return a.s !== role; });
+    } else if (wasAdded) LIST.add = LIST.add.filter(function (a) { return !(a.s === sec && a.i === item); });
     else if (LIST.hide.indexOf(key) < 0) LIST.hide.push(key);
     render();
     toast((isRole ? "شلت مسؤولية «" : "شلت «") + text + "» من الكشتة.");
@@ -2063,6 +2082,28 @@
         $("addItemName").value = "";
         toast(res.back ? "رجعت «" + res.back + "» للكشتة." : "انضاف «" + name + "» للكشتة.");
       }
+    });
+  });
+
+  /* «أضف المسؤولية»: a role just for this kashta. Once the sheet has it, it is picked in «القسم»
+     so its items can be added straight away. */
+  $("addRoleForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var pin = ownerPin();
+    if (!pin) return;
+    var name = String($("addRoleName").value || "").replace(/\s+/g, " ").trim().slice(0, 30);
+    if (!name) { $("addRoleName").focus(); return; }
+    var btn = $("addRoleBtn");
+    btn.disabled = true;
+    listCall("listRole", [pin, name, CODE], "").then(function (res) {
+      btn.disabled = false;
+      if (!(res && res.ok)) return;
+      $("addRoleName").value = "";
+      var got = res.back || name;
+      var sel = $("addItemSection");
+      if ([].some.call(sel.options, function (o) { return o.value === got; })) { sel.value = got; whoForSection(); }
+      toast(res.back ? "رجعت مسؤولية «" + got + "» للكشتة." : "انضافت مسؤولية «" + got + "». أضف أغراضها من خانة الغرض فوق.");
+      try { $("addItemName").focus(); } catch (err) {}
     });
   });
 
@@ -2264,7 +2305,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=2";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=6", "weather/app.js?v=3"].reduce(function (p, src) {
+    wxLoad = ["weather/rate.js?v=7", "weather/app.js?v=4"].reduce(function (p, src) {
       return p.then(function () {
         return new Promise(function (ok, bad) {
           var js = document.createElement("script");
