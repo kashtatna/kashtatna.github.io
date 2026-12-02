@@ -572,6 +572,7 @@
     color: var(--ink);
   }
   .stackform .note { margin: -4px 0 0; font-size: 14px; }
+  .stackform .from-lbl { margin: 4px 0 -4px; font-size: 15px; font-weight: 600; }
   .stackform button { flex: none; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
   /* Who is registered in this kashta, last on the page */
@@ -734,6 +735,9 @@
         <input id="newName" type="text" maxlength="40" placeholder="اسم الكشتة، مثلاً كشتة ١ ديسمبر" aria-label="اسم الكشتة">
         <input id="newPin" type="password" inputmode="numeric" maxlength="20" placeholder="رمز إدارة لها، أربع أرقام أو أكثر" aria-label="رمز إدارة الكشتة" autocomplete="off">
         <p class="note">تحتاج الرمز بس إذا بغيت تبدأ رحلة جديدة لنفس الربع.</p>
+        <label class="from-lbl" for="newFrom">قائمة الأغراض</label>
+        <select id="newFrom"></select>
+        <p class="note" id="newFromNote"></p>
         <button type="submit" id="newBtn">سوّ الكشتة</button>
       </form>
     </section>
@@ -2471,10 +2475,44 @@
       li.appendChild(rm);
       myList.appendChild(li);
     });
+    fillFrom(items);
     myList.hidden = items.length === 0;
     myNote.hidden = items.length > 0;
     myNote.textContent = items.length ? "" : "ما عندك كشتات للحين. إذا وصلك لنك كشتة من ربعك افتحه، وبتنحفظ هني.";
   }
+
+  /* «قائمة الأغراض» for a new kashta: the full list, none of the shared items, or the list of one
+     of this person's kashtas as its owner left it (what was taken off, what was added, the counts).
+     Only the list is taken: the new kashta has its own link, and nobody is in it yet. */
+  var FROM_EMPTY = "*empty";
+  function fillFrom(items) {
+    var sel = $("newFrom"), keep = sel.value;
+    sel.textContent = "";
+    function opt(parent, value, text) {
+      var o = el("option", null, text);
+      o.value = value;
+      parent.appendChild(o);
+    }
+    opt(sel, "", "القائمة كاملة");
+    opt(sel, FROM_EMPTY, "قائمة فاضية، أضيف اللي أحتاجه");
+    if (items && items.length) {
+      var g = document.createElement("optgroup");
+      g.label = "نفس قائمة كشتة قبل";
+      items.forEach(function (k) { opt(g, k.code, k.name); });
+      sel.appendChild(g);
+    }
+    sel.value = keep;
+    if (sel.value !== keep) sel.value = "";
+    fromNote();
+  }
+  function fromNote() {
+    var v = $("newFrom").value;
+    $("newFromNote").textContent = v === "" ? "كل أغراض القائمة، وتشيل اللي ما تحتاجه من «عدّل قائمة الكشتة»."
+      : v === FROM_EMPTY ? "تبدأ بدون أغراض مشتركة، وتضيف اللي تحتاجه من «عدّل قائمة الكشتة». أغراض كل واحد الخاصة والمسؤوليات تبقى."
+      : "تاخذ قائمتها مثل ما عدّلها مديرها: اللي انشال واللي انضاف والأعداد. الأعضاء ومنو قال «عليّ» ما ينتقلون.";
+  }
+  $("newFrom").addEventListener("change", fromNote);
+  fillFrom([]);
 
   newForm.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -2484,11 +2522,14 @@
     if (pin.length < 4) { toast("رمز الإدارة لازم يكون أربع أرقام أو أكثر."); newPin.focus(); return; }
     var btn = $("newBtn");
     btn.disabled = true;
-    withSpin(call("createKashta", [name, ME, pin])).then(function (res) {
+    var from = $("newFrom").value;
+    withSpin(call("createKashta", [name, ME, pin, from])).then(function (res) {
       btn.disabled = false;
       if (res && res.ok) {
         newName.value = "";
         newPin.value = "";
+        $("newFrom").value = "";
+        fromNote();
         rememberKashta(res.kashta.code);
         savePin(res.kashta.code, pin);
         openKashta(res.kashta.code, true);
@@ -2499,6 +2540,7 @@
       toast(why === "pin" ? "رمز الإدارة لازم يكون أربع أرقام أو أكثر."
         : why === "name" ? "اكتب اسم الكشتة."
         : why === "many" ? "وصلنا الحد من الكشتات."
+        : why === "from" ? "ما لقيت الكشتة اللي تبي تاخذ قائمتها."
         : "ما قدرت أسوي الكشتة. جرب مرة ثانية.");
     }, function () {
       btn.disabled = false;
