@@ -343,6 +343,12 @@
     background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; line-height: 1; }
   .lk-go svg { width: 16px; height: 16px; }
   .lk-hint { margin: 0; font-size: 14px; }
+  .lk-group { margin: 6px 0 -6px; font-size: 16px; color: var(--muted, inherit); }
+  .lk-code { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding: 8px 12px; border: 1.5px dashed var(--accent); border-radius: 10px; font-size: 15px; }
+  .lk-code b { font-size: 16px; letter-spacing: .5px; user-select: all; }
+  .lk-copy { flex: none; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--accent); background: transparent;
+    color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
   .lk-main:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
   .card {
     display: flex;
@@ -911,6 +917,38 @@
       </a>
       <p class="note lk-hint">ينزل الملف على تلفونك ويبقى معاك. بعدها تلقاه بالتنزيلات، ويفتح بدون نت.</p>
     </div>
+    <h3 class="lk-group">خرايط البر</h3>
+    <div class="card">
+      <a class="lk-main" href="https://apps.apple.com/us/app/gaia-gps-mobile-trail-maps/id1201979492?ppid=9d83a03c-4232-4c79-88cb-0b1542ee9add" target="_blank" rel="noopener">
+        <span class="lk-text">
+          <strong>جايا جي بي إس</strong>
+          <span class="note">خرايط تنزّلها وتشتغل بدون نت، تسجّل طريقك وتحفظ نقاط المكشات وترجع لها.</span>
+        </span>
+        <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
+      </a>
+    </div>
+    <h3 class="lk-group">نت بالسعودية</h3>
+    <div class="card">
+      <a class="lk-main" href="https://apps.apple.com/us/app/nomad-esim-prepaid-data-plan/id1521602300?ppid=4a6ca836-0578-4ea1-bfde-c8cf8fedacd7" target="_blank" rel="noopener">
+        <span class="lk-text">
+          <strong>نوماد</strong>
+          <span class="note">شريحة إلكترونية بباقات نت مسبقة الدفع، تشتريها وتفعّلها من التلفون قبل لا تطلع.</span>
+        </span>
+        <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
+      </a>
+      <div class="lk-code"><span>كود الخصم: <b dir="ltr">ABDUAFVEGN</b></span><button type="button" class="lk-copy" data-code="ABDUAFVEGN">نسخ</button></div>
+    </div>
+    <div class="card">
+      <a class="lk-main" href="https://apps.apple.com/us/app/holafly-esim-unlimited-data/id1629600786" target="_blank" rel="noopener">
+        <span class="lk-text">
+          <strong>هولافلاي</strong>
+          <span class="note">شريحة إلكترونية بنت مفتوح على عدد الأيام اللي تختارها.</span>
+        </span>
+        <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
+      </a>
+      <div class="lk-code"><span>كود الخصم: <b dir="ltr">EKFLJLNWG29I</b></span><button type="button" class="lk-copy" data-code="EKFLJLNWG29I">نسخ</button></div>
+    </div>
+    <p class="note lk-hint">روابط تطبيقات الآيفون.</p>
   </section>
 </div>
 <div id="loader" class="loader" role="status">
@@ -997,6 +1035,21 @@
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3800);
   }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest(".lk-copy");
+    if (!b) return;
+    var code = b.getAttribute("data-code");
+    function done() { toast("نسخت الكود: " + code); }
+    function fallback() {
+      var t = document.createElement("textarea");
+      t.value = code; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); done(); } catch (err) { toast("ما قدرت أنسخ، انسخه بإيدك"); }
+      document.body.removeChild(t);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fallback);
+    else fallback();
+  });
   function note(msg) {
     syncNote.textContent = msg;
     syncNote.hidden = !msg;
