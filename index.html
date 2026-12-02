@@ -2371,9 +2371,9 @@
   $("shareBtn").addEventListener("click", function () {
     if (!CODE) return;
     var url = kashtaLink();
-    var name = KASHTA ? KASHTA.name : "الكشتة";
+    /* Only the link: with a text or title, «نسخ» in the share sheet copies them along with it. */
     if (navigator.share) {
-      navigator.share({ title: name, text: "قائمة أغراض «" + name + "»", url: url }).catch(function (err) {
+      navigator.share({ url: url }).catch(function (err) {
         if (!err || err.name !== "AbortError") copyLink(url);
       });
     } else copyLink(url);
