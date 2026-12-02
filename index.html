@@ -537,6 +537,10 @@
 
   /* Kashtas: this phone's list, making one, and the link to send */
   .kby { margin: -4px 0 10px; color: var(--muted); font-size: 15px; }
+  button.sharebtn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; margin: 0 0 12px; padding: 4px 16px 4px 14px;
+    border-radius: 999px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); font-size: 15px; font-weight: 700; }
+  button.sharebtn svg { width: 18px; height: 18px; flex: none; }
+  button.sharebtn[hidden] { display: none; }
   button.topback { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -10px 0 10px; padding: 4px 14px 4px 12px; font-size: 14.5px; font-weight: 600; }
   .kcard { margin-top: 14px; }
   .kcard h2 { margin: 0; }
@@ -686,6 +690,7 @@
     <button type="button" id="backHome" class="topback" hidden><span aria-hidden="true">→</span> الرئيسية</button>
     <h1 id="title">دليل الكشتة</h1>
     <p id="kBy" class="kby" hidden></p>
+    <button type="button" id="shareBtn" class="sharebtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg>شارك لنك الكشتة</button>
     <nav class="tabs" aria-label="أقسام الصفحة">
       <button type="button" class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 8V6a4 4 0 0 1 8 0v2"/><rect x="4" y="8" width="16" height="13" rx="3"/></svg>الأغراض</button>
       <button type="button" class="tab" data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 11.5a3.75 3.75 0 0 1-.5 7.5z"/></svg>حالة الجو</button>
@@ -2345,11 +2350,41 @@
     barFill.style.width = "0%";
   }
 
+  /* «شارك لنك الكشتة»: the phone's own share sheet with this kashta's link. On a phone without one,
+     the link is copied instead. It matters most when the site is added to the home screen, where
+     there is no address bar to copy the link from. */
+  function kashtaLink() {
+    return location.origin + location.pathname + "#" + CODE;
+  }
+  function copyLink(url) {
+    function done() { toast("نسخت لنك الكشتة. ألصقه حق الربع."); }
+    function fallback() {
+      var t = document.createElement("textarea");
+      t.value = url; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); done(); } catch (err) { toast(url); }
+      document.body.removeChild(t);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback);
+    else fallback();
+  }
+  $("shareBtn").addEventListener("click", function () {
+    if (!CODE) return;
+    var url = kashtaLink();
+    var name = KASHTA ? KASHTA.name : "الكشتة";
+    if (navigator.share) {
+      navigator.share({ title: name, text: "قائمة أغراض «" + name + "»", url: url }).catch(function (err) {
+        if (!err || err.name !== "AbortError") copyLink(url);
+      });
+    } else copyLink(url);
+  });
+
   function showKashtaHead() {
     titleEl.textContent = KASHTA ? KASHTA.name : "دليل الكشتة";
     if (!GAS) document.title = KASHTA ? KASHTA.name : "دليل الكشتة";
     kBy.textContent = KASHTA && KASHTA.by ? "سواها " + KASHTA.by : "";
     kBy.hidden = !(CODE && KASHTA && KASHTA.by);
+    $("shareBtn").hidden = !(CODE && KASHTA);
     $("backHome").hidden = !CODE;
   }
 
