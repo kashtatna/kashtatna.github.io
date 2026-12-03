@@ -550,6 +550,8 @@
     line-height: 1.7; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
   .infoedit[hidden], .infotext[hidden], .infosave[hidden] { display: none; }
   .infosave { margin-top: 10px; }
+  .infoeditbtn { margin-top: 10px; min-height: 34px; padding: 2px 16px; font-size: 14px; }
+  .infoeditbtn[hidden] { display: none; }
   button.topback { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -10px 0 10px; padding: 4px 14px 4px 12px; font-size: 14.5px; font-weight: 600; }
   .kcard { margin-top: 14px; }
   .kcard h2 { margin: 0; }
@@ -710,6 +712,7 @@
       <p id="infoText" class="infotext" hidden></p>
       <textarea id="infoEdit" class="infoedit" rows="3" maxlength="2000" aria-label="معلومات عن الرحلة" hidden></textarea>
       <button type="button" id="infoSave" class="infosave" hidden>احفظ</button>
+      <button type="button" id="infoEditBtn" class="infoeditbtn" hidden>عدّل</button>
     </section>
     <nav class="tabs" aria-label="أقسام الصفحة">
       <button type="button" class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 8V6a4 4 0 0 1 8 0v2"/><rect x="4" y="8" width="16" height="13" rx="3"/></svg>الأغراض</button>
@@ -1357,6 +1360,7 @@
       KASHTA = st.kashta;
       INFO = typeof st.info === "string" ? st.info : "";
       infoDirty = false;
+      infoEditing = false;
       rememberKashta(code);
       CATALOG = Array.isArray(st.catalog) ? st.catalog : [];
       LIST = normList(st.list);
@@ -2458,7 +2462,7 @@
 
   /* «معلومات عن الرحلة»: the owner writes it here, everyone else reads it. A box with nothing in it
      is shown only to the owner. */
-  var INFO = "", infoDirty = false;
+  var INFO = "", infoDirty = false, infoEditing = false;
   var infoEdit = $("infoEdit"), infoSave = $("infoSave");
   function setInfoText(t) {
     var box = $("infoText");
@@ -2478,16 +2482,24 @@
   function showInfo() {
     var owner = !!(CODE && KASHTA && ownerPin());
     $("infoBox").hidden = !(CODE && KASHTA && (owner || INFO));
-    $("infoText").hidden = owner || !INFO;
-    infoEdit.hidden = !owner;
-    if (owner) {
+    /* The owner reads it like everyone, so its links open; «عدّل» opens the box. With nothing
+       written yet, the box is open straight away. */
+    var editing = owner && (infoEditing || !INFO);
+    $("infoText").hidden = editing || !INFO;
+    infoEdit.hidden = !editing;
+    $("infoEditBtn").hidden = !owner || editing;
+    infoSave.hidden = !editing || !infoDirty;
+    if (editing) {
       if (!infoDirty && document.activeElement !== infoEdit) { infoEdit.value = INFO; growInfo(); }
-      infoSave.hidden = !infoDirty;
-    } else {
-      infoSave.hidden = true;
-      setInfoText(INFO);
-    }
+    } else setInfoText(INFO);
   }
+  $("infoEditBtn").addEventListener("click", function () {
+    infoEditing = true;
+    infoDirty = false;
+    showInfo();
+    growInfo();
+    infoEdit.focus();
+  });
   function gotInfo(t) {
     t = typeof t === "string" ? t : "";
     if (t === INFO) return;
@@ -2510,7 +2522,7 @@
       if (res && res.ok) {
         INFO = res.info;
         infoDirty = infoEdit.value !== text;
-        if (!infoDirty) infoEdit.value = INFO;
+        if (!infoDirty) { infoEdit.value = INFO; infoEditing = false; }
         showInfo();
         growInfo();
         toast("انحفظت.");
