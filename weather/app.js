@@ -809,8 +809,34 @@
 
     fillSelects();
     preset("tonight", true);
+    /* Opened from «خطط حق رحلتك» for one stop: ?lat=&lon=&name=&from=YYYY-MM-DD&nights=. It shows
+       that spot from the evening they get there to noon on the day they leave, or the daytime for a
+       stop with no night. */
+    var asked = (function () {
+      try {
+        var q = new URLSearchParams(window.location.search);
+        var lat = parseFloat(q.get("lat")), lon = parseFloat(q.get("lon"));
+        if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) return null;
+        return { lat: round2(lat), lon: round2(lon), name: String(q.get("name") || "").slice(0, 40) || "نقطة",
+          from: /^\d{4}-\d{2}-\d{2}$/.test(q.get("from") || "") ? q.get("from") : null,
+          nights: Math.max(0, Math.min(15, parseInt(q.get("nights"), 10) || 0)) };
+      } catch (e) { return null; }
+    })();
+    if (asked) {
+      var ahead = asked.from ? daysBetween(S.today, asked.from) : -1;
+      if (ahead >= 0 && ahead < DAYS_AHEAD) {
+        S.quick = null;
+        S.day = ahead;
+        if (asked.nights >= 1) { S.from = 16; S.toDay = asked.nights; S.to = 12; }
+        else { S.from = 9; S.toDay = 0; S.to = 18; }
+        fixEnd();
+      }
+    }
     syncWhen();
     loadFixed();
+    if (asked) {
+      usePoint({ kind: "search", name: asked.name, lat: asked.lat, lon: asked.lon });
+    }
 
     return { activate: activate, deactivate: deactivate };
   }

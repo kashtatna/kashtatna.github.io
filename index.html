@@ -948,6 +948,15 @@
       <h2 id="linksTitle">روابط مفيدة</h2>
       <p class="note">أدلة وأدوات تنفعك بالكشتة.</p>
     </div>
+    <div class="card">
+      <a class="lk-main" href="plan.html">
+        <span class="lk-text">
+          <strong>خطط حق رحلتك</strong>
+          <span class="note">حط وجهاتك وأيامك، ويرتب لك الرحلة بأقصر مسافة، يوم بيوم.</span>
+        </span>
+        <span class="lk-go">فتح<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></span>
+      </a>
+    </div>
     <h3 class="lk-group">خرايط البر</h3>
     <div class="card">
       <a class="lk-main" href="https://apps.apple.com/us/app/gaia-gps-mobile-trail-maps/id1201979492?ppid=9d83a03c-4232-4c79-88cb-0b1542ee9add" target="_blank" rel="noopener">
@@ -2328,7 +2337,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=2";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=7", "weather/app.js?v=4"].reduce(function (p, src) {
+    wxLoad = ["weather/rate.js?v=7", "weather/app.js?v=5"].reduce(function (p, src) {
       return p.then(function () {
         return new Promise(function (ok, bad) {
           var js = document.createElement("script");

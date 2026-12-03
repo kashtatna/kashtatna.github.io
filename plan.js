@@ -1,0 +1,694 @@
+/* «خطط حق رحلتك»: a start, the places to go with the nights at each, and the way back. The page puts
+   the places in the order with the shortest road distance (or keeps his own order), then lays the
+   trip out day by day from the day they leave.
+
+   Road distances and times come from OSRM's public server. A place out in the desert is joined to its
+   nearest road in a straight line, and that part is counted at desert speed. When the server does not
+   answer, distances are straight lines stretched a little for the roads, and the page says they are
+   rough. Places are found with OpenStreetMap's search, in the Gulf and Jordan. */
+(function (root) {
+  "use strict";
+
+  /* ---------- the sums, kept apart so they can be tested without a page ---------- */
+  var DESERT_KMH = 30, ROUGH_STRETCH = 1.25, ROUGH_KMH = 90, LONG_DAY_MIN = 9 * 60, MAX_DEST = 12;
+
+  /* "27.5357537, 36.4295523", "(27.53, 36.42)", or a Google Maps link with "@27.53,36.42". */
+  function parseCoords(text) {
+    var s = String(text || "").replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); })
+      .replace(/،/g, ",").replace(/٫/g, ".");
+    var m = s.match(/@(-?\d{1,2}(?:\.\d+)?),\s*(-?\d{1,3}(?:\.\d+)?)/) ||
+      s.match(/(?:^|[^\d.\-])(-?\d{1,2}\.\d+)\s*[,\s]\s*(-?\d{1,3}\.\d+)(?![\d.])/);
+    if (!m) return null;
+    var lat = +m[1], lon = +m[2];
+    if (!(lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)) return null;
+    return { lat: lat, lon: lon };
+  }
+
+  function haversine(a, b) {
+    var R = 6371, t = Math.PI / 180;
+    var dl = (b.lat - a.lat) * t, dn = (b.lon - a.lon) * t;
+    var x = Math.sin(dl / 2) * Math.sin(dl / 2) + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dn / 2) * Math.sin(dn / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
+
+  /* The distance and time between every two points: from the road server's table when it has one,
+     otherwise rough. km[i][j], min[i][j], off[i][j] (the part with no road), rough[i][j]. */
+  function matrix(points, table) {
+    var n = points.length, km = [], min = [], off = [], rough = [];
+    for (var i = 0; i < n; i++) {
+      km.push([]); min.push([]); off.push([]); rough.push([]);
+      for (var j = 0; j < n; j++) {
+        var d = table && table.distances && table.distances[i] ? table.distances[i][j] : null;
+        var s = table && table.durations && table.durations[i] ? table.durations[i][j] : null;
+        if (i === j) { km[i].push(0); min[i].push(0); off[i].push(0); rough[i].push(false); continue; }
+        if (d == null || s == null) {
+          var k = haversine(points[i], points[j]) * ROUGH_STRETCH;
+          km[i].push(k); min[i].push(k / ROUGH_KMH * 60); off[i].push(0); rough[i].push(true);
+          continue;
+        }
+        var snap = ((table.sources[i] || {}).distance || 0) + ((table.destinations[j] || {}).distance || 0);
+        var o = snap / 1000;
+        km[i].push(d / 1000 + o);
+        min[i].push(s / 60 + o / DESERT_KMH * 60);
+        off[i].push(o);
+        rough[i].push(false);
+      }
+    }
+    return { km: km, min: min, off: off, rough: rough };
+  }
+
+  /* The order of the places (1..n) between the start (0) and the end (n + 1) with the least
+     distance in all: every order is tried, which is quick up to a dozen places. */
+  function bestOrder(n, km) {
+    if (n <= 1) return n ? [1] : [];
+    var FULL = (1 << n) - 1, INF = 1e15;
+    var dp = new Array((FULL + 1) * n), from = new Array((FULL + 1) * n);
+    for (var x = 0; x < dp.length; x++) dp[x] = INF;
+    for (var j = 0; j < n; j++) dp[(1 << j) * n + j] = km[0][j + 1];
+    for (var mask = 1; mask <= FULL; mask++) {
+      for (j = 0; j < n; j++) {
+        var v = dp[mask * n + j];
+        if (!(mask & (1 << j)) || v >= INF) continue;
+        for (var k = 0; k < n; k++) {
+          if (mask & (1 << k)) continue;
+          var nm = mask | (1 << k), c = v + km[j + 1][k + 1];
+          if (c < dp[nm * n + k]) { dp[nm * n + k] = c; from[nm * n + k] = j; }
+        }
+      }
+    }
+    var best = INF, last = -1;
+    for (j = 0; j < n; j++) {
+      var t = dp[FULL * n + j] + km[j + 1][n + 1];
+      if (t < best) { best = t; last = j; }
+    }
+    var order = [], m2 = FULL;
+    while (last >= 0 && m2) {
+      order.unshift(last + 1);
+      var p = from[m2 * n + last];
+      m2 &= ~(1 << last);
+      last = m2 ? p : -1;
+    }
+    /* A round trip can go either way for about the same distance: then start with the nearer place. */
+    var back = order.slice().reverse();
+    if (km[0][back[0]] < km[0][order[0]] && cost(back) <= cost(order) * 1.005) return back;
+    return order;
+    function cost(o) {
+      var c = km[0][o[0]] + km[o[o.length - 1]][n + 1];
+      for (var i = 1; i < o.length; i++) c += km[o[i - 1]][o[i]];
+      return c;
+    }
+  }
+
+  /* Day by day. The day they leave is day 0. A place with nights keeps them there that many nights,
+     and they drive on the morning after; a place with none is a stop on the way, the same day.
+     route: point indices from start to end. Each day: { drives: [{a, b, km, min, off, rough}], sleep }. */
+  function schedule(route, nights, mx) {
+    var days = [{ drives: [], sleep: null }], t = 0;
+    for (var i = 1; i < route.length; i++) {
+      var a = route[i - 1], b = route[i];
+      days[t].drives.push({ a: a, b: b, km: mx.km[a][b], min: mx.min[a][b], off: mx.off[a][b], rough: mx.rough[a][b] });
+      if (i === route.length - 1) break;
+      var n = nights[b] || 0;
+      for (var k = 0; k < n; k++) {
+        days[t].sleep = b;
+        t++;
+        days[t] = { drives: [], sleep: null };
+      }
+    }
+    return days;
+  }
+
+  var Core = { parseCoords: parseCoords, haversine: haversine, matrix: matrix, bestOrder: bestOrder, schedule: schedule };
+  if (typeof module !== "undefined" && module.exports) { module.exports = Core; return; }
+
+  /* ---------- the page ---------- */
+  var doc = root.document;
+  function $(id) { return doc.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = doc.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function lsGet(k) { try { return root.localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { root.localStorage.setItem(k, v); } catch (e) {} }
+
+  var KEY = "kashta-plan";
+  var OSM = "https://nominatim.openstreetmap.org/";
+  var OSRM = "https://router.project-osrm.org/";
+  var COUNTRIES = "kw,sa,ae,qa,bh,om,jo";
+  var KUWAIT = { name: "الكويت", lat: 29.3759, lon: 47.9774 };
+  var DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  var MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  /* The camping spots of «حالة الجو», for picking quickly. */
+  var SPOTS = [
+    { name: "السالمي", lat: 29.4411, lon: 47.3282 }, { name: "الوفرة", lat: 28.6392, lon: 47.9306 },
+    { name: "الصبية", lat: 29.60, lon: 47.90 }, { name: "الضباعية", lat: 28.9409, lon: 48.1959 },
+    { name: "الخيران", lat: 28.65, lon: 48.30 }, { name: "العبدلي", lat: 29.95, lon: 47.75 },
+    { name: "مشذوبة", lat: 26.75, lon: 45.35 }, { name: "الزلفي", lat: 26.30, lon: 44.80 },
+    { name: "حايل", lat: 27.50, lon: 41.50 }, { name: "الدهناء", lat: 25.85, lon: 47.95 },
+    { name: "العلا", lat: 26.61, lon: 37.92 }, { name: "تبوك", lat: 28.40, lon: 36.57 }
+  ];
+
+  function kNow() { return new Date(Date.now() + 3 * 3600 * 1000); }
+  function isoDay(d) { return d.toISOString().slice(0, 10); }
+  function addDays(iso, n) { var d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return isoDay(d); }
+  function daysBetween(a, b) { return Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5); }
+  function nextThursday() {
+    var d = kNow(), dow = d.getUTCDay();
+    return addDays(isoDay(d), (4 - dow + 7) % 7);
+  }
+  function dateLabel(iso) {
+    var d = new Date(iso + "T00:00:00Z");
+    return DAYS[d.getUTCDay()] + " " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()];
+  }
+  function nightsWord(n) {
+    return n === 0 ? "بدون نوم" : n === 1 ? "ليلة" : n === 2 ? "ليلتين" : n <= 10 ? n + " ليالي" : n + " ليلة";
+  }
+  function daysWord(n) { return n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يوم"; }
+  function kmText(k) { return Math.round(k).toLocaleString("en-US") + " كيلو"; }
+  function timeText(m) {
+    m = Math.round(m / 15) * 15;
+    var h = Math.floor(m / 60), r = m % 60;
+    var hs = h === 0 ? "" : h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h <= 10 ? h + " ساعات" : h + " ساعة";
+    if (!r) return hs || "ربع ساعة";
+    var rs = r === 15 ? "ربع" : r === 30 ? "نص" : "إلا ربع";
+    if (r === 45) {
+      h += 1;
+      hs = h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h <= 10 ? h + " ساعات" : h + " ساعة";
+      return hs + " إلا ربع";
+    }
+    return hs ? hs + " و" + rs : rs + " ساعة";
+  }
+  function round4(v) { return Math.round(v * 1e4) / 1e4; }
+  function pointOk(p) { return p && typeof p.name === "string" && isFinite(p.lat) && isFinite(p.lon); }
+  function clean(p) { return { name: String(p.name).slice(0, 40), lat: round4(+p.lat), lon: round4(+p.lon) }; }
+
+  /* ---------- the plan: kept on this phone, or opened from a shared link ---------- */
+  var P = { start: KUWAIT, same: true, end: null, date: nextThursday(), dests: [], lock: false };
+  var fromLink = false;
+  function loadPlan() {
+    var raw = null;
+    var h = root.location.hash.match(/^#p=([A-Za-z0-9_-]+)/);
+    if (h) {
+      try {
+        var b64 = h[1].replace(/-/g, "+").replace(/_/g, "/");
+        raw = JSON.parse(decodeURIComponent(escape(root.atob(b64))));
+        fromLink = true;
+      } catch (e) { raw = null; }
+    }
+    if (!raw) { try { raw = JSON.parse(lsGet(KEY) || "null"); } catch (e) { raw = null; } }
+    if (!raw || typeof raw !== "object") return;
+    if (Array.isArray(raw.s) && pointOk({ name: raw.s[0], lat: raw.s[1], lon: raw.s[2] })) P.start = clean({ name: raw.s[0], lat: raw.s[1], lon: raw.s[2] });
+    P.same = !Array.isArray(raw.e);
+    if (!P.same && pointOk({ name: raw.e[0], lat: raw.e[1], lon: raw.e[2] })) P.end = clean({ name: raw.e[0], lat: raw.e[1], lon: raw.e[2] });
+    if (typeof raw.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.d)) P.date = raw.d;
+    if (Array.isArray(raw.x)) {
+      P.dests = raw.x.filter(function (x) { return Array.isArray(x) && pointOk({ name: x[0], lat: x[1], lon: x[2] }); })
+        .slice(0, MAX_DEST).map(function (x) {
+          var p = clean({ name: x[0], lat: x[1], lon: x[2] });
+          p.nights = Math.max(0, Math.min(30, Math.round(+x[3] || 0)));
+          return p;
+        });
+    }
+    P.lock = !!raw.l;
+  }
+  function packed() {
+    return {
+      s: [P.start.name, P.start.lat, P.start.lon],
+      e: P.same || !P.end ? null : [P.end.name, P.end.lat, P.end.lon],
+      d: P.date,
+      x: P.dests.map(function (p) { return [p.name, p.lat, p.lon, p.nights]; }),
+      l: P.lock ? 1 : 0
+    };
+  }
+  function savePlan() {
+    lsSet(KEY, JSON.stringify(packed()));
+    if (fromLink) {
+      fromLink = false;
+      try { root.history.replaceState(null, "", root.location.pathname + root.location.search); } catch (e) {}
+    }
+  }
+  function shareLink() {
+    var b64 = root.btoa(unescape(encodeURIComponent(JSON.stringify(packed()))));
+    return root.location.origin + root.location.pathname + "#p=" + b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  /* ---------- toast ---------- */
+  var toastTimer = 0;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 4000);
+  }
+
+  /* ---------- OpenStreetMap search, at most one ask a second ---------- */
+  var lastOsm = 0;
+  function getJSON(url) {
+    return root.fetch(url, { headers: { Accept: "application/json" } }).then(function (r) {
+      if (!r.ok) throw new Error(String(r.status));
+      return r.json();
+    });
+  }
+  function osm(path) {
+    var wait = Math.max(0, lastOsm + 1100 - Date.now());
+    lastOsm = Date.now() + wait;
+    return new Promise(function (ok) { setTimeout(ok, wait); }).then(function () { return getJSON(OSM + path); });
+  }
+  function nearName(pt) {
+    return osm("reverse?format=jsonv2&zoom=12&accept-language=ar&lat=" + pt.lat + "&lon=" + pt.lon).then(function (j) {
+      var a = (j && j.address) || {};
+      var near = a.village || a.town || a.city || a.hamlet || a.suburb;
+      var area = a.county || a.state_district || a.state;
+      return near ? "قرب " + near : area ? "بر " + area : "";
+    });
+  }
+
+  /* ---------- picking a place ---------- */
+  var pickFor = null;   /* "start", "end", or "dest" */
+  var pickPt = null;    /* a pasted point waiting for its name */
+  var nameTouched = false;
+  function savedPlaces() {
+    try {
+      var list = JSON.parse(lsGet("wxSaved") || "[]");
+      return (Array.isArray(list) ? list : []).filter(pointOk).map(clean);
+    } catch (e) { return []; }
+  }
+  function openPick(forWhat) {
+    pickFor = forWhat;
+    pickPt = null;
+    $("pickTitle").textContent = forWhat === "start" ? "مكان الانطلاق" : forWhat === "end" ? "مكان الرجعة" : "أضف وجهة";
+    $("pickQ").value = "";
+    $("pickResults").textContent = "";
+    $("pickResults").hidden = true;
+    $("pickName").hidden = true;
+    var q = $("pickQuick");
+    q.textContent = "";
+    var mine = savedPlaces(), list = [];
+    if (forWhat !== "dest") list.push(KUWAIT);
+    list = list.concat(mine, SPOTS);
+    var seen = {};
+    list.forEach(function (p) {
+      var k = p.name + p.lat + p.lon;
+      if (seen[k]) return;
+      seen[k] = true;
+      var b = el("button", "chip", p.name);
+      b.type = "button";
+      b.addEventListener("click", function () { choose(p); });
+      q.appendChild(b);
+    });
+    $("pickSheet").hidden = false;
+    doc.documentElement.classList.add("noscroll");
+    setTimeout(function () { try { $("pickQ").focus(); } catch (e) {} }, 50);
+  }
+  function closePick() {
+    $("pickSheet").hidden = true;
+    doc.documentElement.classList.remove("noscroll");
+    pickFor = null;
+  }
+  function choose(p) {
+    p = clean(p);
+    if (pickFor === "start") P.start = p;
+    else if (pickFor === "end") P.end = p;
+    else if (pickFor === "dest") {
+      if (P.dests.length >= MAX_DEST) { toast("الحد " + MAX_DEST + " وجهات."); return; }
+      p.nights = 1;
+      P.dests.push(p);
+    }
+    closePick();
+    changed();
+  }
+  function search() {
+    var text = $("pickQ").value.trim();
+    if (!text) return;
+    var c = parseCoords(text);
+    var box = $("pickResults");
+    if (c) {
+      /* A pasted point: suggest a name from the nearest place, and let him change it. */
+      box.hidden = true;
+      pickPt = { lat: c.lat, lon: c.lon };
+      nameTouched = false;
+      $("pickName").hidden = false;
+      $("pickNameIn").value = "نقطة";
+      var pt = pickPt;
+      nearName(pt).then(function (n) {
+        if (n && pickPt === pt && !nameTouched) $("pickNameIn").value = n;
+      }, function () {});
+      setTimeout(function () { try { $("pickNameIn").select(); } catch (e) {} }, 30);
+      return;
+    }
+    $("pickName").hidden = true;
+    box.hidden = false;
+    box.textContent = "";
+    box.appendChild(el("p", "note", "ندور…"));
+    osm("search?format=jsonv2&limit=6&countrycodes=" + COUNTRIES + "&accept-language=ar&q=" + encodeURIComponent(text)).then(function (list) {
+      box.textContent = "";
+      list = Array.isArray(list) ? list : [];
+      if (!list.length) {
+        box.appendChild(el("p", "note", "ما لقيت شي. جرب اسم ثاني، أو الصق إحداثية من خرايط قوقل."));
+        return;
+      }
+      list.forEach(function (x) {
+        var parts = String(x.display_name || "").split(/,\s*/);
+        var name = x.name || parts[0] || text;
+        var b = el("button", "result");
+        b.type = "button";
+        b.appendChild(el("strong", null, name));
+        b.appendChild(el("span", null, parts.slice(1, 3).join("، ")));
+        b.addEventListener("click", function () { choose({ name: name, lat: +x.lat, lon: +x.lon }); });
+        box.appendChild(b);
+      });
+    }, function () {
+      box.textContent = "";
+      box.appendChild(el("p", "note", "ما قدرت أدوّر. شيك على النت وجرب مرة ثانية."));
+    });
+  }
+
+  /* ---------- the list of places ---------- */
+  function placeBtn(btn, p, empty) {
+    btn.textContent = "";
+    btn.appendChild(el("span", "pname", p ? p.name : empty));
+    btn.appendChild(el("span", "pchange", p ? "غيّر" : "اختار"));
+  }
+  function stepper(p) {
+    var box = el("div", "stepper");
+    var minus = el("button", null, "−"), plus = el("button", null, "+"), val = el("span", "nval", nightsWord(p.nights));
+    minus.type = plus.type = "button";
+    minus.setAttribute("aria-label", "ليلة أقل بـ" + p.name);
+    plus.setAttribute("aria-label", "ليلة زيادة بـ" + p.name);
+    minus.disabled = p.nights <= 0;
+    minus.addEventListener("click", function () { if (p.nights > 0) { p.nights--; changed(); } });
+    plus.addEventListener("click", function () { if (p.nights < 30) { p.nights++; changed(); } });
+    box.appendChild(minus); box.appendChild(val); box.appendChild(plus);
+    return box;
+  }
+  function drawDests() {
+    var ul = $("destList");
+    ul.textContent = "";
+    P.dests.forEach(function (p, i) {
+      var li = el("li", "dest");
+      var top = el("div", "drow");
+      var num = el("span", "num", String(i + 1));
+      var name = el("input", "dname");
+      name.type = "text";
+      name.value = p.name;
+      name.maxLength = 40;
+      name.setAttribute("aria-label", "اسم الوجهة " + (i + 1));
+      name.addEventListener("change", function () {
+        var v = name.value.replace(/\s+/g, " ").trim();
+        if (v) p.name = v.slice(0, 40); else name.value = p.name;
+        changed(true);
+      });
+      var del = el("button", "del", "×");
+      del.type = "button";
+      del.setAttribute("aria-label", "شيل " + p.name);
+      del.addEventListener("click", function () { P.dests.splice(P.dests.indexOf(p), 1); changed(); });
+      top.appendChild(num); top.appendChild(name); top.appendChild(del);
+      li.appendChild(top);
+      var bottom = el("div", "drow2");
+      bottom.appendChild(stepper(p));
+      if (P.lock) {
+        var mv = el("span", "moves");
+        var up = el("button", null, "↑"), down = el("button", null, "↓");
+        up.type = down.type = "button";
+        up.setAttribute("aria-label", "طلّع " + p.name + " فوق");
+        down.setAttribute("aria-label", "نزّل " + p.name + " تحت");
+        up.disabled = i === 0;
+        down.disabled = i === P.dests.length - 1;
+        up.addEventListener("click", function () { move(p, -1); });
+        down.addEventListener("click", function () { move(p, 1); });
+        mv.appendChild(up); mv.appendChild(down);
+        bottom.appendChild(mv);
+      }
+      li.appendChild(bottom);
+      ul.appendChild(li);
+    });
+    $("destEmpty").hidden = P.dests.length > 0;
+    $("addDest").disabled = P.dests.length >= MAX_DEST;
+  }
+  function move(p, by) {
+    var i = P.dests.indexOf(p), j = i + by;
+    if (j < 0 || j >= P.dests.length) return;
+    P.dests[i] = P.dests[j];
+    P.dests[j] = p;
+    changed();
+  }
+  function drawTop() {
+    placeBtn($("startBtn"), P.start, "اختار مكان الانطلاق");
+    $("sameEnd").checked = P.same;
+    $("endRow").hidden = P.same;
+    placeBtn($("endBtn"), P.end, "اختار مكان الرجعة");
+    $("date").value = P.date;
+    $("lock").checked = P.lock;
+  }
+
+  /* ---------- working out the plan ---------- */
+  var tableCache = {}, routeCache = {}, planTimer = 0, planSeq = 0;
+  function points() {
+    var end = P.same ? P.start : P.end;
+    return [P.start].concat(P.dests, end ? [end] : []);
+  }
+  function coordsOf(list) { return list.map(function (p) { return p.lon + "," + p.lat; }).join(";"); }
+  function fetchTable(list) {
+    var key = coordsOf(list);
+    if (tableCache[key]) return Promise.resolve(tableCache[key]);
+    return getJSON(OSRM + "table/v1/driving/" + key + "?annotations=distance,duration").then(function (j) {
+      if (!j || j.code !== "Ok") throw new Error("table");
+      tableCache[key] = j;
+      return j;
+    });
+  }
+  function fetchRoute(list) {
+    var key = coordsOf(list);
+    if (routeCache[key]) return Promise.resolve(routeCache[key]);
+    return getJSON(OSRM + "route/v1/driving/" + key + "?overview=simplified&geometries=geojson").then(function (j) {
+      if (!j || j.code !== "Ok" || !j.routes || !j.routes[0]) throw new Error("route");
+      routeCache[key] = j.routes[0].geometry.coordinates;
+      return routeCache[key];
+    });
+  }
+  function changed(nameOnly) {
+    savePlan();
+    drawTop();
+    drawDests();
+    clearTimeout(planTimer);
+    planTimer = setTimeout(work, nameOnly ? 0 : 300);
+  }
+  function work() {
+    var pts = points();
+    var out = $("result");
+    if (!P.dests.length || pts.length < 3) {
+      out.hidden = true;
+      return;
+    }
+    var seq = ++planSeq;
+    out.hidden = false;
+    if (!out.firstChild) out.appendChild(el("p", "note", "أحسب…"));
+    fetchTable(pts).then(function (t) { return t; }, function () { return null; }).then(function (table) {
+      if (seq !== planSeq) return;
+      var mx = matrix(pts, table);
+      var n = P.dests.length;
+      var order = P.lock ? P.dests.map(function (p, i) { return i + 1; }) : bestOrder(n, mx.km);
+      var route = [0].concat(order, [n + 1]);
+      var nights = {};
+      P.dests.forEach(function (p, i) { nights[i + 1] = p.nights; });
+      var days = schedule(route, nights, mx);
+      drawPlan(pts, route, days, !table);
+    });
+  }
+
+  /* ---------- drawing the plan ---------- */
+  function weatherLink(p, dayIdx) {
+    var start = addDays(P.date, dayIdx), ahead = daysBetween(isoDay(kNow()), start);
+    if (ahead < 0 || ahead > 14) return null;
+    var a = el("a", "wx", "حالة الجو");
+    a.href = "weather/?lat=" + p.lat + "&lon=" + p.lon + "&name=" + encodeURIComponent(p.name) + "&from=" + start + "&nights=" + (p.nights || 0);
+    return a;
+  }
+  function gmapsLinks(pts, route) {
+    /* Google Maps takes three stops between the two ends in a phone's browser, so a longer trip
+       is opened in parts, each part starting where the last one ended. */
+    var seq = route.map(function (i) { return pts[i]; }), parts = [], at = 0;
+    while (at < seq.length - 1) {
+      var to = Math.min(seq.length - 1, at + 4);
+      parts.push(seq.slice(at, to + 1));
+      at = to;
+    }
+    return parts.map(function (part) {
+      var ll = function (p) { return p.lat + "," + p.lon; };
+      var url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + ll(part[0]) + "&destination=" + ll(part[part.length - 1]);
+      if (part.length > 2) url += "&waypoints=" + part.slice(1, -1).map(ll).join("%7C");
+      return { url: url, from: part[0].name, to: part[part.length - 1].name };
+    });
+  }
+  function drawPlan(pts, route, days, rough) {
+    var out = $("result");
+    out.textContent = "";
+    var totalKm = 0, totalMin = 0, anyRough = rough;
+    days.forEach(function (d) { d.drives.forEach(function (x) { totalKm += x.km; totalMin += x.min; if (x.rough) anyRough = true; }); });
+
+    var sum = el("section", "card summary");
+    sum.appendChild(el("h2", null, "الخطة"));
+    sum.appendChild(el("p", "big", daysWord(days.length) + "، " + kmText(totalKm) + "، حوالي " + timeText(totalMin) + " سواقة"));
+    if (!P.lock) {
+      sum.appendChild(el("p", "order", "أحسن ترتيب: " + route.map(function (i) { return pts[i].name; }).join(" ← ")));
+    }
+    if (anyRough) sum.appendChild(el("p", "note", "المسافات تقريبية، لأن حساب الشوارع ما رد. اسحب الصفحة لتحت بعد شوي علشان تتحدّث."));
+    out.appendChild(sum);
+
+    var list = el("ol", "days");
+    days.forEach(function (d, t) {
+      var li = el("li", "day");
+      var iso = addDays(P.date, t);
+      var head = el("div", "dhead");
+      head.appendChild(el("span", "dnum", "اليوم " + (t + 1)));
+      head.appendChild(el("span", "ddate", dateLabel(iso)));
+      li.appendChild(head);
+      var mins = 0;
+      d.drives.forEach(function (x) {
+        mins += x.min;
+        var row = el("div", "drive");
+        row.appendChild(el("span", "dtext", "من " + pts[x.a].name + " إلى " + pts[x.b].name + "، " + kmText(x.km) + "، حوالي " + timeText(x.min)));
+        if (x.off >= 2) row.appendChild(el("span", "dnote", "منها " + kmText(x.off) + " بدون طريق"));
+        li.appendChild(row);
+        var bi = x.b;
+        if (bi > 0 && bi <= P.dests.length) {
+          var w = weatherLink(pts[bi], t);
+          if (w) li.appendChild(w);
+        }
+      });
+      if (mins > LONG_DAY_MIN) li.appendChild(el("p", "warn", "سواقة طويلة. فكروا توقفون ليلة بالنص."));
+      if (d.sleep != null) li.appendChild(el("p", "sleep", (d.drives.length ? "تنامون بـ" : "بـ") + pts[d.sleep].name));
+      else if (t === days.length - 1) li.appendChild(el("p", "sleep", "توصلون " + pts[route[route.length - 1]].name));
+      list.appendChild(li);
+    });
+    out.appendChild(list);
+
+    var acts = el("section", "card acts");
+    gmapsLinks(pts, route).forEach(function (g, i, all) {
+      var a = el("a", "btn", all.length === 1 ? "افتح الطريق بخرايط قوقل" : "خرايط قوقل، الجزء " + (i + 1) + ": من " + g.from + " إلى " + g.to);
+      a.href = g.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      acts.appendChild(a);
+    });
+    var sh = el("button", "btn ghost", "شارك الخطة");
+    sh.type = "button";
+    sh.addEventListener("click", share);
+    acts.appendChild(sh);
+    out.appendChild(acts);
+
+    var mapBox = el("section", "card mapcard");
+    var m = el("div", "map");
+    m.id = "planMap";
+    mapBox.appendChild(m);
+    out.appendChild(mapBox);
+    drawMap(pts, route);
+  }
+
+  /* ---------- the map ---------- */
+  var leaflet = null, map = null;
+  function loadLeaflet() {
+    if (root.L) return Promise.resolve(root.L);
+    if (leaflet) return leaflet;
+    leaflet = new Promise(function (ok, bad) {
+      var css = doc.createElement("link");
+      css.rel = "stylesheet";
+      css.href = "weather/vendor/leaflet.css?v=1.9.4";
+      doc.head.appendChild(css);
+      var js = doc.createElement("script");
+      js.src = "weather/vendor/leaflet.js?v=1.9.4";
+      js.onload = function () { ok(root.L); };
+      js.onerror = function () { leaflet = null; bad(new Error("leaflet")); };
+      doc.head.appendChild(js);
+    });
+    return leaflet;
+  }
+  function drawMap(pts, route) {
+    var seq = route.map(function (i) { return pts[i]; });
+    loadLeaflet().then(function (L) {
+      var box = $("planMap");
+      if (!box) return;
+      if (map) { map.remove(); map = null; }
+      map = L.map(box, { zoomControl: true, attributionControl: true });
+      map.attributionControl.setPrefix("");
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 17, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(map);
+      var ll = seq.map(function (p) { return [p.lat, p.lon]; });
+      map.fitBounds(L.latLngBounds(ll).pad(0.15));
+      var line = L.polyline(ll, { color: "#0E6B5B", weight: 3, opacity: 0.5, dashArray: "6 8" }).addTo(map);
+      route.forEach(function (idx, k) {
+        if (k === route.length - 1 && P.same) return;
+        var label = k === 0 ? "ب" : k === route.length - 1 ? "ن" : String(k);
+        L.marker([pts[idx].lat, pts[idx].lon], {
+          icon: L.divIcon({ className: "pin", html: "<span>" + label + "</span>", iconSize: [28, 28], iconAnchor: [14, 14] }),
+          title: pts[idx].name
+        }).addTo(map);
+      });
+      fetchRoute(seq).then(function (coords) {
+        if (!map || !doc.body.contains(box)) return;
+        line.remove();
+        L.polyline(coords.map(function (c) { return [c[1], c[0]]; }), { color: "#0E6B5B", weight: 4, opacity: 0.85 }).addTo(map);
+      }, function () {});
+    }, function () {
+      var box = $("planMap");
+      if (box) box.parentNode.hidden = true;
+    });
+  }
+
+  /* ---------- sharing ---------- */
+  function share() {
+    var url = shareLink();
+    function copied() { toast("نسخت لنك الخطة."); }
+    function copy() {
+      if (root.navigator.clipboard && root.navigator.clipboard.writeText) root.navigator.clipboard.writeText(url).then(copied, fallback);
+      else fallback();
+    }
+    function fallback() {
+      var t = el("textarea");
+      t.value = url; t.style.position = "fixed"; t.style.opacity = "0";
+      doc.body.appendChild(t); t.select();
+      try { doc.execCommand("copy"); copied(); } catch (e) { toast(url); }
+      doc.body.removeChild(t);
+    }
+    if (root.navigator.share) root.navigator.share({ url: url }).catch(function (e) { if (!e || e.name !== "AbortError") copy(); });
+    else copy();
+  }
+
+  /* ---------- wiring ---------- */
+  function wire() {
+    $("startBtn").addEventListener("click", function () { openPick("start"); });
+    $("endBtn").addEventListener("click", function () { openPick("end"); });
+    $("addDest").addEventListener("click", function () { openPick("dest"); });
+    $("sameEnd").addEventListener("change", function () {
+      P.same = this.checked;
+      if (!P.same && !P.end) { changed(); openPick("end"); return; }
+      changed();
+    });
+    $("date").addEventListener("change", function () {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(this.value)) { P.date = this.value; changed(); }
+      else this.value = P.date;
+    });
+    $("lock").addEventListener("change", function () { P.lock = this.checked; changed(); });
+    $("pickForm").addEventListener("submit", function (e) { e.preventDefault(); search(); });
+    $("pickClose").addEventListener("click", closePick);
+    $("pickSheet").addEventListener("click", function (e) { if (e.target === this) closePick(); });
+    $("pickNameIn").addEventListener("input", function () { nameTouched = true; });
+    $("pickAdd").addEventListener("click", function () {
+      if (!pickPt) return;
+      var name = $("pickNameIn").value.replace(/\s+/g, " ").trim() || "نقطة";
+      choose({ name: name, lat: pickPt.lat, lon: pickPt.lon });
+    });
+    doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("pickSheet").hidden) closePick(); });
+  }
+
+  loadPlan();
+  wire();
+  drawTop();
+  drawDests();
+  if (fromLink) toast("هذي خطة وصلتك. أي تعديل تسويه ينحفظ عندك.");
+  work();
+})(this);
