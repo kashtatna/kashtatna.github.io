@@ -12,6 +12,17 @@
   /* ---------- the sums, kept apart so they can be tested without a page ---------- */
   var DESERT_KMH = 30, ROUGH_STRETCH = 1.25, ROUGH_KMH = 90, LONG_DAY_MIN = 9 * 60, MAX_DEST = 12;
 
+  /* Petrol, 95, in Kuwaiti dinars a litre: Kuwait 0.105; Saudi 2.33 riyals, about 0.19 dinar
+     (unchanged through November 2026). Litres a kilometre: Abdullah's F-150, about 14.6 for 100 km.
+     Then a fifth more for driving about in the desert. A leg is priced half by where it starts and
+     half by where it ends: in Kuwait, or else at the Saudi price. */
+  var FUEL_KW = 0.105, FUEL_SA = 0.19, L_PER_KM = 0.146, DESERT_EXTRA = 1.2;
+  function inKuwait(p) { return p.lat >= 28.5 && p.lat <= 30.15 && p.lon >= 46.5 && p.lon <= 48.6; }
+  function fuelKwd(a, b, km) {
+    var price = ((inKuwait(a) ? FUEL_KW : FUEL_SA) + (inKuwait(b) ? FUEL_KW : FUEL_SA)) / 2;
+    return km * L_PER_KM * price * DESERT_EXTRA;
+  }
+
   /* "27.5357537, 36.4295523", "(27.53, 36.42)", or a Google Maps link with "@27.53,36.42". */
   function parseCoords(text) {
     var s = String(text || "").replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 1632); })
@@ -161,7 +172,7 @@
     return days;
   }
 
-  var Core = { parseCoords: parseCoords, haversine: haversine, matrix: matrix, bestOrder: bestOrder, schedule: schedule };
+  var Core = { parseCoords: parseCoords, haversine: haversine, matrix: matrix, bestOrder: bestOrder, schedule: schedule, fuelKwd: fuelKwd };
   if (typeof module !== "undefined" && module.exports) { module.exports = Core; return; }
 
   /* ---------- the page ---------- */
@@ -583,12 +594,18 @@
   function drawPlan(pts, route, days, rough) {
     var out = $("result");
     out.textContent = "";
-    var totalKm = 0, totalMin = 0, anyRough = rough;
-    days.forEach(function (d) { d.drives.forEach(function (x) { totalKm += x.km; totalMin += x.min; if (x.rough) anyRough = true; }); });
+    var totalKm = 0, totalMin = 0, fuel = 0, anyRough = rough;
+    days.forEach(function (d) {
+      d.drives.forEach(function (x) {
+        totalKm += x.km; totalMin += x.min; fuel += fuelKwd(pts[x.a], pts[x.b], x.km);
+        if (x.rough) anyRough = true;
+      });
+    });
 
     var sum = el("section", "card summary");
     sum.appendChild(el("h2", null, "الخطة"));
-    sum.appendChild(el("p", "big", daysWord(days.length) + "، " + kmText(totalKm) + "، حوالي " + timeText(totalMin) + " سواقة"));
+    sum.appendChild(el("p", "big", daysWord(days.length) + "، " + kmText(totalKm) + "، حوالي " + timeText(totalMin) + " سواقة، " +
+      Math.max(1, Math.round(fuel)) + " دينار بانزين تقريباً"));
     sum.appendChild(el("p", "order", (P.lock ? "ترتيبك: " : "أحسن ترتيب: ") + route.map(function (i) { return pts[i].name; }).join(" ← ")));
     if (anyRough) sum.appendChild(el("p", "note", "المسافات تقريبية، لأن حساب الشوارع ما رد. اسحب الصفحة لتحت بعد شوي علشان تتحدّث."));
     out.appendChild(sum);
