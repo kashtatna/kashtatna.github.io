@@ -441,7 +441,8 @@
     $("endRow").hidden = P.same;
     placeBtn($("endBtn"), P.end, "اختار مكان الرجعة");
     $("date").value = P.date;
-    $("lock").checked = P.lock;
+    $("modeAuto").setAttribute("aria-pressed", String(!P.lock));
+    $("modeLock").setAttribute("aria-pressed", String(P.lock));
   }
 
   /* ---------- working out the plan ---------- */
@@ -496,6 +497,11 @@
       P.dests.forEach(function (p, i) { nights[i + 1] = p.nights; });
       var days = schedule(route, nights, mx);
       drawPlan(pts, route, days, !table);
+      if (!P.lock && order.some(function (v, i) { return v !== i + 1; })) {
+        P.dests = order.map(function (i) { return pts[i]; });
+        savePlan();
+        drawDests();
+      }
     });
   }
 
@@ -532,9 +538,7 @@
     var sum = el("section", "card summary");
     sum.appendChild(el("h2", null, "الخطة"));
     sum.appendChild(el("p", "big", daysWord(days.length) + "، " + kmText(totalKm) + "، حوالي " + timeText(totalMin) + " سواقة"));
-    if (!P.lock) {
-      sum.appendChild(el("p", "order", "أحسن ترتيب: " + route.map(function (i) { return pts[i].name; }).join(" ← ")));
-    }
+    sum.appendChild(el("p", "order", (P.lock ? "ترتيبك: " : "أحسن ترتيب: ") + route.map(function (i) { return pts[i].name; }).join(" ← ")));
     if (anyRough) sum.appendChild(el("p", "note", "المسافات تقريبية، لأن حساب الشوارع ما رد. اسحب الصفحة لتحت بعد شوي علشان تتحدّث."));
     out.appendChild(sum);
 
@@ -672,7 +676,10 @@
       if (/^\d{4}-\d{2}-\d{2}$/.test(this.value)) { P.date = this.value; changed(); }
       else this.value = P.date;
     });
-    $("lock").addEventListener("change", function () { P.lock = this.checked; changed(); });
+    /* «رتّبهم تلقائي» puts the list itself in the shortest order, and keeps it so as places are
+       added; «ثبّت ترتيبي» keeps the list as it is, with arrows to move places. */
+    $("modeAuto").addEventListener("click", function () { if (P.lock) { P.lock = false; changed(); } });
+    $("modeLock").addEventListener("click", function () { if (!P.lock) { P.lock = true; changed(); } });
     $("pickForm").addEventListener("submit", function (e) { e.preventDefault(); search(); });
     $("pickClose").addEventListener("click", closePick);
     $("pickSheet").addEventListener("click", function (e) { if (e.target === this) closePick(); });

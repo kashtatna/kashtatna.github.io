@@ -84,7 +84,13 @@
   .check input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
   input[type="date"], .dname, .pickq, #pickNameIn { font: inherit; font-size: 16px; color: var(--ink); background: var(--bg);
     border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 46px; width: 100%; }
-  input[type="date"] { direction: rtl; }
+  /* iPhone draws the date box wider than its space unless its own look is turned off. */
+  input[type="date"] { direction: rtl; display: block; -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; text-align: right; }
+  input[type="date"]::-webkit-date-and-time-value { text-align: right; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; margin: 0 0 12px; border-radius: 12px; background: var(--bg);
+    border: 1px solid var(--line); }
+  .modes button { min-height: 40px; border: 0; border-radius: 9px; background: transparent; color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .modes button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
   .dests { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .dest { padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
   .drow { display: flex; align-items: center; gap: 8px; }
@@ -168,10 +174,13 @@
 
   <section class="card">
     <h2>الوجهات</h2>
+    <div class="modes" role="group" aria-label="ترتيب الوجهات">
+      <button type="button" id="modeAuto" aria-pressed="true">رتّبهم تلقائي</button>
+      <button type="button" id="modeLock" aria-pressed="false">ثبّت ترتيبي</button>
+    </div>
     <ol id="destList" class="dests"></ol>
     <p id="destEmpty" class="note">ما فيه وجهات للحين.</p>
     <button type="button" id="addDest" class="btn">أضف وجهة</button>
-    <label class="check"><input type="checkbox" id="lock">ثبّت ترتيبي</label>
   </section>
 
   <div id="result" hidden></div>
@@ -223,7 +232,7 @@
     if (document.referrer.indexOf(location.origin + "/") === 0 && window.history.length > 1) { e.preventDefault(); window.history.back(); }
   });
 </script>
-<script src="plan.js?v=1"></script>
+<script src="plan.js?v=2"></script>
 <script src="ptr.js?v=1" defer></script>
 </body>
 </html>
