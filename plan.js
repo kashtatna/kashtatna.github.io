@@ -513,21 +513,14 @@
     a.href = "weather/?lat=" + p.lat + "&lon=" + p.lon + "&name=" + encodeURIComponent(p.name) + "&from=" + start + "&nights=" + (p.nights || 0);
     return a;
   }
+  /* One Google Maps link for each leg, from one place straight to the next, with no stops in between. */
   function gmapsLinks(pts, route) {
-    /* Google Maps takes three stops between the two ends in a phone's browser, so a longer trip
-       is opened in parts, each part starting where the last one ended. */
-    var seq = route.map(function (i) { return pts[i]; }), parts = [], at = 0;
-    while (at < seq.length - 1) {
-      var to = Math.min(seq.length - 1, at + 4);
-      parts.push(seq.slice(at, to + 1));
-      at = to;
+    var ll = function (p) { return p.lat + "," + p.lon; }, out = [];
+    for (var i = 1; i < route.length; i++) {
+      var a = pts[route[i - 1]], b = pts[route[i]];
+      out.push({ url: "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + ll(a) + "&destination=" + ll(b), from: a.name, to: b.name });
     }
-    return parts.map(function (part) {
-      var ll = function (p) { return p.lat + "," + p.lon; };
-      var url = "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=" + ll(part[0]) + "&destination=" + ll(part[part.length - 1]);
-      if (part.length > 2) url += "&waypoints=" + part.slice(1, -1).map(ll).join("%7C");
-      return { url: url, from: part[0].name, to: part[part.length - 1].name };
-    });
+    return out;
   }
   function drawPlan(pts, route, days, rough) {
     var out = $("result");
@@ -572,7 +565,7 @@
 
     var acts = el("section", "card acts");
     gmapsLinks(pts, route).forEach(function (g, i, all) {
-      var a = el("a", "btn", all.length === 1 ? "افتح الطريق بخرايط قوقل" : "خرايط قوقل، الجزء " + (i + 1) + ": من " + g.from + " إلى " + g.to);
+      var a = el("a", "btn", "خرايط قوقل: من " + g.from + " إلى " + g.to);
       a.href = g.url;
       a.target = "_blank";
       a.rel = "noopener";
