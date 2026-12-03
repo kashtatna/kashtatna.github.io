@@ -815,7 +815,7 @@
 
     <div id="paneShared" role="tabpanel" aria-labelledby="tabShared">
       <div class="controls gap-controls">
-        <button type="button" id="gapBtn" aria-pressed="false" hidden>اعرض الناقص بس</button>
+        <button type="button" id="gapBtn" aria-pressed="false" hidden>إظهار الناقص بس</button>
       </div>
       <p class="note gap-note" id="gapNote" hidden></p>
 
@@ -1703,7 +1703,8 @@
     var btn = $("gapBtn");
     btn.hidden = n === 0;
     btn.setAttribute("aria-pressed", GAPS_ONLY ? "true" : "false");
-    btn.textContent = "اعرض الناقص بس (" + n + ")";
+    /* Says what pressing it does, like «إظهار الكل» in «أغراضي الخاصة». */
+    btn.textContent = GAPS_ONLY ? "إظهار الكل" : "إظهار الناقص بس (" + n + ")";
     $("gapNote").textContent = n ? "" : "كل الأغراض المشتركة والمسؤوليات لها أحد.";
     $("gapNote").hidden = n > 0;
     $("sharedBadge").textContent = String(n);
