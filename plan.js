@@ -58,45 +58,88 @@
   }
 
   /* The order of the places (1..n) between the start (0) and the end (n + 1) with the least
-     distance in all: every order is tried, which is quick up to a dozen places. */
-  function bestOrder(n, km) {
+     distance in all: every order is tried, which is quick up to a dozen places.
+
+     A place put in twice is one on the way there and one on the way back. «groups» lists such
+     places: the node numbers of each one's copies, in the order they were added. The copies keep
+     that order, so each keeps its own nights; and the place farthest from the start (of the rest)
+     comes between the first and the last copy, so the trip goes out past it and comes back past it.
+     When nothing else is farther, the copies are only kept apart. */
+  function bestOrder(n, km, groups) {
     if (n <= 1) return n ? [1] : [];
-    var FULL = (1 << n) - 1, INF = 1e15;
-    var dp = new Array((FULL + 1) * n), from = new Array((FULL + 1) * n);
-    for (var x = 0; x < dp.length; x++) dp[x] = INF;
-    for (var j = 0; j < n; j++) dp[(1 << j) * n + j] = km[0][j + 1];
-    for (var mask = 1; mask <= FULL; mask++) {
-      for (j = 0; j < n; j++) {
-        var v = dp[mask * n + j];
-        if (!(mask & (1 << j)) || v >= INF) continue;
-        for (var k = 0; k < n; k++) {
-          if (mask & (1 << k)) continue;
-          var nm = mask | (1 << k), c = v + km[j + 1][k + 1];
-          if (c < dp[nm * n + k]) { dp[nm * n + k] = c; from[nm * n + k] = j; }
+    groups = (groups || []).filter(function (g) { return g.length > 1; });
+    var groupOf = {}, prev = {}, needFirst = {}, needFar = {};
+    groups.forEach(function (g, gi) {
+      g.forEach(function (x, k) { groupOf[x] = gi; if (k) prev[x] = g[k - 1]; });
+      var far = -1;
+      for (var x = 1; x <= n; x++) {
+        if (groupOf[x] === gi) continue;
+        if (far < 0 || km[0][x] > km[0][far]) far = x;
+      }
+      if (far > 0 && km[0][far] > km[0][g[0]]) {
+        needFirst[far] = (needFirst[far] || []).concat([g[0]]);
+        needFar[g[g.length - 1]] = (needFar[g[g.length - 1]] || []).concat([far]);
+      }
+    });
+    function bit(x) { return 1 << (x - 1); }
+    function canAdd(mask, j, k, apart) {
+      if (prev[k] && !(mask & bit(prev[k]))) return false;
+      var a = needFirst[k] || [], b = needFar[k] || [], i;
+      for (i = 0; i < a.length; i++) if (!(mask & bit(a[i]))) return false;
+      for (i = 0; i < b.length; i++) if (!(mask & bit(b[i]))) return false;
+      if (apart && j > 0 && groupOf[j] !== undefined && groupOf[j] === groupOf[k]) return false;
+      return true;
+    }
+    function solve(apart) {
+      var FULL = (1 << n) - 1, INF = 1e15;
+      var dp = new Array((FULL + 1) * n), from = new Array((FULL + 1) * n);
+      for (var x = 0; x < dp.length; x++) dp[x] = INF;
+      for (var j = 0; j < n; j++) if (canAdd(0, 0, j + 1, apart)) dp[(1 << j) * n + j] = km[0][j + 1];
+      for (var mask = 1; mask <= FULL; mask++) {
+        for (j = 0; j < n; j++) {
+          var v = dp[mask * n + j];
+          if (!(mask & (1 << j)) || v >= INF) continue;
+          for (var k = 0; k < n; k++) {
+            if (mask & (1 << k) || !canAdd(mask, j + 1, k + 1, apart)) continue;
+            var nm = mask | (1 << k), c = v + km[j + 1][k + 1];
+            if (c < dp[nm * n + k]) { dp[nm * n + k] = c; from[nm * n + k] = j; }
+          }
         }
       }
+      var best = INF, last = -1;
+      for (j = 0; j < n; j++) {
+        var t = dp[FULL * n + j] + km[j + 1][n + 1];
+        if (t < best) { best = t; last = j; }
+      }
+      if (last < 0) return null;
+      var order = [], m2 = FULL;
+      while (last >= 0 && m2) {
+        order.unshift(last + 1);
+        var p = from[m2 * n + last];
+        m2 &= ~(1 << last);
+        last = m2 ? p : -1;
+      }
+      return order;
     }
-    var best = INF, last = -1;
-    for (j = 0; j < n; j++) {
-      var t = dp[FULL * n + j] + km[j + 1][n + 1];
-      if (t < best) { best = t; last = j; }
+    function valid(o) {
+      var mask = 0;
+      for (var i = 0; i < o.length; i++) {
+        if (!canAdd(mask, i ? o[i - 1] : 0, o[i], true)) return false;
+        mask |= bit(o[i]);
+      }
+      return true;
     }
-    var order = [], m2 = FULL;
-    while (last >= 0 && m2) {
-      order.unshift(last + 1);
-      var p = from[m2 * n + last];
-      m2 &= ~(1 << last);
-      last = m2 ? p : -1;
-    }
-    /* A round trip can go either way for about the same distance: then start with the nearer place. */
-    var back = order.slice().reverse();
-    if (km[0][back[0]] < km[0][order[0]] && cost(back) <= cost(order) * 1.005) return back;
-    return order;
     function cost(o) {
       var c = km[0][o[0]] + km[o[o.length - 1]][n + 1];
       for (var i = 1; i < o.length; i++) c += km[o[i - 1]][o[i]];
       return c;
     }
+    /* Copies side by side only when there is no other way, like a place put in twice and nothing else. */
+    var order = solve(true) || solve(false);
+    /* A round trip can go either way for about the same distance: then start with the nearer place. */
+    var back = order.slice().reverse();
+    if (km[0][back[0]] < km[0][order[0]] && cost(back) <= cost(order) * 1.005 && valid(back)) return back;
+    return order;
   }
 
   /* Day by day. The day they leave is day 0. A place with nights keeps them there that many nights,
@@ -451,6 +494,19 @@
     var end = P.same ? P.start : P.end;
     return [P.start].concat(P.dests, end ? [end] : []);
   }
+  /* Places put in more than once: copies less than a kilometre apart, by node number (1..n). */
+  function sameGroups() {
+    var groups = [], seen = {};
+    P.dests.forEach(function (p, i) {
+      if (seen[i]) return;
+      var g = [i + 1];
+      for (var j = i + 1; j < P.dests.length; j++) {
+        if (!seen[j] && haversine(p, P.dests[j]) < 1) { g.push(j + 1); seen[j] = true; }
+      }
+      if (g.length > 1) groups.push(g);
+    });
+    return groups;
+  }
   function coordsOf(list) { return list.map(function (p) { return p.lon + "," + p.lat; }).join(";"); }
   function fetchTable(list) {
     var key = coordsOf(list);
@@ -491,7 +547,7 @@
       if (seq !== planSeq) return;
       var mx = matrix(pts, table);
       var n = P.dests.length;
-      var order = P.lock ? P.dests.map(function (p, i) { return i + 1; }) : bestOrder(n, mx.km);
+      var order = P.lock ? P.dests.map(function (p, i) { return i + 1; }) : bestOrder(n, mx.km, sameGroups());
       var route = [0].concat(order, [n + 1]);
       var nights = {};
       P.dests.forEach(function (p, i) { nights[i + 1] = p.nights; });
