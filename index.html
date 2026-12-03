@@ -1528,7 +1528,9 @@
       }
     }
     if (strike) li.classList.add("done");
-    var hide = (PERSONAL.onlyLeft && settled) || (GAP_VIEW && need > 0 && full);
+    /* «إظهار الباقي بس» is for «أغراضي الخاصة» only (what each brings for himself). The shared
+       items keep showing who is on them, ticked or not, unless «إظهار الناقص بس» is on. */
+    var hide = (PERSONAL.onlyLeft && need === 0 && settled) || (GAP_VIEW && need > 0 && full);
     li.hidden = hide;
     t.rows++;
     if (settled) t.settled++;
@@ -1576,8 +1578,7 @@
     pill.hidden = t.total === 0;
     wrap.appendChild(head);
     if (t.rows) wrap.appendChild(ul);
-    wrap.hidden = (entries.length > 0 && t.rows === 0) || (PERSONAL.onlyLeft && t.settled === t.rows) ||
-      (t.rows > 0 && t.hidden === t.rows);
+    wrap.hidden = (entries.length > 0 && t.rows === 0) || (t.rows > 0 && t.hidden === t.rows);
     tally.total += t.total;
     tally.done += t.done;
     return wrap;
