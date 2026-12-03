@@ -1530,7 +1530,7 @@
     if (strike) li.classList.add("done");
     /* «إظهار الباقي بس» is for «أغراضي الخاصة» only (what each brings for himself). The shared
        items keep showing who is on them, ticked or not, unless «إظهار الناقص بس» is on. */
-    var hide = (PERSONAL.onlyLeft && need === 0 && settled) || (GAP_VIEW && need > 0 && full);
+    var hide = (PERSONAL.onlyLeft && need === 0 && settled && !IN_ROLE) || (GAP_VIEW && need > 0 && full);
     li.hidden = hide;
     t.rows++;
     if (settled) t.settled++;
@@ -1586,6 +1586,7 @@
 
   /* A meal or kit one person runs. Extra meals that belong to it (French toast under breakfast,
      burger under lunch and dinner) are switched on here, and their items join its list. */
+  var IN_ROLE = false;
   function roleCard(sec, tally, kids) {
     var key = ROLE + SEP + sec.name;
     if (EDIT) {
@@ -1654,8 +1655,11 @@
     }
 
     if (mine) {
+      /* A role's items sit in «الأغراض المشتركة», so «إظهار الباقي بس» does not hide them. */
+      IN_ROLE = true;
       if (sec.items.length) card.appendChild(groupEl("أغراضها", "h3", entriesOf(sec, 0), tally));
       activeKids.forEach(function (k) { card.appendChild(groupEl(k.name, "h3", entriesOf(k, 0), tally)); });
+      IN_ROLE = false;
     } else if (sec.items.length || activeKids.length) {
       var peek = el("details", "peek");
       peek.appendChild(el("summary", null, "شوف أغراضها"));
