@@ -566,6 +566,8 @@
     var start = addDays(P.date, dayIdx), ahead = daysBetween(isoDay(kNow()), start);
     if (ahead < 0 || ahead > 14) return null;
     var a = el("a", "wx", "حالة الجو");
+    a.target = "_blank";
+    a.rel = "noopener";
     a.href = "weather/?lat=" + p.lat + "&lon=" + p.lon + "&name=" + encodeURIComponent(p.name) + "&from=" + start + "&nights=" + (p.nights || 0);
     return a;
   }
