@@ -122,6 +122,10 @@
     font-weight: 600;
   }
   .count .left { color: var(--muted); font-weight: 400; font-size: 15px; }
+  .count { align-items: center; }
+  .count-r { display: inline-flex; align-items: center; gap: 10px; }
+  button.pill { flex: none; min-height: 32px; padding: 2px 12px; border-radius: 999px; font-size: 14px; }
+  .resetrow { display: flex; margin-top: 26px; }
   .num { font-variant-numeric: tabular-nums; }
   .bar {
     height: 8px;
@@ -828,13 +832,12 @@
     <div class="strip">
       <div class="count">
         <span>تم <span class="num" id="doneNum">0</span> من <span class="num" id="totalNum">0</span></span>
-        <span class="left" id="leftText"></span>
+        <span class="count-r">
+          <span class="left" id="leftText"></span>
+          <button type="button" id="filterBtn" class="pill" aria-pressed="false">إظهار الباقي بس</button>
+        </span>
       </div>
       <div class="bar" role="progressbar" aria-label="نسبة التجهيز" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><span id="barFill"></span></div>
-      <div class="controls">
-        <button type="button" id="filterBtn" aria-pressed="false">إظهار الباقي بس</button>
-        <button type="button" id="resetBtn">امسح تأشيراتي</button>
-      </div>
     </div>
 
     <div id="list" class="listbox"></div>
@@ -853,6 +856,7 @@
     </details>
 
     <p class="alldone" id="allDone" hidden>كل شي جاهز. توصلون بالسلامة.</p>
+    <div class="resetrow"><button type="button" id="resetBtn">امسح تأشيراتي</button></div>
     </div>
 
     <details class="admin" id="adminBox">
