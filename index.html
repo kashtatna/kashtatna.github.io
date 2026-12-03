@@ -541,6 +541,15 @@
     border-radius: 999px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); font-size: 15px; font-weight: 700; }
   button.sharebtn svg { width: 18px; height: 18px; flex: none; }
   button.sharebtn[hidden] { display: none; }
+  .infobox { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+  .infobox[hidden] { display: none; }
+  .infobox h2 { margin: 0 0 8px; font-size: 17px; }
+  .infotext { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.7; }
+  .infotext a { color: var(--accent); }
+  .infoedit { display: block; width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; font: inherit; font-size: 16px;
+    line-height: 1.7; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .infoedit[hidden], .infotext[hidden], .infosave[hidden] { display: none; }
+  .infosave { margin-top: 10px; }
   button.topback { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -10px 0 10px; padding: 4px 14px 4px 12px; font-size: 14.5px; font-weight: 600; }
   .kcard { margin-top: 14px; }
   .kcard h2 { margin: 0; }
@@ -696,6 +705,12 @@
     <h1 id="title">دليل الكشتة</h1>
     <p id="kBy" class="kby" hidden></p>
     <button type="button" id="shareBtn" class="sharebtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg>شارك لنك الكشتة</button>
+    <section id="infoBox" class="infobox" hidden>
+      <h2>معلومات عن الرحلة</h2>
+      <p id="infoText" class="infotext" hidden></p>
+      <textarea id="infoEdit" class="infoedit" rows="3" maxlength="2000" aria-label="معلومات عن الرحلة" hidden></textarea>
+      <button type="button" id="infoSave" class="infosave" hidden>احفظ</button>
+    </section>
     <nav class="tabs" aria-label="أقسام الصفحة">
       <button type="button" class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 8V6a4 4 0 0 1 8 0v2"/><rect x="4" y="8" width="16" height="13" rx="3"/></svg>الأغراض</button>
       <button type="button" class="tab" data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 11.5a3.75 3.75 0 0 1-.5 7.5z"/></svg>حالة الجو</button>
@@ -1340,6 +1355,8 @@
         return;
       }
       KASHTA = st.kashta;
+      INFO = typeof st.info === "string" ? st.info : "";
+      infoDirty = false;
       rememberKashta(code);
       CATALOG = Array.isArray(st.catalog) ? st.catalog : [];
       LIST = normList(st.list);
@@ -1367,6 +1384,7 @@
         openHome(true);
         return;
       }
+      gotInfo(st.info);
       if (st.kashta && KASHTA && (st.kashta.name !== KASHTA.name || st.kashta.by !== KASHTA.by)) {
         KASHTA = st.kashta;
         showKashtaHead();
@@ -2120,6 +2138,7 @@
       if (code !== CODE) return;
       if (res && res.ok) {
         savePin(code, pin);
+        showInfo();
         $("adminPin").value = "";
         $("adminBox").open = false;
         EDIT = true;
@@ -2434,7 +2453,77 @@
     kBy.hidden = !(CODE && KASHTA && KASHTA.by);
     $("shareBtn").hidden = !(CODE && KASHTA);
     $("backHome").hidden = !CODE;
+    showInfo();
   }
+
+  /* «معلومات عن الرحلة»: the owner writes it here, everyone else reads it. A box with nothing in it
+     is shown only to the owner. */
+  var INFO = "", infoDirty = false;
+  var infoEdit = $("infoEdit"), infoSave = $("infoSave");
+  function setInfoText(t) {
+    var box = $("infoText");
+    box.textContent = "";
+    String(t).split(/(https?:\/\/[^\s]+)/).forEach(function (part, i) {
+      if (i % 2) {
+        var a = el("a", null, part);
+        a.href = part; a.target = "_blank"; a.rel = "noopener";
+        box.appendChild(a);
+      } else if (part) box.appendChild(document.createTextNode(part));
+    });
+  }
+  function growInfo() {
+    infoEdit.style.height = "auto";
+    infoEdit.style.height = Math.max(84, infoEdit.scrollHeight + 2) + "px";
+  }
+  function showInfo() {
+    var owner = !!(CODE && KASHTA && ownerPin());
+    $("infoBox").hidden = !(CODE && KASHTA && (owner || INFO));
+    $("infoText").hidden = owner || !INFO;
+    infoEdit.hidden = !owner;
+    if (owner) {
+      if (!infoDirty && document.activeElement !== infoEdit) { infoEdit.value = INFO; growInfo(); }
+      infoSave.hidden = !infoDirty;
+    } else {
+      infoSave.hidden = true;
+      setInfoText(INFO);
+    }
+  }
+  function gotInfo(t) {
+    t = typeof t === "string" ? t : "";
+    if (t === INFO) return;
+    INFO = t;
+    showInfo();
+  }
+  infoEdit.addEventListener("input", function () {
+    infoDirty = infoEdit.value !== INFO;
+    infoSave.hidden = !infoDirty;
+    growInfo();
+  });
+  infoSave.addEventListener("click", function () {
+    var pin = ownerPin();
+    if (!pin || !CODE) return;
+    var code = CODE, text = infoEdit.value;
+    infoSave.disabled = true;
+    call("setInfo", [pin, text, code]).then(function (res) {
+      infoSave.disabled = false;
+      if (code !== CODE) return;
+      if (res && res.ok) {
+        INFO = res.info;
+        infoDirty = infoEdit.value !== text;
+        if (!infoDirty) infoEdit.value = INFO;
+        showInfo();
+        growInfo();
+        toast("انحفظت.");
+      } else if (res && res.reason === "pin") {
+        forgetPin(code);
+        toast("رمز الإدارة تغيّر. افتح «عدّل قائمة الكشتة» ودخّل الرمز من جديد.");
+        showInfo();
+      } else toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
+    }, function () {
+      infoSave.disabled = false;
+      toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
+    });
+  });
 
   function route(code) {
     if (code) openKashta(code, false); else openHome(false);
