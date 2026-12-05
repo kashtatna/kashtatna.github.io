@@ -49,6 +49,7 @@
   .wx .scope { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
   .wx .scope button { min-height: 36px; padding: 4px 6px; font-size: 14px; }
   .wx .places, .wx .quick, .wx .layers, .wx .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .wx .quick { grid-template-columns: repeat(4, 1fr); }
   .wx .acts button { padding: 6px 4px; }
   .wx .acts button[aria-busy="true"] { opacity: .7; }
   .wx .search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
