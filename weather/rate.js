@@ -227,7 +227,12 @@
     var list = Object.keys(byKind).map(function (k) { return byKind[k]; });
     var safety = { thunder: 1, torrent: 1 };
     list.sort(function (a, b) { return b.level - a.level || (safety[b.k] || 0) - (safety[a.k] || 0) || b.idx.length - a.idx.length; });
-    var out = list.slice(0, 2).map(function (e) {
+    /* The two worst, and dust always when there is any: it is what spoils packing and sitting out. */
+    var top = list.slice(0, 2);
+    list.forEach(function (e) { if ((e.k === "dust" || e.k === "dustHeavy") && top.indexOf(e) < 0) top.push(e); });
+    var dustAt = -1;
+    var out = top.map(function (e, n) {
+      if (e.k === "dust" || e.k === "dustHeavy") dustAt = n;
       var when = spanOf(e.idx, hours, withDay, dw);
       switch (e.k) {
         case "wind": return (e.level === RED ? "هوا قوي يوصل " : "هوا متوسط يوصل ") + round(peak(hours, e.idx, "wind")) + " كيلو بالساعة، " + when + ".";
@@ -247,7 +252,9 @@
     else if (overall(rated).cls === GREEN) {
       /* A good stretch with a short bad patch: lead with the good, then the exception. */
       var calm = hours.filter(function (h, i) { return rated[i].cls === GREEN; });
-      out = ["أغلب الوقت " + calmLine(calm, hours), "بس " + out[0]];
+      var but = ["أغلب الوقت " + calmLine(calm, hours), "بس " + out[0]];
+      if (dustAt > 0) but.push("و" + out[dustAt]);
+      out = but;
     }
     return out;
   }
