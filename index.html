@@ -710,6 +710,7 @@
   /* «قائمة الجمعية» takes the whole kashta page while it is open. */
   #viewItems.shopping > :not(#shopView) { display: none !important; }
   .shoprow { display: flex; margin-top: 22px; }
+  label.shopchk { min-height: 44px; padding: 4px 2px; font-weight: 600; }
   .shopview { padding-top: 14px; }
   .shopview > .note { margin: 6px 0 0; }
   .shopview .group .head { flex-direction: column; align-items: flex-start; gap: 0; }
@@ -807,6 +808,7 @@
             <option value="كل واحد">كل واحد اييب حقه</option>
             <option value="كل واحد إذا يحتاجه">كل واحد إذا يحتاجه</option>
           </select>
+          <label class="shopchk" id="addItemShopLbl"><input type="checkbox" id="addItemShop">من الجمعية</label>
           <button type="submit" id="addItemBtn">أضف للكشتة</button>
         </form>
         <form id="addRoleForm" class="stackform role-form">
@@ -2303,8 +2305,18 @@
     var sel = $("addItemSection");
     var o = sel.options[sel.selectedIndex];
     $("addItemWho").hidden = !!(o && o.getAttribute("data-role"));
+    /* «من الجمعية» starts ticked in a section whose items all come from the co-op. */
+    var sec = CATALOG.filter(function (s) { return o && s.name === o.value; })[0];
+    $("addItemShop").checked = !!(sec && sec.items.length && sec.items.every(function (it) { return it.shop; }));
+    shopForWho();
+  }
+  /* What everyone brings for themselves is never on «قائمة الجمعية». */
+  function shopForWho() {
+    var personal = !$("addItemWho").hidden && $("addItemWho").value.indexOf("كل واحد") === 0;
+    $("addItemShopLbl").hidden = personal;
   }
   $("addItemSection").addEventListener("change", whoForSection);
+  $("addItemWho").addEventListener("change", shopForWho);
 
   $("editOpen").addEventListener("click", function () {
     EDIT = true;
@@ -2324,7 +2336,8 @@
     if (!name) { $("addItemName").focus(); return; }
     var btn = $("addItemBtn");
     btn.disabled = true;
-    listCall("listAdd", [pin, $("addItemSection").value, name, $("addItemWho").value, CODE], "").then(function (res) {
+    var shop = !$("addItemShopLbl").hidden && $("addItemShop").checked;
+    listCall("listAdd", [pin, $("addItemSection").value, name, $("addItemWho").value, CODE, shop], "").then(function (res) {
       btn.disabled = false;
       if (res && res.ok) {
         $("addItemName").value = "";
