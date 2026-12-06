@@ -593,6 +593,7 @@
     color: var(--ink);
   }
   .stackform .note { margin: -4px 0 0; font-size: 14px; }
+  .rename-form { margin: 4px 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
   .role-form { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
   .role-form h3 { margin: 0; font-size: 16px; }
   .edit-duty .tag { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
@@ -802,6 +803,11 @@
           <h2>تعديل قائمة الكشتة</h2>
           <button type="button" id="editDone" class="small">خلصت</button>
         </div>
+        <form id="renameForm" class="stackform rename-form">
+          <label class="from-lbl" for="renameInput">اسم الكشتة</label>
+          <input id="renameInput" type="text" maxlength="40" autocomplete="off">
+          <button type="submit" id="renameBtn" class="secondary">غيّر الاسم</button>
+        </form>
         <p class="note">اضغط «شيله» على أي غرض ما تحتاجونه بهالكشتة، وينشال عند كل الربع. وتحت كل غرض مشترك تحدد جم واحد ييبه. وتقدر تضيف غرض أو مسؤولية لهالكشتة بس.</p>
         <form id="addItemForm" class="stackform">
           <input id="addItemName" type="text" maxlength="40" placeholder="اسم الغرض" aria-label="اسم الغرض" autocomplete="off">
@@ -2139,6 +2145,32 @@
 
   /* ---------- the owner's list editing ---------- */
 
+  /* The owner renames the kashta; the link stays the same. */
+  $("renameForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = String($("renameInput").value || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name) { toast("اكتب اسم الكشتة."); $("renameInput").focus(); return; }
+    if (KASHTA && name === KASHTA.name) return;
+    var pin = ownerPin(), code = CODE, btn = $("renameBtn");
+    if (!pin) return;
+    btn.disabled = true;
+    call("renameKashta", [pin, name, code]).then(function (res) {
+      btn.disabled = false;
+      if (code !== CODE) return;
+      if (res && res.ok) {
+        KASHTA = res.kashta || { code: code, name: name, by: KASHTA ? KASHTA.by : "" };
+        $("renameInput").value = KASHTA.name;
+        showKashtaHead();
+        toast("تغير اسم الكشتة عند الكل.");
+      } else {
+        toast(res && res.reason === "pin" ? "الرمز غلط." : "ما تغير. جرب مرة ثانية.");
+      }
+    }, function () {
+      btn.disabled = false;
+      toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
+    });
+  });
+
   /* «شيله» beside a name: the first tap asks «أكيد؟», the second takes them out of this kashta
      with everything they took, so their items are open again. */
   function removeMemberBtn(n) {
@@ -2377,6 +2409,7 @@
 
   $("editOpen").addEventListener("click", function () {
     EDIT = true;
+    $("renameInput").value = KASHTA ? KASHTA.name : "";
     render();
   });
   $("editDone").addEventListener("click", function () {
