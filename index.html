@@ -1978,7 +1978,7 @@
     viewItems.classList.add("shopping");
     $("shopView").hidden = false;
     renderShop(shopGroups());
-    window.scrollTo(0, 0);
+    try { $("shopView").scrollIntoView({ block: "start" }); } catch (e) { window.scrollTo(0, 0); }
     if (!GAS) { try { window.history.pushState({ k: CODE, shop: 1 }, "", window.location.href); } catch (e) {} }
   }
   function closeShop(quiet) {
@@ -1986,7 +1986,12 @@
     SHOPPING = false;
     viewItems.classList.remove("shopping");
     $("shopView").hidden = true;
-    if (!quiet) { try { $("shopOpen").scrollIntoView({ block: "center" }); } catch (e) {} }
+    /* Back to the button, also after the browser puts back its own scroll on «رجوع». */
+    if (!quiet) {
+      var back = function () { try { $("shopOpen").scrollIntoView({ block: "center" }); } catch (e) {} };
+      back();
+      setTimeout(back, 60);
+    }
   }
   $("shopOpen").addEventListener("click", openShop);
   $("shopBack").addEventListener("click", function () {
