@@ -706,7 +706,14 @@
   .edit-duty ul { margin: 10px 0 0; }
   #viewItems.editing .gap-controls, #viewItems.editing #gapNote, #viewItems.editing #notInCarBox, #viewItems.editing .strip,
   #viewItems.editing #customForm, #viewItems.editing #mineBox, #viewItems.editing #skippedBox,
-  #viewItems.editing #allDone, #viewItems.editing #adminBox, #viewItems.editing #membersBox { display: none !important; }
+  #viewItems.editing #allDone, #viewItems.editing #adminBox, #viewItems.editing #membersBox, #viewItems.editing #shopRow { display: none !important; }
+  /* «قائمة الجمعية» takes the whole kashta page while it is open. */
+  #viewItems.shopping > :not(#shopView) { display: none !important; }
+  .shoprow { display: flex; margin-top: 22px; }
+  .shopview { padding-top: 14px; }
+  .shopview > .note { margin: 6px 0 0; }
+  .shopview .group .head { flex-direction: column; align-items: flex-start; gap: 0; }
+  .shopview .group .head .note { margin: 0; }
 </style>
 </head>
 <body class="loading">
@@ -881,6 +888,21 @@
     <section id="membersBox" class="members" aria-live="polite" hidden>
       <h2 id="membersTitle">المسجلين بالكشتة</h2>
       <ul id="membersList" class="members-list"></ul>
+    </section>
+
+    <div id="shopRow" class="shoprow"><button type="button" id="shopOpen" class="wide-outline">قائمة الجمعية</button></div>
+
+    <section id="shopView" class="shopview" hidden aria-labelledby="shopTitle">
+      <div class="edit-head">
+        <h2 id="shopTitle">قائمة الجمعية</h2>
+        <button type="button" id="shopBack" class="small">رجوع</button>
+      </div>
+      <p class="note" id="shopCount"></p>
+      <div id="shopList" class="listbox"></div>
+      <form id="shopForm" class="addform">
+        <input id="shopInput" type="text" maxlength="40" placeholder="أضف غرض لقائمة الجمعية" aria-label="أضف غرض لقائمة الجمعية" autocomplete="off">
+        <button type="submit">أضف</button>
+      </form>
     </section>
   </div>
 
@@ -1137,7 +1159,8 @@
       hide: l && Array.isArray(l.hide) ? l.hide.slice() : [],
       add: l && Array.isArray(l.add) ? l.add.slice() : [],
       need: l && l.need && typeof l.need === "object" ? JSON.parse(JSON.stringify(l.need)) : {},
-      roles: l && Array.isArray(l.roles) ? l.roles.slice() : []
+      roles: l && Array.isArray(l.roles) ? l.roles.slice() : [],
+      shop: l && Array.isArray(l.shop) ? l.shop.slice() : []
     };
   }
 
@@ -1828,6 +1851,158 @@
 
     if (!EDIT) renderCustom(tally);
     renderMine(tally);
+    renderShopRow();
+  }
+
+  /* «قائمة الجمعية»: what one person buys for everyone before the trip. The sheet marks which
+     items come from the co-op; what is crossed off is kept on this phone only, per trip. Each
+     meal is listed under the person running it, so the bags can be handed out when they meet. */
+  var SHOP_KEY = "kashta-shop";
+  var SHOP_SEC = "الجمعية";
+  var SHOPPING = false;
+  function shopGroups() {
+    var out = [];
+    var roleNames = CATALOG.filter(function (s) { return s.kind === "role"; }).map(function (s) { return s.name; });
+    function on(s) { return SHARED.extras.indexOf(s.name) >= 0; }
+    function whoOf(key) {
+      var h = SHARED.claims[key] || [];
+      return h.length ? "على " + joinNames(h) : "";
+    }
+    function rowsOf(sec, suffix, perItem) {
+      return sec.items.filter(function (it) { return it.shop && (sec.kind !== "gear" || it.need > 0); }).map(function (it) {
+        var key = sec.name + SEP + it.name;
+        return {
+          key: key,
+          text: it.name + (suffix ? " (" + sec.name + ")" : "") + (sec.kind === "gear" && it.need > 1 ? "، " + (["", "", "اثنين", "ثلاث", "أربع", "خمس"][it.need] || it.need) : ""),
+          who: perItem ? whoOf(key) : ""
+        };
+      });
+    }
+    CATALOG.forEach(function (s) {
+      var g = null;
+      if (s.kind === "role") {
+        var rows = rowsOf(s, false, false);
+        CATALOG.forEach(function (k) {
+          if (k.kind === "extra" && k.parent === s.name && on(k)) rows = rows.concat(rowsOf(k, true, false));
+        });
+        var h = SHARED.claims[ROLE + SEP + s.name] || [];
+        g = { title: s.name, who: h.length ? "على " + joinNames(h) : "محد مسؤول ليلحين", rows: rows };
+      } else if (s.kind === "food" || (s.kind === "extra" && roleNames.indexOf(s.parent) < 0 && on(s)) || s.kind === "gear") {
+        g = { title: s.name, who: "", rows: rowsOf(s, false, true) };
+      }
+      if (g && g.rows.length) out.push(g);
+    });
+    if (LIST.shop.length) {
+      out.push({ title: "مضافة لهالكشتة", who: "", own: true, rows: LIST.shop.map(function (n) {
+        return { key: SHOP_SEC + SEP + n, text: n, who: "", name: n };
+      }) });
+    }
+    return out;
+  }
+  function shopTicks() {
+    try {
+      var all = JSON.parse(lsGet(SHOP_KEY) || "{}") || {};
+      var mine = all[CODE];
+      return mine && mine.t === SHARED.trip && mine.k ? mine.k : {};
+    } catch (e) { return {}; }
+  }
+  function saveShopTicks(ticks) {
+    var all = {};
+    try { all = JSON.parse(lsGet(SHOP_KEY) || "{}") || {}; } catch (e) {}
+    all[CODE] = { t: SHARED.trip, k: ticks };
+    lsSet(SHOP_KEY, JSON.stringify(all));
+  }
+  function renderShop(groups) {
+    var box = $("shopList");
+    box.textContent = "";
+    var ticks = shopTicks();
+    var total = 0, done = 0;
+    groups.forEach(function (g) {
+      var wrap = el("section", "group");
+      var head = el("div", "head");
+      head.appendChild(el("h3", null, g.title));
+      if (g.who) head.appendChild(el("p", "note", g.who));
+      wrap.appendChild(head);
+      var ul = el("ul");
+      var rows = g.rows.filter(function (r) { return !ticks[r.key]; }).concat(g.rows.filter(function (r) { return ticks[r.key]; }));
+      rows.forEach(function (r) {
+        var got = !!ticks[r.key];
+        total++;
+        if (got) done++;
+        var li = el("li", got ? "row done" : "row");
+        var id = "cb" + (++uid);
+        var label = el("label");
+        label.setAttribute("for", id);
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.id = id;
+        cb.checked = got;
+        var body = el("span", "rowtext");
+        body.appendChild(el("span", "txt", r.text));
+        if (r.who) body.appendChild(el("span", "who", r.who));
+        label.appendChild(cb);
+        label.appendChild(body);
+        li.appendChild(label);
+        if (g.own) {
+          actionButton(li, "شيله", "شيل " + r.text + " من قائمة الجمعية", function () {
+            listCall("shopDel", [r.name, CODE], "");
+          });
+        }
+        cb.addEventListener("change", function () {
+          var t = shopTicks();
+          if (cb.checked) t[r.key] = 1; else delete t[r.key];
+          saveShopTicks(t);
+          renderShop(shopGroups());
+        });
+        ul.appendChild(li);
+      });
+      wrap.appendChild(ul);
+      box.appendChild(wrap);
+    });
+    $("shopCount").textContent = total ? "اشتريت " + done + " من " + total : "ما فيه أغراض من الجمعية بهالكشتة.";
+  }
+  $("shopForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = String($("shopInput").value || "").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name) { $("shopInput").focus(); return; }
+    $("shopInput").value = "";
+    LIST.shop.push(name);
+    renderShop(shopGroups());
+    listCall("shopAdd", [name, CODE], "");
+  });
+  function renderShopRow() {
+    if (SHOPPING) renderShop(shopGroups());
+  }
+  function openShop() {
+    SHOPPING = true;
+    viewItems.classList.add("shopping");
+    $("shopView").hidden = false;
+    renderShop(shopGroups());
+    window.scrollTo(0, 0);
+    if (!GAS) { try { window.history.pushState({ k: CODE, shop: 1 }, "", window.location.href); } catch (e) {} }
+  }
+  function closeShop(quiet) {
+    if (!SHOPPING) return;
+    SHOPPING = false;
+    viewItems.classList.remove("shopping");
+    $("shopView").hidden = true;
+    if (!quiet) { try { $("shopOpen").scrollIntoView({ block: "center" }); } catch (e) {} }
+  }
+  $("shopOpen").addEventListener("click", openShop);
+  $("shopBack").addEventListener("click", function () {
+    var st = null;
+    try { st = window.history.state; } catch (e) {}
+    if (!GAS && st && st.shop) window.history.back(); else closeShop(false);
+  });
+  window.addEventListener("popstate", function (e) {
+    if (SHOPPING && !(e.state && e.state.shop)) closeShop(false);
+  });
+  /* Opened again on the step «قائمة الجمعية» added (a reload): that step now means the page. */
+  if (!GAS) {
+    try {
+      var st0 = window.history.state;
+      if (st0 && st0.shop) window.history.replaceState({ k: st0.k }, "", window.location.href);
+    } catch (e) {}
   }
 
   /* «أغراض أخرى»: what this person wrote for themselves. */
@@ -2600,6 +2775,7 @@
   });
 
   function route(code) {
+    if (code !== CODE) closeShop(true);
     if (code) openKashta(code, false); else openHome(false);
   }
 
