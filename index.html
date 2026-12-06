@@ -606,6 +606,10 @@
   ul.members-list { list-style: disc; margin: 0; padding: 0; padding-inline-start: 22px; border: 0; border-radius: 0; background: none; overflow: visible; }
   ul.members-list li { padding: 2px 0; border: 0; color: var(--muted); font-size: 15.5px; line-height: 1.7; }
   ul.members-list li::marker { color: var(--accent); }
+  /* While the owner edits: «شيله» beside each name. */
+  ul.members-list .member-edit { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }
+  ul.members-list .member-edit button { width: auto; flex: none; min-width: 72px; min-height: 36px; padding: 4px 14px; font-size: 14.5px; }
+  ul.members-list .member-edit button.sure { background: var(--danger, #b3261e); border-color: var(--danger, #b3261e); color: #fff; }
 
   /* The two tabs inside a kashta */
   .subtabs { display: flex; margin: 16px 0 0; border-bottom: 1.5px solid var(--line); }
@@ -706,7 +710,7 @@
   .edit-duty ul { margin: 10px 0 0; }
   #viewItems.editing .gap-controls, #viewItems.editing #gapNote, #viewItems.editing #notInCarBox, #viewItems.editing .strip,
   #viewItems.editing #customForm, #viewItems.editing #mineBox, #viewItems.editing #skippedBox,
-  #viewItems.editing #allDone, #viewItems.editing #adminBox, #viewItems.editing #membersBox, #viewItems.editing #shopRow { display: none !important; }
+  #viewItems.editing #allDone, #viewItems.editing #adminBox, #viewItems.editing #shopRow { display: none !important; }
   /* «قائمة الجمعية» takes the whole kashta page while it is open. */
   #viewItems.shopping > :not(#shopView) { display: none !important; }
   .shoprow { display: flex; margin-top: 22px; }
@@ -2120,13 +2124,57 @@
     ml.textContent = "";
     MEMBERS.forEach(function (n) {
       var li = el("li", "");
-      li.appendChild(el("bdi", "", n));
+      if (EDIT && n !== ME) {
+        var row = el("span", "member-edit");
+        row.appendChild(el("bdi", "", n));
+        row.appendChild(removeMemberBtn(n));
+        li.appendChild(row);
+      } else {
+        li.appendChild(el("bdi", "", n));
+      }
       ml.appendChild(li);
     });
     $("membersBox").hidden = MEMBERS.length === 0;
   }
 
   /* ---------- the owner's list editing ---------- */
+
+  /* «شيله» beside a name: the first tap asks «أكيد؟», the second takes them out of this kashta
+     with everything they took, so their items are open again. */
+  function removeMemberBtn(n) {
+    var b = el("button", "secondary", "شيله");
+    b.type = "button";
+    b.setAttribute("aria-label", "شيل " + n + " من الكشتة");
+    var timer = null;
+    b.addEventListener("click", function () {
+      if (!b.classList.contains("sure")) {
+        b.classList.add("sure");
+        b.textContent = "أكيد؟";
+        timer = setTimeout(function () { b.classList.remove("sure"); b.textContent = "شيله"; }, 4000);
+        return;
+      }
+      clearTimeout(timer);
+      var pin = ownerPin();
+      if (!pin) return;
+      var code = CODE;
+      b.disabled = true;
+      call("removeMember", [pin, n, code]).then(function (res) {
+        if (code !== CODE) return;
+        if (res && res.ok) {
+          MEMBERS = Array.isArray(res.members) ? res.members.slice() : MEMBERS.filter(function (x) { return x !== n; });
+          applyShared(res.shared);
+          toast("انشال «" + n + "» من الكشتة.");
+        } else {
+          b.disabled = false;
+          toast(res && res.reason === "pin" ? "الرمز غلط." : "ما انشال. جرب مرة ثانية.");
+        }
+      }, function () {
+        b.disabled = false;
+        toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
+      });
+    });
+    return b;
+  }
 
   /* A row while the owner edits the list: the item, and «شيله» to take it off this kashta. */
   function editRow(e, t) {
