@@ -364,7 +364,8 @@
       if (ms.length >= 2 && !agree) c = Math.min(2, c + 1);
       var said = ms.length < 2 ? "" : agree ? (ms.length === 3 ? " النماذج الثلاثة متفقة." : " النموذجين متفقين.") :
         " النماذج مختلفة: " + ms.map(function (m) { return m.name + " " + WX.LABELS[m.level]; }).join("، و") + ".";
-      var more = c === 0 ? "" : c === 1 ? " شيك عليه مرة ثانية قبلها بيومين." : " خذه كفكرة وشيك عليه قبلها بيومين.";
+      /* «Check again two days before» only means something when it is further off than that. */
+      var more = c === 0 || S.day <= 2 ? "" : c === 1 ? " شيك عليه مرة ثانية قبلها بيومين." : " خذه كفكرة وشيك عليه قبلها بيومين.";
       return '<p class="conf">دقة التوقع: <b>' + CONF[c] + "</b>." + said + more + "</p>";
     }
     function rnd(v) { return v === null || v === undefined ? "؟" : Math.round(v); }
