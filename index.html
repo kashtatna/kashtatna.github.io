@@ -951,14 +951,7 @@
         </div>
       </div>
       <div class="field">
-        <div class="fl"><span class="flabel">هل الرحلة تنطلق بالليل؟</span></div>
-        <div class="seg">
-          <button type="button" id="nightYes" aria-pressed="false">أي</button>
-          <button type="button" id="nightNo" aria-pressed="false">لا</button>
-        </div>
-      </div>
-      <div class="field" id="firstDinnerField">
-        <div class="fl"><span class="flabel">هل أضيف وجبة عشا لأول يوم؟</span></div>
+        <div class="fl"><span class="flabel">هل راح تطبخون عشا أول يوم؟</span></div>
         <div class="seg">
           <button type="button" id="fdYes" aria-pressed="false">أي</button>
           <button type="button" id="fdNo" aria-pressed="false">لا</button>
@@ -3141,7 +3134,9 @@
   var ORD = ["", "الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس", "السابع",
              "الثامن", "التاسع", "العاشر", "الحادي عشر", "الثاني عشر", "الثالث عشر", "الرابع عشر"];
   var CKEY = "kashta-calc-v1";
-  var c = { days: 3, persons: 5, kinds: {}, night: "yes", firstDinner: "no" };
+  var c = { days: 3, persons: 5, kinds: {}, firstDinner: "no" };
+  /* Saved before the one question: a trip that set off at night had no dinner on the first day. */
+  function dinnerOf(s) { return s.night !== "yes" && s.firstDinner === "yes" ? "yes" : "no"; }
 
   try {
     var raw = window.localStorage.getItem(CKEY);
@@ -3151,8 +3146,7 @@
         if (typeof s.days === "number") c.days = s.days;
         if (typeof s.persons === "number") c.persons = s.persons;
         if (s.kinds && typeof s.kinds === "object") c.kinds = s.kinds;
-        if (s.night === "yes" || s.night === "no") c.night = s.night;
-        if (s.firstDinner === "yes" || s.firstDinner === "no") c.firstDinner = s.firstDinner;
+        c.firstDinner = dinnerOf(s);
       }
     }
   } catch (e) {}
@@ -3168,8 +3162,7 @@
       Object.keys(s.kinds).forEach(function (k) { if (s.kinds[k] === "meat" || s.kinds[k] === "chicken") kinds[k] = s.kinds[k]; });
     }
     c.kinds = kinds;
-    c.night = s.night === "no" ? "no" : "yes";
-    c.firstDinner = s.firstDinner === "yes" ? "yes" : "no";
+    c.firstDinner = dinnerOf(s);
     try { window.localStorage.setItem(CKEY, JSON.stringify(c)); } catch (e) {}
   }
   function clamp(field, v) {
@@ -3200,13 +3193,11 @@
   var resBody = document.getElementById("resBody");
   var builtFor = "";
   var kindBtns = [];
-  var nightBtns = { yes: document.getElementById("nightYes"), no: document.getElementById("nightNo") };
   var fdBtns = { yes: document.getElementById("fdYes"), no: document.getElementById("fdNo") };
-  var firstDinnerField = document.getElementById("firstDinnerField");
 
   function mainDays() {
     var list = [];
-    if (c.night === "no" && c.firstDinner === "yes") list.push(1);
+    if (c.firstDinner === "yes") list.push(1);
     for (var d = 2; d <= c.days - 1; d++) list.push(d);
     return list;
   }
@@ -3274,9 +3265,6 @@
     outB.textContent = B;
     outM.textContent = M;
 
-    nightBtns.yes.setAttribute("aria-pressed", c.night === "yes" ? "true" : "false");
-    nightBtns.no.setAttribute("aria-pressed", c.night === "no" ? "true" : "false");
-    firstDinnerField.hidden = c.night !== "no";
     fdBtns.yes.setAttribute("aria-pressed", c.firstDinner === "yes" ? "true" : "false");
     fdBtns.no.setAttribute("aria-pressed", c.firstDinner === "no" ? "true" : "false");
 
@@ -3322,7 +3310,6 @@
     });
   });
   ["yes", "no"].forEach(function (v) {
-    nightBtns[v].addEventListener("click", function () { c.night = v; saveCalc(); render(); });
     fdBtns[v].addEventListener("click", function () { c.firstDinner = v; saveCalc(); render(); });
   });
   ["days", "persons"].forEach(function (f) {
