@@ -447,7 +447,11 @@
   .tabs .tab { display: flex; align-items: center; justify-content: center; gap: 7px; }
   .tabs .tab svg { width: 18px; height: 18px; flex: none; }
   .namecard { margin-top: 18px; }
-  .namecard h2 { margin: 0; }
+  /* Opening a kashta's link the first time: its name, and the box for one's own name. Nothing else. */
+  body.joining nav.tabs, body.joining #backHome, body.joining #themeBtn, body.joining #shareBtn,
+  body.joining #infoBox { display: none !important; }
+  .namecard h2 { margin: 0 0 14px; }
+  .namecard .addform { margin-top: 0; }
   .namebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 15px; }
   button.small { flex: none; min-width: 64px; min-height: 36px; padding: 4px 12px; font-size: 14px; }
   .q > button { flex: none; }
@@ -747,11 +751,10 @@
   </header>
 
   <section id="nameCard" class="card namecard" hidden aria-labelledby="nameTitle">
-    <h2 id="nameTitle">هلا! شنو اسمك؟</h2>
-    <p class="note">اكتبه مرة وحدة وينحفظ على جهازك. يطلع حق الربع يم الأغراض اللي راح تييبها.</p>
+    <h2 id="nameTitle">اكتب اسمك وانضم للكشتة</h2>
     <form id="nameForm" class="addform">
       <input id="nameInput" type="text" maxlength="30" placeholder="اسمك" aria-label="اسمك" autocomplete="nickname">
-      <button type="submit">ادخل</button>
+      <button type="submit" id="nameBtn">انضم</button>
     </form>
     <div id="nameAsk" class="name-ask" hidden>
       <p>تقصد «<strong id="askName"></strong>»؟</p>
@@ -763,12 +766,12 @@
   </section>
 
   <div id="viewHome" data-view="items" hidden>
-    <div class="namebar">
+    <div class="namebar" id="homeNameBar">
       <span>أنت: <strong id="homeName"></strong></span>
       <button type="button" id="changeName2" class="small">غيّر الاسم</button>
     </div>
 
-    <section class="card kcard" aria-labelledby="myTitle">
+    <section class="card kcard" id="myCard" aria-labelledby="myTitle">
       <h2 id="myTitle">كشتاتي</h2>
       <ul id="myList" class="klist" hidden></ul>
       <p class="note" id="myNote"></p>
@@ -778,6 +781,7 @@
       <h2 id="newTitle">إنشاء كشتة جديدة</h2>
       <p class="note">تطلع لها لنك خاص ترسله لربعك، ومحد يشوفها غير اللي عنده اللنك.</p>
       <form id="newForm" class="stackform">
+        <input id="newMe" type="text" maxlength="30" placeholder="اسمك" aria-label="اسمك" autocomplete="nickname" hidden>
         <input id="newName" type="text" maxlength="40" placeholder="اسم الكشتة، مثلاً كشتة ١ ديسمبر" aria-label="اسم الكشتة">
         <input id="newPin" type="password" inputmode="numeric" maxlength="20" placeholder="رمز إدارة لها، أربع أرقام أو أكثر" aria-label="رمز إدارة الكشتة" autocomplete="off">
         <p class="note">تحتاج الرمز بس إذا بغيت تبدأ رحلة جديدة لنفس الربع.</p>
@@ -2576,6 +2580,7 @@
       loaded = false;
       load();
     } else {
+      homeFor();
       loadHome();
     }
   }
@@ -2611,7 +2616,13 @@
     setName(askTyped);
   });
   nameInput.addEventListener("input", function () { $("nameAsk").hidden = true; });
+  /* The same box joins a kashta the first time and changes one's name later. */
+  function nameWords(joining) {
+    $("nameTitle").textContent = joining ? "اكتب اسمك وانضم للكشتة" : "اكتب اسمك";
+    $("nameBtn").textContent = joining ? "انضم" : "احفظ";
+  }
   function askName() {
+    nameWords(false);
     $("nameAsk").hidden = true;
     nameCard.hidden = false;
     viewItems.hidden = true;
@@ -2644,7 +2655,9 @@
 
   function showView(key) {
     document.body.setAttribute("data-view", key);
-    var needName = key === "items" && !ME;
+    var needName = key === "items" && !ME && !!CODE;
+    document.body.classList.toggle("joining", needName);
+    if (needName) nameWords(true);
     nameCard.hidden = !needName;
     viewItems.hidden = key !== "items" || needName || !CODE;
     viewHome.hidden = key !== "items" || needName || !!CODE;
@@ -2910,7 +2923,22 @@
     showKashtaHead();
     if (push) nav(code);
     showView("items");
-    if (ME) load();
+    if (ME) load(); else peekKashta(code);
+  }
+
+  /* Before the name: only the kashta's name and who made it, so the link is known to be right. */
+  function peekKashta(code) {
+    call("poll", [code]).then(function (st) {
+      if (code !== CODE || ME) return;
+      if (!st || st.missing) {
+        forgetKashta(code);
+        toast("ما لقيت هالكشتة. يمكن انحذفت أو اللنك ناقص.");
+        openHome(true);
+        return;
+      }
+      KASHTA = st.kashta;
+      showKashtaHead();
+    }, function () {});
   }
 
   function openHome(push) {
@@ -2921,7 +2949,15 @@
     showKashtaHead();
     if (push) nav("");
     showView("items");
+    homeFor();
     if (ME) loadHome();
+  }
+
+  /* The main page needs no name: it is asked for only when making a kashta. */
+  function homeFor() {
+    $("homeNameBar").hidden = !ME;
+    $("myCard").hidden = !ME;
+    $("newMe").hidden = !!ME;
   }
 
   /* A phone that used the page before there were several kashtas has a name saved but no list
@@ -3018,8 +3054,17 @@
     e.preventDefault();
     var name = newName.value.replace(/\s+/g, " ").trim().slice(0, 40);
     var pin = newPin.value.trim();
+    if (!ME) {
+      var me = clean($("newMe").value);
+      if (!me) { toast("اكتب اسمك."); $("newMe").focus(); return; }
+    }
     if (!name) { toast("اكتب اسم الكشتة."); newName.focus(); return; }
     if (pin.length < 4) { toast("رمز الإدارة لازم يكون أربع أرقام أو أكثر."); newPin.focus(); return; }
+    if (!ME) {
+      ME = me;
+      lsSet(NAME_KEY, me);
+      homeFor();
+    }
     var btn = $("newBtn");
     btn.disabled = true;
     var from = $("newFrom").value;
