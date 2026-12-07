@@ -1,0 +1,103 @@
+/* The main page: the weather where he is now on top, then two tiles to a row (the next prayer,
+   the adhkar, the qibla, the wind, the sun, the moon), then his last kashta. Then the adhkar
+   view, opened from its tile. */
+.dash { display: flex; flex-direction: column; gap: 10px; padding-top: 4px; --cloud-a: #D3DAD4; --cloud-b: #A9B4AC; }
+:root[data-theme="dark"] .dash { --cloud-a: #5F6B65; --cloud-b: #46514B; }
+.moon-dark { fill: #D9DED6; }
+:root[data-theme="dark"] .moon-dark { fill: #34403A; }
+.dash .card { gap: 0; }
+.dash button.card { flex: none; width: 100%; min-height: 0; font-weight: 400; text-align: start; border-radius: 14px; }
+
+/* ---------- the weather now ---------- */
+.hero { padding: 14px 16px 16px; background: linear-gradient(160deg, #E2F0EA 0%, var(--surface) 72%); }
+:root[data-theme="dark"] .hero { background: linear-gradient(160deg, #16302A 0%, var(--surface) 72%); }
+.hm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+button.hm-where { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin: -4px 0; padding: 0;
+  border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 500; text-align: start; }
+.hm-where b { color: var(--ink); font-weight: 600; }
+.hm-where svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
+.hm-where[aria-busy="true"] svg { animation: hm-pulse 1s ease-in-out infinite alternate; }
+@keyframes hm-pulse { to { opacity: .3; } }
+.hm-upd { flex: none; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+.hm-now { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.hm-now > div { min-width: 0; }
+.hm-temp { display: flex; justify-content: flex-end; font-size: 66px; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.hm-temp sup { font-size: .42em; line-height: 1; margin-top: .12em; margin-inline-start: 2px; }
+.hm-desc { margin: 4px 0 0; font-size: 22px; font-weight: 600; line-height: 1.3; }
+.hm-hl { margin: 2px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.hm-ic { flex: none; width: 100px; height: 100px; }
+.hm-ic svg { display: block; width: 100%; height: 100%; }
+.hm-rain { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 15.5px; line-height: 1.5; }
+.hm-rain svg { width: 20px; height: 20px; flex: none; color: var(--accent); }
+.hm-rain.retry { cursor: pointer; color: var(--accent); font-weight: 600; }
+button.hm-rate { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px;
+  margin-top: 8px; padding: 9px 14px; border: 0; border-radius: 14px; background: var(--rate-bg); color: var(--ink);
+  font-size: 15px; font-weight: 500; text-align: start; --rate-bg: var(--accent-soft); --rate-ink: var(--accent); }
+.hm-rate .lbl { display: flex; flex-direction: column; min-width: 0; }
+.hm-rate small { color: var(--muted); font-size: 13.5px; font-weight: 400; line-height: 1.5; }
+.hm-rate .v { flex: none; color: var(--rate-ink); font-size: 17px; font-weight: 700; white-space: nowrap; }
+.hm-rate .v b { font-variant-numeric: tabular-nums; }
+.hm-rate[data-l="0"], .hm-rate[data-l="1"] { --rate-bg: #E1F1E6; --rate-ink: #1E7B45; }
+.hm-rate[data-l="2"] { --rate-bg: #FAEFC9; --rate-ink: #855600; }
+.hm-rate[data-l="3"], .hm-rate[data-l="4"] { --rate-bg: #F7DDD9; --rate-ink: #A3261E; }
+:root[data-theme="dark"] .hm-rate[data-l="0"], :root[data-theme="dark"] .hm-rate[data-l="1"] { --rate-bg: #12301E; --rate-ink: #7FD6A0; }
+:root[data-theme="dark"] .hm-rate[data-l="2"] { --rate-bg: #2C2408; --rate-ink: #EBC266; }
+:root[data-theme="dark"] .hm-rate[data-l="3"], :root[data-theme="dark"] .hm-rate[data-l="4"] { --rate-bg: #331614; --rate-ink: #F2A096; }
+.hm-wait { color: var(--muted); }
+
+/* ---------- tiles ---------- */
+.hm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.hm-grid > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dash .tile { position: relative; display: flex; flex-direction: column; align-items: stretch; min-height: 126px; padding: 13px 14px 12px; }
+.tile .k { padding-inline-end: 36px; color: var(--muted); font-size: 13.5px; font-weight: 500; line-height: 1.5; }
+.tile .v { margin-top: 4px; font-size: 21px; font-weight: 700; line-height: 1.35; }
+.tile .s { margin-top: auto; padding-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+#hmWindIc { transition: transform .4s ease; }
+.tile .ic { position: absolute; top: 11px; inset-inline-end: 11px; width: 30px; height: 30px; color: var(--accent); }
+.tile .nw { white-space: nowrap; }
+.tile .v[dir="ltr"] { text-align: right; }
+.kaaba { fill: #1B2420; }
+:root[data-theme="dark"] .kaaba { fill: #050807; stroke: #56625C; stroke-width: 1; }
+.tile .go { position: absolute; bottom: 12px; inset-inline-end: 12px; width: 16px; height: 16px; color: var(--muted); }
+button.tile .s { padding-inline-end: 22px; }
+
+/* ---------- his last kashta, or making the first one ---------- */
+button.hm-last { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
+.hm-last > span { display: flex; flex-direction: column; min-width: 0; }
+.hm-last .k { color: var(--muted); font-size: 13.5px; }
+.hm-last .n { font-size: 18px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.hm-last .m { font-size: 14.5px; color: #8A5300; }
+:root[data-theme="dark"] .hm-last .m { color: #E3B25E; }
+:root[data-theme="dark"] .hm-last .m.ok, :root[data-theme="dark"] .hm-last.new .m { color: var(--muted); }
+.hm-last .m.ok { color: var(--muted); }
+.hm-last svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+button.hm-last.new { border: 1.5px solid var(--accent); }
+.hm-last.new .n { color: var(--accent); font-weight: 700; }
+.hm-last.new .m { color: var(--muted); }
+.hm-last.new svg { color: var(--accent); }
+
+/* ---------- the adhkar ---------- */
+.adhkar { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
+.adhkar h2 { margin: 0; font-size: 24px; }
+.dk-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dk-seg button { min-width: 0; padding: 6px 4px; font-weight: 600; }
+.dk { position: relative; padding: 16px 16px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.dk::after { content: ""; display: table; clear: both; }
+.dk-n { float: left; margin: 4px 12px 6px 0; padding: 2px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.dk-h { margin: 0 0 6px; color: var(--muted); font-size: 14px; font-weight: 600; }
+.dk-t { margin: 0; font-size: 19px; line-height: 2; }
+.dk-t + .dk-t { margin-top: 10px; }
+.dk-q { margin: 0; font-family: "Amiri Quran", var(--font-body); font-size: 23px; line-height: 2.3; }
+.dk-bas { text-align: center; }
+.dk-part + .dk-part { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.dk-list { list-style: none; margin: 0; padding: 0; }
+.dk-list li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; }
+.dk-list li + li { border-top: 1px solid var(--line); }
+.dk-c { flex: none; color: var(--accent); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.dk-do { margin: 0; font-size: 18px; font-weight: 600; }
+.dk-note { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
+.dk-ref { clear: both; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-where[aria-busy="true"] svg { animation: none; }
+}

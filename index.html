@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دليل الكشتة</title>
 <meta name="description" content="الأغراض وحالة الجو وكل اللي تحتاجه للكشتة.">
 <link rel="manifest" href="manifest.webmanifest">
@@ -35,6 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="home/app.css?v=1">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -77,7 +78,7 @@
   .page {
     max-width: 560px;
     margin: 0 auto;
-    padding: 0 16px 56px;
+    padding: 0 max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
 
   header { padding: 28px 0 12px; }
@@ -430,25 +431,25 @@
   }
 
   /* Group page */
-  .tabs .tab {
-    flex: 1 1 0;
-    min-height: 0;
-    text-align: center;
-    padding: 9px 6px;
-    border-radius: 10px;
-    border: 1.5px solid var(--line);
-    background: var(--surface);
-    color: var(--ink);
-    font-weight: 600;
-    font-size: 14px;
-    line-height: 1.4;
+  /* The sections, in a bar along the bottom of the screen, where the thumb is. */
+  .tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 5px max(6px, calc((100% - 560px) / 2)) calc(5px + env(safe-area-inset-bottom));
+    background: var(--surface); border-top: 1px solid var(--line);
   }
-  .tabs .tab[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  .tabs .tab { display: flex; align-items: center; justify-content: center; gap: 7px; }
-  .tabs .tab svg { width: 18px; height: 18px; flex: none; }
+  .tabbar .tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-width: 0; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 12px; background: none;
+    color: var(--muted); font-size: 12.5px; font-weight: 600; line-height: 1.3;
+  }
+  .tabbar .tab svg { width: 25px; height: 25px; flex: none; }
+  .tabbar .tab[aria-current="page"] { color: var(--accent); }
+  .tabbar .tab:focus-visible { outline-offset: -3px; }
   .namecard { margin-top: 18px; }
   /* Opening a kashta's link the first time: its name, and the box for one's own name. Nothing else. */
-  body.joining nav.tabs, body.joining #backHome, body.joining #themeBtn, body.joining #shareBtn,
+  body[data-view="main"] #infoBox, body[data-view="adhkar"] #infoBox,
+  body.joining .tabbar, body.joining #backHome, body.joining #themeBtn, body.joining #shareBtn,
   body.joining #infoBox { display: none !important; }
   .namecard h2 { margin: 0 0 14px; }
   .namecard .addform { margin-top: 0; }
@@ -502,7 +503,7 @@
     position: fixed;
     left: 16px;
     right: 16px;
-    bottom: 18px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
     max-width: 528px;
     margin: 0 auto;
     padding: 12px 16px;
@@ -661,7 +662,8 @@
   }
   body.loading .loader { opacity: 1; visibility: visible; transition: opacity .2s ease; }
   body.loading[data-view="calculator"] .loader, body.loading[data-view="links"] .loader,
-  body.loading[data-view="weather"] .loader { opacity: 0; visibility: hidden; }
+  body.loading[data-view="weather"] .loader, body.loading[data-view="main"] .loader,
+  body.loading[data-view="adhkar"] .loader { opacity: 0; visibility: hidden; }
   .loader .gear { display: block; width: 60px; height: 60px; color: var(--accent); animation: gear-turn 1.6s linear infinite; }
   @keyframes gear-turn { to { transform: rotate(360deg); } }
   body.loading #viewHome, body.loading #viewItems, body.loading #nameCard { visibility: hidden; }
@@ -730,7 +732,7 @@
 <div class="page">
   <header>
     <button type="button" id="themeBtn" class="themebtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
-    <button type="button" id="backHome" class="topback" hidden><span aria-hidden="true">→</span> الرئيسية</button>
+    <button type="button" id="backHome" class="topback" hidden><span aria-hidden="true">→</span> كشتاتي</button>
     <h1 id="title">دليل الكشتة</h1>
     <p id="kBy" class="kby" hidden></p>
     <button type="button" id="shareBtn" class="sharebtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg>شارك لنك الكشتة</button>
@@ -742,13 +744,68 @@
       <button type="button" id="infoSave" class="infosave" hidden>احفظ</button>
       <button type="button" id="infoEditBtn" class="infoeditbtn" hidden>عدّل</button>
     </section>
-    <nav class="tabs" aria-label="أقسام الصفحة">
-      <button type="button" class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 8V6a4 4 0 0 1 8 0v2"/><rect x="4" y="8" width="16" height="13" rx="3"/></svg>الأغراض</button>
-      <button type="button" class="tab" data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 19a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 11.5a3.75 3.75 0 0 1-.5 7.5z"/></svg>حالة الجو</button>
-      <button type="button" class="tab" data-tab="calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01"/></svg>حاسبة الماچلة</button>
-      <button type="button" class="tab" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 13.5a4 4 0 0 0 5.7.3l2.8-2.8a4 4 0 0 0-5.7-5.7l-1.1 1.1"/><path d="M14 10.5a4 4 0 0 0-5.7-.3l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg>روابط مفيدة</button>
-    </nav>
   </header>
+
+  <section id="viewMain" class="dash" data-view="main" hidden aria-label="الرئيسية">
+    <section class="card hero" aria-label="الجو الحين">
+      <div class="hm-top">
+        <button type="button" id="hmPlace" class="hm-where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b id="hmPlaceName"></b><span id="hmPlaceNote"></span></span></button>
+        <span class="hm-upd" id="hmUpdated"></span>
+      </div>
+      <div class="hm-now">
+        <div>
+          <div class="hm-temp" dir="ltr"><span id="hmTemp">–</span><sup aria-hidden="true">°</sup></div>
+          <p class="hm-desc" id="hmDesc"></p>
+          <p class="hm-hl" id="hmHL"></p>
+        </div>
+        <div class="hm-ic" id="hmIcon"></div>
+      </div>
+      <p class="hm-rain" id="hmRain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 15a4 4 0 0 1 .6-8 5.5 5.5 0 0 1 10.5 2A3.5 3.5 0 0 1 17.5 15H7z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/></svg><span id="hmRainT"></span></p>
+      <button type="button" class="hm-rate" id="hmNow" data-q="now"><span class="lbl">الكشتة الحين</span><span class="v">…</span></button>
+      <button type="button" class="hm-rate" id="hmNight" data-q="tonight"><span class="lbl">الليلة<small></small></span><span class="v">…</span></button>
+    </section>
+    <div class="hm-grid">
+      <section class="card tile" aria-labelledby="hmPrayerK">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c2.5 2 4 3.8 4 6H8c0-2.2 1.5-4 4-6z"/><path d="M6 21V11h12v10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/><path d="M3 21h18"/></svg>
+        <span class="k" id="hmPrayerK">الصلاة الياية</span><span class="v" id="hmPrayerV">…</span><span class="s" id="hmPrayerS"></span>
+      </section>
+      <button type="button" class="card tile" id="hmAdhkar" hidden>
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+        <span class="k">الأذكار</span><span class="v" id="hmAdhkarV"></span><span class="s" id="hmAdhkarS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <section class="card tile" aria-labelledby="hmQiblaK">
+        <svg class="ic" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="7" y="8" width="18" height="18" rx="2" class="kaaba"/><path d="M7 13.5h18" stroke="#C9A227" stroke-width="2"/></svg>
+        <span class="k" id="hmQiblaK">القبلة</span><span class="v" dir="ltr" id="hmQiblaV">…</span><span class="s" id="hmQiblaS"></span>
+      </section>
+      <section class="card tile" aria-labelledby="hmWindK">
+        <svg class="ic" id="hmWindIc" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13" stroke-width="1.8"/><path d="M16 25V8" stroke-width="2.4"/><path d="M11.5 12.5 16 8l4.5 4.5" stroke-width="2.4"/></svg>
+        <span class="k" id="hmWindK">الهوا</span><span class="v" id="hmWindV">…</span><span class="s" id="hmWindS"></span>
+      </section>
+      <section class="card tile" aria-labelledby="hmSunK">
+        <svg class="ic" viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 23a12 12 0 0 1 24 0" stroke="var(--line)" stroke-width="1.8" stroke-dasharray="2 3"/><path d="M3 23h26" stroke="currentColor" stroke-width="1.8"/><circle cx="23.5" cy="15.5" r="3.6" fill="#F4B740"/></svg>
+        <span class="k" id="hmSunK">الشمس</span><span class="v" id="hmSunV">…</span><span class="s" id="hmSunS"></span>
+      </section>
+      <section class="card tile" aria-labelledby="hmMoonK">
+        <span class="ic" id="hmMoonIc"></span>
+        <span class="k" id="hmMoonK">القمر</span><span class="v" id="hmMoonV">…</span><span class="s" id="hmMoonS"></span>
+      </section>
+    </div>
+    <button type="button" class="card hm-last" id="hmLast">
+      <span><span class="k" id="hmLastK">آخر كشتة فتحتها</span><span class="n" id="hmLastN"></span><span class="m" id="hmLastM"></span></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
+  </section>
+
+  <section id="viewAdhkar" class="adhkar" data-view="adhkar" hidden aria-labelledby="adhkarTitle">
+    <div><button type="button" id="adhkarBack" class="topback"><span aria-hidden="true">→</span> الرئيسية</button></div>
+    <h2 id="adhkarTitle">الأذكار</h2>
+    <div class="seg dk-seg" id="adhkarSeg" role="group" aria-label="أي أذكار">
+      <button type="button" data-k="sabah" aria-pressed="false">الصباح</button>
+      <button type="button" data-k="masa" aria-pressed="false">المساء</button>
+      <button type="button" data-k="nawm" aria-pressed="false">النوم</button>
+    </div>
+    <div id="adhkarList" aria-live="polite"></div>
+  </section>
 
   <section id="nameCard" class="card namecard" hidden aria-labelledby="nameTitle">
     <h2 id="nameTitle">اكتب اسمك وانضم للكشتة</h2>
@@ -779,15 +836,12 @@
 
     <section class="card kcard" aria-labelledby="newTitle">
       <h2 id="newTitle">إنشاء كشتة جديدة</h2>
-      <p class="note">تطلع لها لنك خاص ترسله لربعك، ومحد يشوفها غير اللي عنده اللنك.</p>
       <form id="newForm" class="stackform">
         <input id="newMe" type="text" maxlength="30" placeholder="اسمك" aria-label="اسمك" autocomplete="nickname" hidden>
         <input id="newName" type="text" maxlength="40" placeholder="اسم الكشتة، مثلاً كشتة ١ ديسمبر" aria-label="اسم الكشتة">
         <input id="newPin" type="password" inputmode="numeric" maxlength="20" placeholder="رمز إدارة لها، أربع أرقام أو أكثر" aria-label="رمز إدارة الكشتة" autocomplete="off">
-        <p class="note">تحتاج الرمز بس إذا بغيت تبدأ رحلة جديدة لنفس الربع.</p>
         <label class="from-lbl" for="newFrom">قائمة الأغراض</label>
         <select id="newFrom"></select>
-        <p class="note" id="newFromNote"></p>
         <button type="submit" id="newBtn">سوّ الكشتة</button>
       </form>
     </section>
@@ -1111,6 +1165,13 @@
     </div>
   </section>
 </div>
+<nav class="tabbar" aria-label="أقسام الموقع">
+  <button type="button" class="tab" data-tab="main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</button>
+  <button type="button" class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="8" width="14" height="13" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>الأغراض</button>
+  <button type="button" class="tab" data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.5 3.8 3.8 0 0 1 17.5 18z"/></svg>الجو</button>
+  <button type="button" class="tab" data-tab="calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 11h.01M12 11h.01M15 11h.01M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/></svg>الحاسبة</button>
+  <button type="button" class="tab" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>الروابط</button>
+</nav>
 <div id="loader" class="loader" role="status">
   <svg class="gear" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd" d="M41.9 14.92L43.88 6.43A44 44 0 0 1 56.12 6.43L58.1 14.92A36 36 0 0 1 69.08 19.47L76.48 14.86A44 44 0 0 1 85.14 23.52L80.53 30.92A36 36 0 0 1 85.08 41.9L93.57 43.88A44 44 0 0 1 93.57 56.12L85.08 58.1A36 36 0 0 1 80.53 69.08L85.14 76.48A44 44 0 0 1 76.48 85.14L69.08 80.53A36 36 0 0 1 58.1 85.08L56.12 93.57A44 44 0 0 1 43.88 93.57L41.9 85.08A36 36 0 0 1 30.92 80.53L23.52 85.14A44 44 0 0 1 14.86 76.48L19.47 69.08A36 36 0 0 1 14.92 58.1L6.43 56.12A44 44 0 0 1 6.43 43.88L14.92 41.9A36 36 0 0 1 19.47 30.92L14.86 23.52A44 44 0 0 1 23.52 14.86L30.92 19.47A36 36 0 0 1 41.9 14.92ZM65 50 A15 15 0 1 0 35 50 A15 15 0 1 0 65 50 Z"/></svg>
   <span class="sr-only">جاري التحميل…</span>
@@ -1135,6 +1196,7 @@
   var CODE = "";
   var KASHTA = null;
   var HOME_LIST = [];
+  var LAST_KEY = "kashta-last", LAST_GAPS = null;
   var MEMBERS = [];
   var CATALOG = [];
   /* This kashta's own changes to the item list, made by its owner: what was taken off (hide, by
@@ -1161,7 +1223,7 @@
   var bar = $("bar"), barFill = $("barFill"), filterBtn = $("filterBtn"), resetBtn = $("resetBtn");
   var allDone = $("allDone"), customForm = $("customForm"), customInput = $("customInput");
   var toastEl = $("toast");
-  var viewHome = $("viewHome"), titleEl = $("title"), kBy = $("kBy");
+  var viewHome = $("viewHome"), viewMain = $("viewMain"), titleEl = $("title"), kBy = $("kBy");
   var myList = $("myList"), myNote = $("myNote"), newForm = $("newForm"), newName = $("newName"), newPin = $("newPin");
 
   /* ---------- small helpers ---------- */
@@ -1447,6 +1509,7 @@
         return;
       }
       KASHTA = st.kashta;
+      lsSet(LAST_KEY, JSON.stringify({ code: code, name: KASHTA ? KASHTA.name : "" }));
       INFO = typeof st.info === "string" ? st.info : "";
       infoDirty = false;
       infoEditing = false;
@@ -1814,6 +1877,10 @@
     var roleNames = roles.map(function (s) { return s.name; });
     var looseExtras = extras.filter(function (s) { return roleNames.indexOf(s.parent) < 0; });
     var gaps = countGaps(roles, foods.concat(gear).concat(looseExtras.filter(function (s) { return SHARED.extras.indexOf(s.name) >= 0; })));
+    /* For «آخر كشتة فتحتها» on the main page. */
+    LAST_GAPS = gaps;
+    lsSet(LAST_KEY, JSON.stringify({ code: CODE, name: KASHTA ? KASHTA.name : "", gaps: gaps }));
+    if (window.HomeApp) window.HomeApp.kashtaChanged();
     if (!gaps) GAPS_ONLY = false;
     GAP_VIEW = GAPS_ONLY && !EDIT;
 
@@ -2567,14 +2634,12 @@
     flushSave();
     ME = n;
     lsSet(NAME_KEY, n);
+    listAt = 0;
     showView("items");
     if (CODE) {
       PERSONAL = cached() || freshPersonal(SHARED.trip);
       loaded = false;
       load();
-    } else {
-      homeFor();
-      loadHome();
     }
   }
 
@@ -2646,6 +2711,8 @@
   });
   applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
 
+  /* The sections: «main» is the main page (and «adhkar» is opened from it), «items» is the open
+     kashta, or «كشتاتي» when none is open. */
   function showView(key) {
     document.body.setAttribute("data-view", key);
     var needName = key === "items" && !ME && !!CODE;
@@ -2654,13 +2721,24 @@
     nameCard.hidden = !needName;
     viewItems.hidden = key !== "items" || needName || !CODE;
     viewHome.hidden = key !== "items" || needName || !!CODE;
+    viewMain.hidden = key !== "main";
+    $("viewAdhkar").hidden = key !== "adhkar";
     viewCalc.hidden = key !== "calculator";
     viewLinks.hidden = key !== "links";
     viewWeather.hidden = key !== "weather";
+    var tab = key === "adhkar" ? "main" : key;
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
-      t.setAttribute("aria-current", t.getAttribute("data-tab") === key ? "page" : "false");
+      t.setAttribute("aria-current", t.getAttribute("data-tab") === tab ? "page" : "false");
     });
+    /* With no kashta open, Back to this page comes back to «كشتاتي» if that is where he was. */
+    if (!GAS && !CODE && key !== "adhkar") {
+      var st = window.history.state || {}, list = key === "items";
+      if (!!st.list !== list) { try { window.history.replaceState(list ? { k: "", list: 1 } : { k: "" }, "", window.location.href); } catch (e) {} }
+    }
+    showKashtaHead();
     weatherShown(key === "weather");
+    if (window.HomeApp) window.HomeApp.shown(key === "main");
+    if (key === "items" && !CODE) listShown();
   }
 
   /* The weather tab (weather/app.js), loaded the first time it is opened. Its page tint is on
@@ -2672,7 +2750,9 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=3";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=8", "weather/app.js?v=8"].reduce(function (p, src) {
+    wxLoad = ["weather/rate.js?v=8", "weather/data.js?v=1", "weather/app.js?v=9"].filter(function (src) {
+      return !(/rate\.js/.test(src) && window.WX) && !(/data\.js/.test(src) && window.WXData);
+    }).reduce(function (p, src) {
       return p.then(function () {
         return new Promise(function (ok, bad) {
           var js = document.createElement("script");
@@ -2724,9 +2804,9 @@
     return { hash: window.location.hash, parameter: q };
   }
   /* Puts the kashta's code in the address (#code), so the link can be copied and Back works. */
-  function nav(code) {
+  function nav(code, list) {
     if (GAS) { try { google.script.history.push({ k: code }, {}, code); } catch (e) {} return; }
-    try { window.history.pushState({ k: code }, "", code ? "#" + code : window.location.pathname + window.location.search); } catch (e) {}
+    try { window.history.pushState(list ? { k: code, list: 1 } : { k: code }, "", code ? "#" + code : window.location.pathname + window.location.search); } catch (e) {}
   }
   function myCodes() {
     try {
@@ -2795,12 +2875,14 @@
   });
 
   function showKashtaHead() {
-    titleEl.textContent = KASHTA ? KASHTA.name : "دليل الكشتة";
-    if (!GAS) document.title = KASHTA ? KASHTA.name : "دليل الكشتة";
-    kBy.textContent = KASHTA && KASHTA.by ? "سواها " + KASHTA.by : "";
-    kBy.hidden = !(CODE && KASHTA && KASHTA.by);
-    $("shareBtn").hidden = !(CODE && KASHTA);
-    $("backHome").hidden = !CODE;
+    var away = /^(main|adhkar)$/.test(document.body.getAttribute("data-view") || "");
+    var k = away ? null : KASHTA;
+    titleEl.textContent = k ? k.name : "دليل الكشتة";
+    if (!GAS) document.title = k ? k.name : "دليل الكشتة";
+    kBy.textContent = k && k.by ? "سواها " + k.by : "";
+    kBy.hidden = !(CODE && k && k.by);
+    $("shareBtn").hidden = !(CODE && k);
+    $("backHome").hidden = !CODE || away;
     showInfo();
   }
 
@@ -2899,11 +2981,14 @@
 
   function route(code) {
     if (code !== CODE) closeShop(true);
-    if (code) openKashta(code, false); else openHome(false);
+    if (code) openKashta(code, false);
+    else if (!GAS && window.history.state && window.history.state.list) openList(false);
+    else openHome(false);
   }
 
   function openKashta(code, push) {
     flushSave();
+    listAt = 0;
     CODE = code;
     KASHTA = null;
     loaded = false;
@@ -2934,16 +3019,30 @@
     }, function () {});
   }
 
+  /* The main page (main page at the site's own address). */
   function openHome(push) {
     flushSave();
     CODE = "";
     KASHTA = null;
     loaded = false;
-    showKashtaHead();
     if (push) nav("");
+    showView("main");
+  }
+  /* «كشتاتي»: the kashtas on this phone, and making a new one. */
+  function openList(push) {
+    flushSave();
+    CODE = "";
+    KASHTA = null;
+    loaded = false;
+    if (push) nav("", true);
     showView("items");
+  }
+  /* The list is asked for when it is shown, and again after a minute. */
+  var listAt = 0;
+  function listShown() {
     homeFor();
-    if (ME) loadHome();
+    if (!ME) return;
+    if (Date.now() - listAt > 60000) { listAt = Date.now(); loadHome(); }
   }
 
   /* The main page needs no name: it is asked for only when making a kashta. */
@@ -3032,15 +3131,7 @@
     }
     sel.value = keep;
     if (sel.value !== keep) sel.value = "";
-    fromNote();
   }
-  function fromNote() {
-    var v = $("newFrom").value;
-    $("newFromNote").textContent = v === "" ? "كل أغراض القائمة، وتشيل اللي ما تحتاجه من «عدّل قائمة الكشتة»."
-      : v === FROM_EMPTY ? "تبدأ بدون أغراض مشتركة، وتضيف اللي تحتاجه من «عدّل قائمة الكشتة». أغراض كل واحد الخاصة والمسؤوليات تبقى."
-      : "تاخذ قائمتها مثل ما عدّلها مديرها: اللي انشال واللي انضاف والأعداد. الأعضاء ومنو قال «عليّ» ما ينتقلون.";
-  }
-  $("newFrom").addEventListener("change", fromNote);
   fillFrom([]);
 
   newForm.addEventListener("submit", function (e) {
@@ -3067,7 +3158,6 @@
         newName.value = "";
         newPin.value = "";
         $("newFrom").value = "";
-        fromNote();
         rememberKashta(res.kashta.code);
         savePin(res.kashta.code, pin);
         openKashta(res.kashta.code, true);
@@ -3086,7 +3176,63 @@
     });
   });
 
-  $("backHome").addEventListener("click", function () { openHome(true); });
+  $("backHome").addEventListener("click", function () { openList(true); });
+
+  /* What the main page (home/app.js) asks of this page. */
+  function gapsOf(catalog, shared) {
+    var cat = Array.isArray(catalog) ? catalog : [], sh = normShared(shared), n = 0;
+    var roles = cat.filter(function (s) { return s.kind === "role"; }), roleNames = roles.map(function (s) { return s.name; });
+    function gap(key, need) { return need > 0 && (sh.claims[key] || []).length < need; }
+    roles.forEach(function (sec) { if (gap(ROLE + SEP + sec.name, 1)) n++; });
+    cat.filter(function (s) {
+      return s.kind === "food" || s.kind === "gear" || (s.kind === "extra" && roleNames.indexOf(s.parent) < 0 && sh.extras.indexOf(s.name) >= 0);
+    }).forEach(function (sec) {
+      sec.items.forEach(function (it) { if (gap(sec.name + SEP + it.name, it.need)) n++; });
+    });
+    return n;
+  }
+  function lastSaved() {
+    try { var o = JSON.parse(lsGet(LAST_KEY) || "null"); return o && typeof o.code === "string" && o.code ? o : null; } catch (e) { return null; }
+  }
+  window.Kashta = {
+    me: function () { return ME; },
+    code: function () { return CODE; },
+    current: function () { return CODE && loaded && KASHTA ? { code: CODE, name: KASHTA.name, gaps: LAST_GAPS } : null; },
+    last: function () {
+      var codes = myCodes() || [], o = lastSaved();
+      if (o && codes.indexOf(o.code) >= 0) return o;
+      return codes.length ? { code: codes[0], name: "" } : null;
+    },
+    /* How a kashta that is not open stands now: its name and what nobody has taken yet. */
+    peek: function (code) {
+      return call("poll", [code]).then(function (st) {
+        if (!st || st.missing) {
+          forgetKashta(code);
+          var o = lastSaved();
+          if (o && o.code === code) { try { window.localStorage.removeItem(LAST_KEY); } catch (e) {} }
+          return;
+        }
+        lsSet(LAST_KEY, JSON.stringify({ code: code, name: st.kashta ? st.kashta.name : "", gaps: gapsOf(st.catalog, st.shared) }));
+      });
+    },
+    open: function (code) { openKashta(code, true); },
+    create: function () {
+      showView("items");
+      window.scrollTo(0, 0);
+      var box = ME ? $("newName") : $("newMe");
+      if (box) box.focus();
+    },
+    show: showView,
+    toast: toast,
+    /* The weather tab on his location, at «الحين» or «الليلة». */
+    weather: function (pt, quick) {
+      showView("weather");
+      window.scrollTo(0, 0);
+      loadWeather().then(function () {
+        if (document.body.getAttribute("data-view") === "weather" && window.WXApp.focus) window.WXApp.focus(pt, quick);
+      }, function () {});
+    }
+  };
 
   ME = clean(lsGet(NAME_KEY) || "");
   LEGACY = !!ME && myCodes() === null;
@@ -3325,5 +3471,11 @@
 
 </script>
 <script src="ptr.js?v=1" defer></script>
+<script src="weather/rate.js?v=8" defer></script>
+<script src="weather/data.js?v=1" defer></script>
+<script src="home/vendor/adhan.js?v=1" defer></script>
+<script src="home/vendor/suncalc.js?v=1" defer></script>
+<script src="home/adhkar.js?v=1" defer></script>
+<script src="home/app.js?v=1" defer></script>
 </body>
 </html>
