@@ -333,7 +333,8 @@
       if (S.place === "pt" ? !S.pt : !findPlace(S.place)) S.place = "west";
       syncPlaces();
       syncBar();
-      var out = $("out"), pt = !S.compare && S.place === "pt" ? S.pt : null;
+      var out = $("out"), pt = !S.compare && S.place === "pt" ? S.pt : null, sp = here();
+      if (sp && isFinite(sp.lat)) WX.place(sp.lat, sp.lon);
       if (pt ? pt.err : S.err) return showError(out, !!pt);
       var data = S.compare ? S.data : pt ? pt.data : S.data && S.data[S.place];
       if (!data) { tint(null); out.innerHTML = LOADING; return; }

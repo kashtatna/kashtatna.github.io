@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="home/app.css?v=9">
+<link rel="stylesheet" href="home/app.css?v=10">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -368,6 +368,7 @@
   .field + .field { border-top: 1px solid var(--line); padding-top: 12px; }
   .fl { display: flex; flex-direction: column; min-width: 0; }
   .flabel { font-weight: 600; }
+  .fsub { color: var(--muted); font-size: 14px; }
   .hint { color: var(--muted); font-size: 14px; }
   .stepper { display: flex; align-items: center; gap: 6px; flex: none; }
   .stepper button.step {
@@ -1006,10 +1007,11 @@
       <div class="field">
         <div class="fl">
           <span class="flabel" id="lblDays">عدد الأيام</span>
+          <span class="fsub" id="subDays">شامل يوم الروحة ويوم الردة</span>
         </div>
         <div class="stepper">
           <button type="button" class="step" data-field="days" data-d="1" aria-label="زيادة عدد الأيام">+</button>
-          <input id="inDays" type="number" inputmode="numeric" min="2" max="14" aria-labelledby="lblDays">
+          <input id="inDays" type="number" inputmode="numeric" min="2" max="14" aria-labelledby="lblDays" aria-describedby="subDays">
           <button type="button" class="step" data-field="days" data-d="-1" aria-label="تقليل عدد الأيام">−</button>
         </div>
       </div>
@@ -2755,7 +2757,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=3";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=8", "weather/data.js?v=1", "weather/app.js?v=12"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=9", "weather/data.js?v=1", "weather/app.js?v=13"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -3476,11 +3478,11 @@
 
 </script>
 <script src="ptr.js?v=1" defer></script>
-<script src="weather/rate.js?v=8" defer></script>
+<script src="weather/rate.js?v=9" defer></script>
 <script src="weather/data.js?v=1" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=10" defer></script>
+<script src="home/app.js?v=11" defer></script>
 </body>
 </html>

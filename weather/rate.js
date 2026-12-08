@@ -117,10 +117,25 @@
     return { cls: cls, level: gradeOf(score), score: score, q: sum / wAll, reds: reds, hours: n };
   }
 
-  /* "7 المغرب", "12 بالليل", "4 الفجر"… */
+  /* Sunrise and sunset today at the place being looked at, in Kuwait time (hours), so an hour is
+     named by the real sun: 5 is المغرب in December and still العصر in June. Kuwait City until told. */
+  var SUN = null;
+  function place(lat, lon, when) {
+    var d = new Date((when ? +when : Date.now()) + 3 * 36e5), y0 = Date.UTC(d.getUTCFullYear(), 0, 0);
+    var n = Math.floor((d - y0) / 864e5), rad = Math.PI / 180;
+    var decl = 23.44 * Math.sin(2 * Math.PI * (284 + n) / 365) * rad, B = 2 * Math.PI * (n - 81) / 364;
+    var eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+    var noon = 15 - lon / 15 - eot / 60, f = lat * rad;
+    var c = (Math.sin(-0.833 * rad) - Math.sin(f) * Math.sin(decl)) / (Math.cos(f) * Math.cos(decl));
+    var half = Math.acos(Math.max(-1, Math.min(1, c))) / rad / 15;
+    SUN = { rise: noon - half, set: noon + half };
+  }
+  /* "7 المغرب", "12 بالليل", "5 الفجر"… An hour goes with the part of the day most of it is in. */
   function hourLabel(h) {
-    var n = h % 12 === 0 ? 12 : h % 12;
-    var part = h < 4 ? "بالليل" : h < 6 ? "الفجر" : h < 12 ? "الصبح" : h < 15 ? "الظهر" : h < 18 ? "العصر" : h < 20 ? "المغرب" : "بالليل";
+    if (!SUN) place(29.37, 47.98);
+    var n = h % 12 === 0 ? 12 : h % 12, m = h + 0.5;
+    var part = m >= SUN.set + 2 ? "بالليل" : m >= SUN.set ? "المغرب" : h >= 15 ? "العصر" : h >= 12 ? "الظهر" :
+      m >= SUN.rise ? "الصبح" : h >= SUN.rise - 2 ? "الفجر" : "بالليل";
     return n + " " + part;
   }
   function dayName(iso) { return DAYS[new Date(iso.slice(0, 10) + "T00:00:00Z").getUTCDay()]; }
@@ -381,7 +396,7 @@
     T: T, GREEN: GREEN, YELLOW: YELLOW, RED: RED, LABELS: LABELS, DAYS: DAYS,
     rateHour: rateHour, overall: overall, reasons: reasons, details: details, confidence: confidence,
     splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord, weightOf: weightOf, gradeOf: gradeOf,
-    hourLabel: hourLabel, timeLabel: timeLabel, dayName: dayName, ownDay: ownDay, dirName: dirName, mainDir: mainDir,
+    hourLabel: hourLabel, place: place, timeLabel: timeLabel, dayName: dayName, ownDay: ownDay, dirName: dirName, mainDir: mainDir,
     degrees: degrees, dustWord: dustWord, skyWord: skyWord
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
