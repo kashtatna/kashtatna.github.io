@@ -133,6 +133,7 @@ body { touch-action: manipulation; }
 .nd-t { fill: var(--ink); font: 700 7px var(--font-body); }
 .ctl.orient.on, .ctl.sat[aria-pressed="true"], .ctl.trk[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .ctl.sat[aria-pressed="false"], .ctl.trk[aria-pressed="false"] { color: var(--muted); }
+#vAll .ctl.orient { display: none; }   /* the map of everything is always north up */
 .draw .saved { fill: none; stroke: #8E6CEF; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
 .draw .savedend { fill: #8E6CEF; stroke: #fff; stroke-width: 2.5; }
 .attr { position: absolute; z-index: 1000; top: calc(max(12px, env(safe-area-inset-top)) + 58px); right: max(12px, env(safe-area-inset-right));

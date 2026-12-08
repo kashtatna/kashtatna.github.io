@@ -273,10 +273,14 @@
      screen at any angle, centred where he is shown, and spun under him. */
   var ORIENT = load("trackme-orient", "north") === "head" ? "head" : "north";
   function headNow() { var h = heading(); return h === null ? 0 : h; }
+  /* The map of everything is for looking around: always north up, so it moves under a finger
+     (Abdullah, 9 Dec 2026: turned, it could only zoom). The way being made or followed turns with
+     him when he chooses, and stays on him. */
+  function turned(area) { return ORIENT === "head" && area.id !== "allArea"; }
   function orientBox(area) {
     var M = area._map, box = area.querySelector(".map");
     if (!M) return;
-    if (ORIENT === "head") {
+    if (turned(area)) {
       var r = area.getBoundingClientRect(), P = pads(area), cx = r.width / 2, cy = P.t + (r.height - P.t - P.b) / 2;
       var D = 2 * Math.ceil(Math.max(Math.hypot(cx, cy), Math.hypot(cx, r.height - cy)));
       if (box._D !== D || box._cy !== cy) {
@@ -294,13 +298,13 @@
     }
   }
   function area_rotate(area) {
-    var h = ORIENT === "head" ? headNow() : 0, view = area.parentNode;
+    var h = turned(area) ? headNow() : 0, view = area.parentNode;
     var nd = view.querySelector(".orient svg");
     if (nd) nd.style.transform = "rotate(" + (-h).toFixed(1) + "deg)";
     view.querySelector(".orient").classList.toggle("on", ORIENT === "head");
     var box = area.querySelector(".map"), svg = area.querySelector(".draw");
-    area.classList.toggle("turned", ORIENT === "head");
-    if (area._map && !box.hidden) box.style.transform = ORIENT === "head" ? "rotate(" + (-h).toFixed(1) + "deg)" : "";
+    area.classList.toggle("turned", turned(area));
+    if (area._map && !box.hidden) box.style.transform = turned(area) ? "rotate(" + (-h).toFixed(1) + "deg)" : "";
     var g = svg.querySelector(".rotg");
     if (g && svg._rc) g.setAttribute("transform", h ? "rotate(" + (-h).toFixed(1) + " " + svg._rc[0] + " " + svg._rc[1] + ")" : "");
   }
@@ -464,12 +468,12 @@
     var P = pads(area);
     /* Keep him in the middle of what the bar and the panel leave uncovered. */
     var centerOn = function (p, z) {
-      if (ORIENT === "head") { M.map.setView(p, z, { animate: false }); return; }   /* the turned map is already centred there */
+      if (turned(area)) { M.map.setView(p, z, { animate: false }); return; }   /* the turned map is already centred there */
       var pt = M.map.project(p, z).add([0, (P.b - P.t) / 2]); M.map.setView(M.map.unproject(pt, z), z, { animate: false });
     };
     if (d.follow && d.me) {
       if (!M.follow) { centerOn(d.me, d.zoom || 17); M.follow = M.fitted = true; }
-      else if (ORIENT === "head" || !M.held || Date.now() - M.held > 15000) centerOn(d.me, M.map.getZoom());
+      else if (turned(area) || !M.held || Date.now() - M.held > 15000) centerOn(d.me, M.map.getZoom());
       return;
     }
     if (!M.fitted) {
@@ -500,7 +504,7 @@
       Q.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
       var bw = W - 2 * pad, bh = Math.max(60, H - P.t - P.b);
       F = svg._fit = { ref: ref, W: W, midY: P.t + bh / 2, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2,
-        s: Math.min(bw / Math.max(x1 - x0, 1e-6), bh / Math.max(y1 - y0, 1e-6), Math.min(bw, bh) / 150) * (ORIENT === "head" ? 0.7 : 1) };
+        s: Math.min(bw / Math.max(x1 - x0, 1e-6), bh / Math.max(y1 - y0, 1e-6), Math.min(bw, bh) / 150) * (turned(svg.parentNode) ? 0.7 : 1) };
     }
     var k = F.s * V.k, ox = F.W / 2 + V.x, oy = F.midY + V.y;
     function at(p) { var q = xy(F.ref, p); return [(ox + (q[0] - F.cx) * k).toFixed(1), (oy - (q[1] - F.cy) * k).toFixed(1)]; }
