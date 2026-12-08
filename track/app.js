@@ -896,29 +896,32 @@
   /* His average speed on the way, from the last quarter of an hour of the recording (or all of
      it if shorter), stops included; and from it, the time left. Nothing until he has gone a
      minute and fifty metres. */
+  /* His speed and the time left: both on the last three minutes (Abdullah, 9 Dec 2026: ten was
+     too slow to follow him). */
+  var SPEED_S = 180;
   function speedNow() {
     if (!LIVE || LIVE.pts.length < 2) return null;
     var now = Date.now() / 1000, pts = LIVE.pts, i = pts.length - 1;
-    while (i > 0 && pts[i - 1][2] && now - pts[i - 1][2] <= 900) i--;
+    while (i > 0 && pts[i - 1][2] && now - pts[i - 1][2] <= SPEED_S) i--;
     var part = pts.slice(i), d = pathLen(part), t = now - (part[0][2] || now);
     if (part.length < 2 || t < 60 || d < 50) return null;
     return d / t;   /* metres a second */
   }
-  /* How fast the distance to the place is really shrinking (Abdullah, 8 Dec 2026): over the last
-     ten minutes, the recent ones counting more (half the weight every two minutes or so), so a
-     place on his right side does not look near because he drives fast, and a turn shows within
-     a minute or two. Metres a second; 0 or less when he is not getting closer; null too early. */
-  var APPROACH_S = 600, APPROACH_TAU = 170;
+  /* How fast the distance to the place is really shrinking (Abdullah, 8 Dec 2026), on the last
+     three minutes, so a place on his right side does not look near because he drives fast, and a
+     turn shows within a minute or so. Metres a second; 0 or less when he is not getting closer;
+     null too early (less than a minute moving). */
+  var APPROACH_S = SPEED_S;
   function approachNow(target, me) {
     if (!LIVE || !target || !me) return null;
     var now = Date.now() / 1000, S = [];
     LIVE.pts.forEach(function (p) { if (p[2] && now - p[2] <= APPROACH_S) S.push([p[2], dist(p, target)]); });
     S.push([now, dist(me, target)]);
     if (S.length < 3 || now - S[0][0] < 60) return null;
-    var sw = 0, st = 0, sr = 0;
-    S.forEach(function (x) { x[2] = Math.exp(-(now - x[0]) / APPROACH_TAU); sw += x[2]; st += x[2] * x[0]; sr += x[2] * x[1]; });
-    var mt = st / sw, mr = sr / sw, num = 0, den = 0;
-    S.forEach(function (x) { num += x[2] * (x[0] - mt) * (x[1] - mr); den += x[2] * (x[0] - mt) * (x[0] - mt); });
+    var st = 0, sr = 0;
+    S.forEach(function (x) { st += x[0]; sr += x[1]; });
+    var mt = st / S.length, mr = sr / S.length, num = 0, den = 0;   /* the straight line that fits the distance over time */
+    S.forEach(function (x) { num += (x[0] - mt) * (x[1] - mr); den += (x[0] - mt) * (x[0] - mt); });
     return den ? -num / den : null;
   }
   function minsWord(n) { return n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : n <= 10 ? n + " دقايق" : n + " دقيقة"; }
