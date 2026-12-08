@@ -977,7 +977,7 @@
     var live = null, n = 0;
     try { live = JSON.parse(localStorage.getItem("trackme-live")); n = (JSON.parse(localStorage.getItem("trackme-tracks")) || []).length; } catch (e) {}
     $("hmTrack").classList.toggle("rec", !!live);
-    $("hmTrackS").textContent = live ? "يسجّل الحين" : n === 1 ? "مسار واحد محفوظ" : n === 2 ? "مسارين محفوظين" : n > 2 ? n + (n <= 10 ? " مسارات محفوظة" : " مسار محفوظ") : "سجّل مسارك وارجع عليه";
+    $("hmTrackS").textContent = live ? "يسجّل الحين" : n === 1 ? "مسار واحد محفوظ" : n === 2 ? "مسارين محفوظين" : n > 2 ? n + (n <= 10 ? " مسارات محفوظة" : " مسار محفوظ") : "وارجع عليه";
   }
   function paintLast() {
     var btn = $("hmLast"), last = K.me() ? K.current() || K.last() : null;

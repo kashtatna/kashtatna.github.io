@@ -87,8 +87,12 @@ button.hm-rate { flex: none; display: flex; align-items: center; justify-content
 .tile .go { position: absolute; bottom: 12px; inset-inline-end: 12px; width: 16px; height: 16px; color: var(--muted); }
 button.tile .s, a.tile .s { padding-inline-end: 22px; }
 a.hm-link { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-#hmTrack.rec .s { color: #C62828; font-weight: 600; }
-:root[data-theme="dark"] #hmTrack.rec .s { color: #F2A096; }
+/* «سجّل مساري» in green, so it stands out from the other tiles (Abdullah). */
+#hmTrack { background: #0E6B5B; border-color: #0E6B5B; color: #fff; }
+:root[data-theme="dark"] #hmTrack { background: #1B7F6C; border-color: #1B7F6C; }
+#hmTrack .k, #hmTrack .s, #hmTrack .go { color: rgba(255, 255, 255, .82); }
+#hmTrack .ic { color: #fff; }
+#hmTrack.rec .s { color: #FFD3CD; font-weight: 600; }
 
 /* ---------- his last kashta, or making the first one ---------- */
 button.hm-last { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
