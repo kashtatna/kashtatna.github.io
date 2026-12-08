@@ -3521,5 +3521,15 @@
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
 <script src="home/app.js?v=25" defer></script>
+<script>
+  /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
+     its own copy (track/sw.js), from the first time the app is opened with net. */
+  if ("serviceWorker" in navigator) {
+    try {
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch(function () {});
+      navigator.serviceWorker.register("track/sw.js", { scope: "track/" }).catch(function () {});
+    } catch (e) {}
+  }
+</script>
 </body>
 </html>
