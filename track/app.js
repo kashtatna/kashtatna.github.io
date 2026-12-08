@@ -365,10 +365,18 @@
     d.dots.concat(gx.dots).forEach(function (x) {
       var a = at(x.p);
       o.push('<circle class="' + (x.kind ? "mark k-" + x.kind : x.cls) + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : "") + ' cx="' + a[0] + '" cy="' + a[1] + '" r="' + (x.kind ? 9 : x.cls === "gapdot" ? 4 : 7) + '"/>');
-      if (x.label) o.push('<text class="lbl" x="' + a[0] + '" y="' + (+a[1] - 14) + '" text-anchor="middle">' + esc(x.label) + "</text>");
+      /* On the plain map the names are the only landmarks, so saved places always carry theirs. */
+      var lb = x.label || x.name;
+      if (lb) o.push('<text class="lbl" x="' + a[0] + '" y="' + (+a[1] - 14) + '" text-anchor="middle">' + esc(lb) + "</text>");
     });
     if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
     o.push("</g></g>");
+    /* How far a stretch of the plain map is, at the bottom corner. */
+    var L = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000].filter(function (m) { return m * k <= 110; }).pop();
+    if (L) {
+      var sx = 20, sy = Math.round(H - P.b - 4), sl = (L * k).toFixed(1);
+      o.push('<g class="scale"><path d="M' + sx + " " + (sy - 6) + "V" + sy + "h" + sl + "v-6" + '"/><text x="' + (sx + L * k / 2).toFixed(1) + '" y="' + (sy - 10) + '" text-anchor="middle">' + distWord(L) + "</text></g>");
+    }
     svg.innerHTML = o.join("");
     area_rotate(svg.parentNode);
   }
@@ -420,6 +428,10 @@
       }
     }
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+    /* The iPhone would otherwise take the fingers for the page (scroll, zoom) and cancel these. */
+    /* (A single touch start is left alone, so tapping a saved place still opens it.) */
+    svg.addEventListener("touchstart", function (e) { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+    svg.addEventListener("touchmove", function (e) { if (e.cancelable) e.preventDefault(); }, { passive: false });
   }
   /* The page itself never zooms (the iPhone would zoom the whole screen and hide the panel). */
   ["gesturestart", "gesturechange"].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
@@ -768,7 +780,7 @@
   }
   /* What the destination adds to a map: the straight line to a coordinate, or the path to follow. */
   function markDots(labels) {
-    return load(K_MARKS, []).map(function (m) { return { p: [m.lat, m.lon], kind: m.kind || "pin", id: m.id, label: labels ? m.name : "" }; });
+    return load(K_MARKS, []).map(function (m) { return { p: [m.lat, m.lon], kind: m.kind || "pin", id: m.id, label: labels ? m.name : "", name: m.name }; });
   }
   function goLayers(me) {
     if (!GO) return { paths: [], dots: markDots(false) };
