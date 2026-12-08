@@ -192,7 +192,8 @@
   function setFix(p) {
     var c = p.coords;
     G.fix = { p: [c.latitude, c.longitude], acc: typeof c.accuracy === "number" && isFinite(c.accuracy) ? c.accuracy : 999, t: p.timestamp || Date.now(),
-      head: c.heading !== null && !isNaN(c.heading) && c.speed !== null && c.speed >= 2.5 ? c.heading : null };
+      head: c.heading !== null && !isNaN(c.heading) && c.speed !== null && c.speed >= 2.5 ? c.heading : null,
+      spd: typeof c.speed === "number" && isFinite(c.speed) && c.speed >= 0 ? c.speed : null };
   }
   function onFix(p) {
     G.at = Date.now(); G.denied = false;
@@ -899,6 +900,16 @@
   /* His speed and the time left: both on the last three minutes (Abdullah, 9 Dec 2026: ten was
      too slow to follow him). */
   var SPEED_S = 180;
+  /* His speed right now (Abdullah, 9 Dec 2026: the average alone read 59 while he drove 90): as the
+     phone gives it, else from his last two points; no new point for fifteen seconds is standing. */
+  function speedHere() {
+    if (G.fix && Date.now() - G.at < 10000 && G.fix.spd !== null) return G.fix.spd;
+    if (!LIVE || LIVE.pts.length < 2) return null;
+    var a = LIVE.pts[LIVE.pts.length - 2], b = LIVE.pts[LIVE.pts.length - 1], now = Date.now() / 1000;
+    if (!b[2] || !a[2]) return null;
+    if (now - b[2] > 15) return 0;
+    return b[2] > a[2] ? dist(a, b) / (b[2] - a[2]) : null;
+  }
   function speedNow() {
     if (!LIVE || LIVE.pts.length < 2) return null;
     var now = Date.now() / 1000, pts = LIVE.pts, i = pts.length - 1;
@@ -1000,10 +1011,14 @@
     card.classList.toggle("off", off && !here);
     card.classList.toggle("here", here);
     $("goDist").textContent = here ? "وصلت" : "باقي " + distWord(left);
-    var v = here ? null : speedNow(), a = here || !v ? null : approachNow(tgt, me);
+    var v = here ? null : speedNow(), a = here || !v ? null : approachNow(tgt, me), vh = here ? null : speedHere();
     var near = a !== null && a > 0.3, eta = near ? left / a : null;   /* 0.3 m/s: about one km an hour */
     $("goEta").hidden = !v || a === null;
-    $("goEta").textContent = $("goEta").hidden ? "" : (near ? "توصل بعد " + etaWord(eta) + " تقريباً" : "ما تقرب منها") + "، سرعتك " + Math.round(v * 3.6) + " كيلو بالساعة";
+    $("goEta").textContent = $("goEta").hidden ? "" : near ? "توصل بعد " + etaWord(eta) + " تقريباً" : "ما تقرب منها";
+    /* Two speeds, apart: now, and the average of the last three minutes. */
+    var kmh = function (x) { return Math.round(x * 3.6); };
+    $("goSpd").hidden = vh === null && !v;
+    $("goSpd").textContent = [vh !== null ? "سرعتك الحين " + kmh(vh) + " كيلو بالساعة" : "", v ? "معدل سرعتك " + kmh(v) + " كيلو بالساعة" : ""].filter(Boolean).join("\n");   /* a line each */
     GO.summary = here ? "وصلت" : "باقي " + distWord(left) + (eta ? "، توصل بعد " + etaWord(eta) : GO.brg !== null ? "، " + dir8(GO.brg) : "");
     paintGoBars();
     $("goSub").textContent = here ? "" : sub;
