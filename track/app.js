@@ -193,6 +193,20 @@
     });
     toast(o === "head" ? "الخريطة على اتجاهك" : "الخريطة على الشمال");
   }
+  /* The satellite picture, on or off (his choice, kept on the phone): off, the plain drawing,
+     which also spares the net and the battery. */
+  var SAT = load("trackme-sat", "on") !== "off";
+  function setSat(on) {
+    SAT = on; save("trackme-sat", on ? "on" : "off");
+    Array.prototype.forEach.call(document.querySelectorAll(".ctl.sat"), function (b) { b.setAttribute("aria-pressed", String(on)); });
+    ["recArea", "goArea"].forEach(function (id) {
+      var a = $(id);
+      if (!on && a._map) { a.querySelector(".map").hidden = true; a.querySelector(".draw").style.visibility = ""; }
+      if (on && a._map) a._map.follow = false;
+      if (a._d && !a.closest("[hidden]")) paint(a, a._d);
+    });
+    toast(on ? "صور الأقمار الصناعية شغالة" : "صور الأقمار الصناعية طافية");
+  }
   function toMe(area) {
     var M = area._map;
     if (!G.fix) { toast("ندوّر على موقعك…"); return; }
@@ -208,10 +222,11 @@
   function paint(area, d) {
     area._d = d;
     if (area.closest("[hidden]")) return;
-    var useMap = NET.ok && navigator.onLine !== false && !area._mapBad;
+    var useMap = SAT && NET.ok && navigator.onLine !== false && !area._mapBad;
     var svg = area.querySelector(".draw"), box = area.querySelector(".map");
+    if (!useMap) area.parentNode.querySelector(".attr").hidden = true;
     if (useMap) {
-      loadLeaflet().then(function (L) { if (area._d === d) paintMap(area, box, svg, L, d); }, function () { area._mapBad = true; paint(area, d); });
+      loadLeaflet().then(function (L) { if (area._d === d && SAT) paintMap(area, box, svg, L, d); }, function () { area._mapBad = true; paint(area, d); });
       if (area._map) return;
     }
     box.hidden = true; svg.style.visibility = "";
@@ -1029,6 +1044,8 @@
     var area = c.parentNode.querySelector(".area");
     c.querySelector('[data-act="me"]').addEventListener("click", function () { toMe(area); });
     c.querySelector('[data-act="orient"]').addEventListener("click", function () { setOrient(ORIENT === "head" ? "north" : "head"); });
+    c.querySelector('[data-act="sat"]').addEventListener("click", function () { setSat(!SAT); });
+    c.querySelector('[data-act="sat"]').setAttribute("aria-pressed", String(SAT));
   });
   $("waBtn").addEventListener("click", function () { sendMine("wa"); });
   $("smsBtn").addEventListener("click", function () { sendMine("sms"); });

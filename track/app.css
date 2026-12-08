@@ -86,7 +86,8 @@ body.full-on { overflow: hidden; }
 .ctl.orient svg { width: 34px; height: 34px; transition: transform .15s linear; }
 .nd-n { fill: #C62828; }
 .nd-t { fill: var(--ink); font: 700 7px var(--font-body); }
-.ctl.orient.on { border-color: var(--accent); background: var(--accent-soft); }
+.ctl.orient.on, .ctl.sat[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ctl.sat[aria-pressed="false"] { color: var(--muted); }
 .attr { position: absolute; z-index: 1000; top: calc(max(12px, env(safe-area-inset-top)) + 58px); right: max(12px, env(safe-area-inset-right));
   padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, .75); color: #333; font: 11px sans-serif; }
 .live.small { margin: 2px 0 0; font-size: 14px; }
