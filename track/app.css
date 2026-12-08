@@ -38,6 +38,22 @@ button.quiet { font-weight: 500; color: var(--muted); }
 .pair { display: flex; gap: 10px; }
 .pair button { flex: 1; min-width: 0; padding: 6px 8px; }
 .sheet-meta.bad { color: var(--red); }
+.h2row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+button.small { min-height: 34px; padding: 4px 12px; font-size: 14px; color: var(--accent); }
+.chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.chips button { flex-direction: column; gap: 2px; min-height: 64px; padding: 6px 4px; font-size: 13.5px; }
+.chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.kic { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; color: #fff; }
+.kic svg { width: 18px; height: 18px; }
+.k-camp { background: #E07A3F; } .k-entry { background: #7E57C2; } .k-well { background: #1E88E5; } .k-pin { background: #E0A526; }
+.saved li button .kic { margin-inline-end: 10px; }
+.saved li button > span:not(.kic) { flex: 1; min-width: 0; }
+.leaflet-div-icon.mkr { background: none; border: 0; }
+.mkr .kic { width: 30px; height: 30px; border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.leaflet-tooltip.mklabel { padding: 1px 8px; border-radius: 8px; font: 600 13px var(--font-body); direction: rtl; }
+.draw .mark { stroke: #fff; stroke-width: 2.5; cursor: pointer; }
+.draw .k-camp { fill: #E07A3F; } .draw .k-entry { fill: #7E57C2; } .draw .k-well { fill: #1E88E5; } .draw .k-pin { fill: #E0A526; }
+.draw .lbl { fill: var(--ink); font: 600 13px var(--font-body); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
 .live { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #C62828; }
 :root[data-theme="dark"] .live { color: #F2A096; }
 .live .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: blink 1.2s infinite; }
@@ -148,3 +164,4 @@ button.gocancel { align-self: flex-start; min-height: 34px; margin-top: 4px; pad
 .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; max-width: calc(100% - 32px);
   padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 15px; font-weight: 600; text-align: center; }
 body.full-on .toast { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 56px); }
+.area .map { direction: ltr; }

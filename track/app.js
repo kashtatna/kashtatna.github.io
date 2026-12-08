@@ -5,6 +5,17 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var R = 6371000, RAD = Math.PI / 180;
+  var AREAS = ["recArea", "goArea", "allArea"];
+  /* What a saved place is: the kashta, the turn off the road into the desert, a water well, or
+     anything else he names. Each has its own small picture. */
+  var KINDS = [
+    { k: "camp", t: "الكشتة", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 20 12 4l9 16z"/><path d="M9.5 20 12 15l2.5 5"/></svg>' },
+    { k: "entry", t: "الدخلة", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 21V12a4 4 0 0 1 4-4h8"/><path d="m15 4 4 4-4 4"/></svg>' },
+    { k: "well", t: "بئر ماء", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>' },
+    { k: "pin", t: "غيره", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' }
+  ];
+  function kindOf(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i].k === k) return KINDS[i]; return KINDS[3]; }
+  function kic(k) { var x = kindOf(k); return '<span class="kic k-' + x.k + '" aria-hidden="true">' + x.svg + "</span>"; }
   var K_TRACKS = "trackme-tracks", K_MARKS = "trackme-marks", K_LIVE = "trackme-live", K_GO = "trackme-go";
   var MIN_STEP = 8;        /* metres between kept points */
   var MAX_ACC = 50;        /* worse fixes are not kept */
@@ -179,14 +190,14 @@
     if (turnRaf || ORIENT !== "head") return;
     turnRaf = requestAnimationFrame(function () {
       turnRaf = 0;
-      ["recArea", "goArea"].forEach(function (id) { var a = $(id); if (!a.closest("[hidden]")) area_rotate(a); });
+      AREAS.forEach(function (id) { var a = $(id); if (!a.closest("[hidden]")) area_rotate(a); });
     });
   }
   function setOrient(o) {
     ORIENT = o; save("trackme-orient", o);
     if (o === "head") startHeading();
     else if (!GO) stopHeading();
-    ["recArea", "goArea"].forEach(function (id) {
+    AREAS.forEach(function (id) {
       var a = $(id);
       if (a._map) a._map.follow = false;
       if (a._d && !a.closest("[hidden]")) paint(a, a._d); else area_rotate(a);
@@ -199,7 +210,7 @@
   function setSat(on) {
     SAT = on; save("trackme-sat", on ? "on" : "off");
     Array.prototype.forEach.call(document.querySelectorAll(".ctl.sat"), function (b) { b.setAttribute("aria-pressed", String(on)); });
-    ["recArea", "goArea"].forEach(function (id) {
+    AREAS.forEach(function (id) {
       var a = $(id);
       if (!on && a._map) { a.querySelector(".map").hidden = true; a.querySelector(".draw").style.visibility = ""; }
       if (on && a._map) a._map.follow = false;
@@ -254,8 +265,15 @@
         p.cls === "route" ? { color: "#E0A526", weight: 5, opacity: 0.95 } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
     });
     M.dots = d.dots.map(function (x) {
-      var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : "#E0A526";
-      return L.circleMarker(x.p, { radius: 7, color: "#fff", weight: 2.5, fillColor: c, fillOpacity: 1 }).addTo(M.map);
+      var mk;
+      if (x.kind) mk = L.marker(x.p, { icon: L.divIcon({ className: "mkr", html: kic(x.kind), iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false });
+      else {
+        var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : "#E0A526";
+        mk = L.circleMarker(x.p, { radius: 7, color: "#fff", weight: 2.5, fillColor: c, fillOpacity: 1 });
+      }
+      if (x.label) mk.bindTooltip(x.label, { permanent: true, direction: "top", offset: [0, -14], className: "mklabel" });
+      if (x.id) mk.on("click", function () { markSheet(x.id); });
+      return mk.addTo(M.map);
     });
     if (M.me) { M.me.remove(); M.me = null; }
     if (d.me) M.me = L.circleMarker(d.me, { radius: 8, color: "#fff", weight: 3, fillColor: "#1E88E5", fillOpacity: 1 }).addTo(M.map);
@@ -303,7 +321,11 @@
       if (p.pts.length < 2) return;
       o.push('<polyline class="' + (p.cls || "path") + '" points="' + p.pts.map(function (q) { return at(q).join(","); }).join(" ") + '"/>');
     });
-    d.dots.forEach(function (x) { var a = at(x.p); o.push('<circle class="' + x.cls + '" cx="' + a[0] + '" cy="' + a[1] + '" r="7"/>'); });
+    d.dots.forEach(function (x) {
+      var a = at(x.p);
+      o.push('<circle class="' + (x.kind ? "mark k-" + x.kind : x.cls) + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : "") + ' cx="' + a[0] + '" cy="' + a[1] + '" r="' + (x.kind ? 9 : 7) + '"/>');
+      if (x.label) o.push('<text class="lbl" x="' + a[0] + '" y="' + (+a[1] - 14) + '" text-anchor="middle">' + esc(x.label) + "</text>");
+    });
     if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
     o.push("</g>");
     svg.innerHTML = o.join("");
@@ -312,7 +334,7 @@
   window.addEventListener("online", function () { NET.ok = true; repaint(); });
   window.addEventListener("offline", function () { NET.ok = false; repaint(); });
   function repaint() {
-    ["recArea", "goArea"].forEach(function (id) {
+    AREAS.forEach(function (id) {
       var a = $(id);
       if (!NET.ok && a._map) { a.querySelector(".map").hidden = true; a.querySelector(".draw").style.visibility = ""; }
       if (a._d && !a.closest("[hidden]")) paint(a, a._d);
@@ -323,16 +345,23 @@
   var VIEW = "home";
   function show(v, push) {
     VIEW = v;
-    $("vHome").hidden = v !== "home"; $("vRec").hidden = v !== "rec"; $("vGo").hidden = v !== "go";
+    $("vHome").hidden = v !== "home"; $("vRec").hidden = v !== "rec"; $("vGo").hidden = v !== "go"; $("vAll").hidden = v !== "all";
     document.body.classList.toggle("full-on", v !== "home");
     $("recBtn").hidden = !!LIVE; $("recOpen").hidden = !LIVE;
     paintGoBars();
-    var a = v === "rec" ? $("recArea") : v === "go" ? $("goArea") : null;
+    var a = v === "rec" ? $("recArea") : v === "go" ? $("goArea") : v === "all" ? $("allArea") : null;
     if (a) {
       if (a._map) a._map.map.invalidateSize();
       if (a._d) paint(a, a._d);
     } else paintLists();
     if (push) try { history.pushState({ v: v }, "", location.href); } catch (e) {}
+  }
+  function openAll() {
+    var a = $("allArea");
+    if (a._map) a._map.fitted = a._map.follow = false;
+    a._d = { paths: [], dots: markDots(true), me: G.fix && Date.now() - G.fix.t < 300000 ? G.fix.p : null, follow: false };
+    show("all", true);
+    paint(a, a._d);
   }
   function back() { if (history.state && history.state.v) history.back(); else { if (GO) stopGo(); show("home"); } }
 
@@ -360,15 +389,7 @@
     if (f.acc > (LIVE.pts.length ? MAX_ACC : 100)) return;
     if (last && dist(last, f.p) < Math.max(MIN_STEP, f.acc * 0.5)) return;
     LIVE.pts.push([r5(f.p[0]), r5(f.p[1]), Math.round(f.t / 1000)]);
-    /* Where it started is kept as a mark at once, so the camp or the car is there even if
-       the path is never saved. */
-    if (LIVE.pts.length === 1 && !LIVE.marked) {
-      LIVE.marked = uid();
-      var mk = load(K_MARKS, []);
-      mk.unshift({ id: LIVE.marked, name: "بداية " + dateName(LIVE.start), lat: LIVE.pts[0][0], lon: LIVE.pts[0][1], at: LIVE.start });
-      save(K_MARKS, mk);
-      save(K_LIVE, LIVE);
-    }
+
     if (Date.now() - liveSaved > 4000) { liveSaved = Date.now(); save(K_LIVE, LIVE); }
     paintRec();
     if (GO && VIEW === "go") paintGo(f.p);
@@ -423,17 +444,26 @@
   }
 
   /* ---------- marks ---------- */
+  /* Saving a place: what it is (one tap), and its name, which starts as the kind's own name. */
+  function placeSheet(title, meta, p, after) {
+    var kind = "camp";
+    sheet({ title: title, meta: meta, input: kindOf(kind).t, placeholder: kindOf(kind).t, chips: { value: kind, on: function (k) {
+      var inp = $("sheetInput"), was = KINDS.some(function (x) { return x.k !== "pin" && x.t === inp.value.trim(); }) || !inp.value.trim();
+      kind = k;
+      if (was) inp.value = k === "pin" ? "" : kindOf(k).t;
+      inp.placeholder = k === "pin" ? "اكتب اسمه" : kindOf(k).t;
+      if (k === "pin") inp.focus();
+    } }, acts: [{ t: "احفظ", main: true, fn: function (name) {
+      var nm = (name || "").trim() || (kind === "pin" ? "موقع " + clock(new Date()) : kindOf(kind).t);
+      var m = load(K_MARKS, []);
+      m.unshift({ id: uid(), name: nm, kind: kind, lat: r5(p[0]), lon: r5(p[1]), at: Date.now() });
+      if (!save(K_MARKS, m)) return false;
+      paintLists(); toast("انحفظ الموقع");
+      if (after) after();
+    } }, { t: "إلغاء" }] });
+  }
   function addMark() {
-    fixNow().then(function (f) {
-      var def = "موقع " + clock(new Date());
-      sheet({ title: "احفظ موقعك", meta: "دقة الموقع " + Math.round(f.acc) + " متر", input: "", placeholder: def,
-        acts: [{ t: "احفظ", main: true, fn: function (name) {
-          var m = load(K_MARKS, []);
-          m.unshift({ id: uid(), name: (name || "").trim() || def, lat: r5(f.p[0]), lon: r5(f.p[1]), at: Date.now() });
-          if (!save(K_MARKS, m)) return false;
-          paintLists(); toast("انحفظ الموقع");
-        } }, { t: "إلغاء" }] });
-    }, function () {});
+    fixNow().then(function (f) { placeSheet("احفظ موقعك", "دقة الموقع " + Math.round(f.acc) + " متر", f.p, function () { if (LIVE && VIEW === "rec") { $("recArea")._last = null; paintRec(); } }); }, function () {});
   }
 
   /* ---------- sending where he is ---------- */
@@ -623,11 +653,14 @@
     return r ? hw + " و" + minsWord(r) : hw;
   }
   /* What the destination adds to a map: the straight line to a coordinate, or the path to follow. */
+  function markDots(labels) {
+    return load(K_MARKS, []).map(function (m) { return { p: [m.lat, m.lon], kind: m.kind || "pin", id: m.id, label: labels ? m.name : "" }; });
+  }
   function goLayers(me) {
-    if (!GO) return { paths: [], dots: [] };
-    if (GO.kind === "mark") return { paths: [{ pts: me ? [me, GO.goal] : [], cls: "line" }], dots: [{ p: GO.goal, cls: "mark" }] };
+    if (!GO) return { paths: [], dots: markDots(false) };
+    if (GO.kind === "mark") return { paths: [{ pts: me ? [me, GO.goal] : [], cls: "line" }], dots: markDots(false).concat([{ p: GO.goal, cls: "mark" }]) };
     var r = GO.route, k = Math.max(0, GO.idx) + 1;
-    return { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "route" }], dots: [{ p: r[r.length - 1], cls: "end" }] };
+    return { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "route" }], dots: markDots(false).concat([{ p: r[r.length - 1], cls: "end" }]) };
   }
   /* The destination, in a line, on the recording screen and the main list. */
   function paintGoBars() {
@@ -889,13 +922,7 @@
       { t: "روح", main: true, fn: function (v) { if (!got && !waiting) meta(v); if (!need()) return false; goMark({ name: got[0].toFixed(5) + "، " + got[1].toFixed(5), lat: got[0], lon: got[1] }); } },
       { t: "احفظها في مواقعي", fn: function (v) {
         if (!got && !waiting) meta(v); if (!need()) return false;
-        var p = got, def = "إحداثية " + clock(new Date());
-        sheet({ title: "اسم الموقع", input: "", placeholder: def, acts: [{ t: "احفظ", main: true, fn: function (name) {
-          var mk = load(K_MARKS, []);
-          mk.unshift({ id: uid(), name: (name || "").trim() || def, lat: r5(p[0]), lon: r5(p[1]), at: Date.now() });
-          if (!save(K_MARKS, mk)) return false;
-          paintLists(); toast("انحفظ الموقع");
-        } }, { t: "إلغاء" }] });
+        placeSheet("احفظ الإحداثية", got[0].toFixed(5) + "، " + got[1].toFixed(5), got);
         return false;
       } },
       { t: "إلغاء" }] });
@@ -986,9 +1013,10 @@
 
   /* ---------- the lists ---------- */
   var CHEV = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>';
-  function row(name, meta, fn) {
+  function row(name, meta, fn, kind) {
     var li = el("li"), b = el("button"), s = el("span");
     b.type = "button";
+    if (kind) b.insertAdjacentHTML("afterbegin", kic(kind));
     s.appendChild(el("span", "n", name)); s.appendChild(el("span", "m", meta));
     b.appendChild(s); b.insertAdjacentHTML("beforeend", CHEV);
     b.addEventListener("click", fn);
@@ -1007,7 +1035,7 @@
     if (here) mk = mk.slice().sort(function (a, b) { return dist(here, [a.lat, a.lon]) - dist(here, [b.lat, b.lon]); });
     mk.forEach(function (m) {
       var meta = here ? distWord(dist(here, [m.lat, m.lon])) + "، " + dir8(bearing(here, [m.lat, m.lon])) : m.name.indexOf(dateName(m.at)) >= 0 ? "" : dateName(m.at);
-      ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }));
+      ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }, m.kind || "pin"));
     });
     $("tracksBox").hidden = !tr.length; $("marksBox").hidden = !mk.length;
   }
@@ -1016,11 +1044,20 @@
     var a = load(k, []);
     a = fn ? a.map(function (x) { return x.id === id ? fn(x) : x; }) : a.filter(function (x) { return x.id !== id; });
     save(k, a); paintLists();
+    if (VIEW === "all" && k === K_MARKS) { var al = $("allArea"); al._d.dots = markDots(true); paint(al, al._d); }
   }
   function renameSheet(k, item) {
     sheet({ title: "غيّر الاسم", input: item.name, placeholder: item.name, acts: [{ t: "احفظ", main: true, fn: function (v) {
       v = (v || "").trim(); if (v) change(k, item.id, function (x) { x.name = v; return x; });
     } }, { t: "إلغاء" }] });
+  }
+  function renameMark(m) {
+    var kind = m.kind || "pin";
+    sheet({ title: "غيّر الاسم أو النوع", input: m.name, placeholder: m.name, chips: { value: kind, on: function (k) { kind = k; } },
+      acts: [{ t: "احفظ", main: true, fn: function (v) {
+        v = (v || "").trim();
+        change(K_MARKS, m.id, function (x) { if (v) x.name = v; x.kind = kind; return x; });
+      } }, { t: "إلغاء" }] });
   }
   function delSheet(k, item) {
     sheet({ title: "تمسح «" + item.name + "»؟", acts: [{ t: "امسح", danger: true, main: true, fn: function () { change(k, item.id, null); toast("انمسح"); } }, { t: "لا" }] });
@@ -1044,7 +1081,7 @@
       { t: "ودّني له", main: true, fn: function () { goMark(m); } },
       { t: "ارسله واتساب", fn: function () { waMessage([m.lat, m.lon], m.name).then(sendWa); } },
       { t: "ارسله برسالة نصية", fn: function () { sendSms(text()); } },
-      { t: "غيّر الاسم", fn: function () { renameSheet(K_MARKS, m); return false; } },
+      { t: "غيّر الاسم أو النوع", fn: function () { renameMark(m); return false; } },
       { t: "امسح", danger: true, fn: function () { delSheet(K_MARKS, m); return false; } },
       { t: "إلغاء" }] });
   }
@@ -1059,6 +1096,20 @@
     inp.oninput = o.onInput ? function () { o.onInput(inp.value); } : null;
     inp.setAttribute("dir", o.ltr ? "ltr" : "auto");
     $("sheetMeta").className = "sheet-meta";
+    var chips = $("sheetChips");
+    chips.hidden = !o.chips; chips.textContent = "";
+    if (o.chips) KINDS.forEach(function (x) {
+      var b = el("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(x.k === o.chips.value));
+      b.innerHTML = kic(x.k);
+      b.appendChild(el("span", null, x.t));
+      b.addEventListener("click", function () {
+        Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+        o.chips.on(x.k);
+      });
+      chips.appendChild(b);
+    });
     acts.textContent = "";
     o.acts.forEach(function (a) {
       var b = el("button", (a.main ? "main" : "") + (a.danger ? " danger" : ""), a.t);
@@ -1101,6 +1152,9 @@
     rd.readAsText(f);
   });
   $("goBack").addEventListener("click", back);
+  $("allBack").addEventListener("click", back);
+  $("allBtn").addEventListener("click", openAll);
+  $("allArea").querySelector(".draw").addEventListener("click", function (e) { var c = e.target.closest("[data-id]"); if (c) markSheet(c.getAttribute("data-id")); });
   $("goCancel").addEventListener("click", function () { finishGo(false); });
   $("goChip").addEventListener("click", function () { show("go", true); if (G.fix) onGoFix(G.fix); });
   $("goOpen").addEventListener("click", function () { show("go", true); if (G.fix) onGoFix(G.fix); });
@@ -1114,6 +1168,7 @@
   window.addEventListener("popstate", function (e) {
     var v = e.state && e.state.v;
     if (!v || (v === "rec" && !LIVE) || (v === "go" && !GO)) { if (VIEW !== "home") show("home"); }
+    else if (v === "all" && VIEW !== "all") openAll();
     else if (v !== VIEW) show(v);
   });
   window.addEventListener("resize", function () { repaint(); });
@@ -1132,6 +1187,12 @@
       if (p.state !== "granted") return;
       navigator.geolocation.getCurrentPosition(function (pos) { if (!G.fix || G.fix.t < pos.timestamp) setFix(pos); if (VIEW === "home") paintLists(); }, function () {}, { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
     }, function () {});
+  }
+  /* The start of every recording used to be saved as a place («بداية …»); they piled up, so
+     they go, once. */
+  if (!load("trackme-clean1", false)) {
+    save(K_MARKS, load(K_MARKS, []).filter(function (m) { return !/^بداية .+ \d{1,2}:\d\d$/.test(m.name); }));
+    save("trackme-clean1", true);
   }
   paintLists();
   quietFix();
