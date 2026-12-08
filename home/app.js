@@ -17,7 +17,7 @@
   var ADHKAR = true;
 
   var LOC_KEY = "kashta-loc", WX_KEY = "kashta-wx";
-  var LOC_MS = 3 * 3600e3;        /* ask the phone where it is again after three hours */
+  var LOC_MS = 2 * 3600e3;        /* after two hours, «حدّث موقعك» shows by the place name */
   var NO_LOC_MS = 3 * 864e5;      /* after a refusal, wait three days before asking on its own */
   var WX_MS = 30 * 60e3;          /* a forecast older than half an hour is fetched again */
   var CITY = { lat: 29.37, lon: 47.98, name: "الكويت", cc: "kw", none: true };
@@ -80,11 +80,13 @@
     paintSky();
     if (moved) { S.wx = null; getWeather(true); }
   }
-  /* On the first visit, after three hours, or (when he said no) after three days. */
+  /* Asked for on its own only on the first visit (or, when he said no, three days later). After
+     that he taps «حدّث موقعك», which shows once the place is two hours old. */
   function due() {
     var l = S.loc;
-    return Date.now() - (l.at || 0) > (l.none ? NO_LOC_MS : LOC_MS);
+    return l.none && Date.now() - (l.at || 0) > NO_LOC_MS;
   }
+  function stale() { return !S.loc.none && Date.now() - (S.loc.at || 0) > LOC_MS; }
   function locate(asked) {
     if (S.locating) return;
     if (!navigator.geolocation) {
@@ -106,7 +108,7 @@
       paintPlace();
       if (!S.wx) getWeather(true);
       if (asked) K.toast(err && err.code === 1 ? "الموقع مقفول عن المتصفح. افتحه من إعدادات الجهاز وجرب مرة ثانية." : "ما قدرنا نعرف موقعك. جرب مرة ثانية.");
-    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 30 * 60e3 });
+    }, { enableHighAccuracy: false, timeout: 15000, maximumAge: asked ? 0 : 5 * 60e3 });
   }
   /* The town he is in (or the area, out in the desert), and its country, for the prayer method. */
   function nameIt(loc) {
@@ -125,7 +127,9 @@
     var b = $("hmPlace"), loc = S.loc;
     b.setAttribute("aria-busy", S.locating ? "true" : "false");
     $("hmPlaceName").textContent = S.locating && loc.none ? "ندوّر موقعك…" : loc.name || "موقعك";
-    $("hmPlaceNote").textContent = S.locating && loc.none ? "" : loc.none ? "، اضغط وحدد موقعك" : loc.name ? "، موقعك" : "";
+    var old = !S.locating && stale();
+    $("hmPlaceNote").textContent = S.locating && loc.none ? "" : loc.none ? "، اضغط وحدد موقعك" : old ? "" : loc.name ? "، موقعك" : "";
+    $("hmPlaceOld").hidden = !old;
     b.setAttribute("aria-label", loc.none ? "حدد موقعك" : "حدّث موقعك");
   }
 
@@ -819,6 +823,7 @@
     if (now.getMinutes() === S.minute) return;
     var hourChanged = S.minute === -1 || now.getMinutes() < S.minute;
     S.minute = now.getMinutes();
+    paintPlace();
     paintSky();
     drawCompass();
     if (S.wx && (hourChanged || Date.now() - S.wx.at > WX_MS)) { paintWeather(); if (Date.now() - S.wx.at > WX_MS || !S.wx.full) getWeather(true); }
