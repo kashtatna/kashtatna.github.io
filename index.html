@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="home/app.css?v=1">
+<link rel="stylesheet" href="home/app.css?v=2">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -448,7 +448,7 @@
   .tabbar .tab:focus-visible { outline-offset: -3px; }
   .namecard { margin-top: 18px; }
   /* Opening a kashta's link the first time: its name, and the box for one's own name. Nothing else. */
-  body[data-view="main"] #infoBox, body[data-view="adhkar"] #infoBox,
+  body[data-view="main"] #infoBox, body[data-view="adhkar"] #infoBox, body[data-view="compass"] #infoBox,
   body.joining .tabbar, body.joining #backHome, body.joining #themeBtn, body.joining #shareBtn,
   body.joining #infoBox { display: none !important; }
   .namecard h2 { margin: 0 0 14px; }
@@ -663,7 +663,7 @@
   body.loading .loader { opacity: 1; visibility: visible; transition: opacity .2s ease; }
   body.loading[data-view="calculator"] .loader, body.loading[data-view="links"] .loader,
   body.loading[data-view="weather"] .loader, body.loading[data-view="main"] .loader,
-  body.loading[data-view="adhkar"] .loader { opacity: 0; visibility: hidden; }
+  body.loading[data-view="adhkar"] .loader, body.loading[data-view="compass"] .loader { opacity: 0; visibility: hidden; }
   .loader .gear { display: block; width: 60px; height: 60px; color: var(--accent); animation: gear-turn 1.6s linear infinite; }
   @keyframes gear-turn { to { transform: rotate(360deg); } }
   body.loading #viewHome, body.loading #viewItems, body.loading #nameCard { visibility: hidden; }
@@ -773,18 +773,18 @@
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
         <span class="k">الأذكار</span><span class="v" id="hmAdhkarV"></span><span class="s" id="hmAdhkarS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
-      <section class="card tile" aria-labelledby="hmQiblaK">
+      <button type="button" class="card tile cmp-open" id="hmQiblaT">
         <svg class="ic" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="7" y="8" width="18" height="18" rx="2" class="kaaba"/><path d="M7 13.5h18" stroke="#C9A227" stroke-width="2"/></svg>
-        <span class="k" id="hmQiblaK">القبلة</span><span class="v" dir="ltr" id="hmQiblaV">…</span><span class="s" id="hmQiblaS"></span>
-      </section>
-      <section class="card tile" aria-labelledby="hmWindK">
+        <span class="k">القبلة</span><span class="v" dir="ltr" id="hmQiblaV">…</span><span class="s" id="hmQiblaS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button type="button" class="card tile cmp-open" id="hmWindT">
         <svg class="ic" id="hmWindIc" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13" stroke-width="1.8"/><path d="M16 25V8" stroke-width="2.4"/><path d="M11.5 12.5 16 8l4.5 4.5" stroke-width="2.4"/></svg>
-        <span class="k" id="hmWindK">الهوا</span><span class="v" id="hmWindV">…</span><span class="s" id="hmWindS"></span>
-      </section>
-      <section class="card tile" aria-labelledby="hmSunK">
+        <span class="k">الهوا</span><span class="v" id="hmWindV">…</span><span class="s" id="hmWindS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button type="button" class="card tile cmp-open" id="hmSunT">
         <svg class="ic" viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 23a12 12 0 0 1 24 0" stroke="var(--line)" stroke-width="1.8" stroke-dasharray="2 3"/><path d="M3 23h26" stroke="currentColor" stroke-width="1.8"/><circle cx="23.5" cy="15.5" r="3.6" fill="#F4B740"/></svg>
-        <span class="k" id="hmSunK">الشمس</span><span class="v" id="hmSunV">…</span><span class="s" id="hmSunS"></span>
-      </section>
+        <span class="k">الشمس</span><span class="v" id="hmSunV">…</span><span class="s" id="hmSunS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
       <section class="card tile" aria-labelledby="hmMoonK">
         <span class="ic" id="hmMoonIc"></span>
         <span class="k" id="hmMoonK">القمر</span><span class="v" id="hmMoonV">…</span><span class="s" id="hmMoonS"></span>
@@ -794,6 +794,19 @@
       <span><span class="k" id="hmLastK">آخر كشتة فتحتها</span><span class="n" id="hmLastN"></span><span class="m" id="hmLastM"></span></span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
     </button>
+  </section>
+
+  <section id="viewCompass" class="compass" data-view="compass" hidden aria-labelledby="cmpTitle">
+    <div><button type="button" id="cmpBack" class="topback"><span aria-hidden="true">→</span> الرئيسية</button></div>
+    <h2 id="cmpTitle">البوصلة</h2>
+    <div class="cmp-ring"><svg id="cmpDial" viewBox="-170 -178 340 348" role="img" aria-label="البوصلة"></svg></div>
+    <p class="cmp-status" id="cmpStatus" aria-live="polite"></p>
+    <button type="button" id="cmpStart" hidden>شغّل البوصلة</button>
+    <section class="card cmp-rows">
+      <div class="cmp-row"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="9" y="9" width="14" height="14" rx="1.5" class="kaaba"/><path d="M9 13h14" stroke="#C9A227" stroke-width="1.6"/></svg><div><p class="t" id="cmpQiblaT">القبلة</p><p class="s" id="cmpQiblaS"></p></div></div>
+      <div class="cmp-row"><svg viewBox="0 0 32 32" fill="none" stroke="#2F6FB0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 5v22M10 21l6 6 6-6"/></svg><div><p class="t" id="cmpWindT">الهوا</p><p class="s" id="cmpWindS"></p></div></div>
+      <div class="cmp-row"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="7" fill="#F4B740"/></svg><div><p class="t" id="cmpSunT">الشمس</p><p class="s" id="cmpSunS"></p></div></div>
+    </section>
   </section>
 
   <section id="viewAdhkar" class="adhkar" data-view="adhkar" hidden aria-labelledby="adhkarTitle">
@@ -2693,15 +2706,16 @@
     viewHome.hidden = key !== "items" || needName || !!CODE;
     viewMain.hidden = key !== "main";
     $("viewAdhkar").hidden = key !== "adhkar";
+    $("viewCompass").hidden = key !== "compass";
     viewCalc.hidden = key !== "calculator";
     viewLinks.hidden = key !== "links";
     viewWeather.hidden = key !== "weather";
-    var tab = key === "adhkar" ? "main" : key;
+    var tab = key === "adhkar" || key === "compass" ? "main" : key;
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
       t.setAttribute("aria-current", t.getAttribute("data-tab") === tab ? "page" : "false");
     });
     /* With no kashta open, Back to this page comes back to «كشتاتي» if that is where he was. */
-    if (!GAS && !CODE && key !== "adhkar") {
+    if (!GAS && !CODE && key !== "adhkar" && key !== "compass") {
       var st = window.history.state || {}, list = key === "items";
       if (!!st.list !== list) { try { window.history.replaceState(list ? { k: "", list: 1 } : { k: "" }, "", window.location.href); } catch (e) {} }
     }
@@ -2845,7 +2859,7 @@
   });
 
   function showKashtaHead() {
-    var away = /^(main|adhkar)$/.test(document.body.getAttribute("data-view") || "");
+    var away = /^(main|adhkar|compass)$/.test(document.body.getAttribute("data-view") || "");
     var k = away ? null : KASHTA;
     titleEl.textContent = k ? k.name : "دليل الكشتة";
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
@@ -3446,6 +3460,6 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=2" defer></script>
+<script src="home/app.js?v=3" defer></script>
 </body>
 </html>

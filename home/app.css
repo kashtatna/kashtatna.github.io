@@ -98,6 +98,35 @@ button.hm-last.new { border: 1.5px solid var(--accent); }
 .dk-note { margin: 10px 0 0; color: var(--muted); font-size: 15px; }
 .dk-ref { clear: both; margin: 10px 0 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 
+/* ---------- the compass ---------- */
+.compass { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
+.compass h2 { margin: 0; font-size: 24px; }
+.cmp-ring { display: grid; place-items: center; }
+.cmp-ring svg { display: block; width: min(100%, 340px); height: auto; }
+.cd-face { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.cd-tick { stroke: #B9C0B5; stroke-width: 1.5; }
+.cd-tick4 { stroke: var(--ink); stroke-width: 3; }
+.cd-l { fill: var(--ink); font: 700 22px var(--font-body); }
+.cd-n { fill: #C0392B; }
+:root[data-theme="dark"] .cd-n { fill: #F2A096; }
+.cd-wind { stroke: #2F6FB0; stroke-width: 5; stroke-linecap: round; opacity: .85; }
+.cd-windh { fill: #2F6FB0; }
+.cd-sun { fill: #F4B740; stroke: var(--surface); stroke-width: 3; }
+.cd-sunoff { fill: none; stroke: #F4B740; stroke-width: 3; stroke-dasharray: 4 3; }
+.cd-qline { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 5; }
+.cd-me { fill: var(--accent); }
+.cd-hub { fill: var(--ink); }
+.cmp-status { margin: 0; min-height: 1.5em; text-align: center; font-size: 22px; font-weight: 700; }
+.cmp-status.good { color: var(--accent); }
+.cmp-status.muted { color: var(--muted); font-size: 16px; font-weight: 500; }
+#cmpStart { flex: none; align-self: center; }
+.cmp-rows { padding: 4px 16px; gap: 0; }
+.cmp-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
+.cmp-row + .cmp-row { border-top: 1px solid var(--line); }
+.cmp-row svg { width: 30px; height: 30px; flex: none; }
+.cmp-row .t { margin: 0; font-weight: 600; }
+.cmp-row .s { margin: 0; color: var(--muted); font-size: 14.5px; }
+
 @media (prefers-reduced-motion: reduce) {
   .hm-where[aria-busy="true"] svg { animation: none; }
 }

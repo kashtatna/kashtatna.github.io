@@ -250,6 +250,7 @@
     var a = hr < 6 ? i : at(0, Math.max(16, hr)), b = hr < 6 ? at(0, 8) : at(1, 8);
     rateRow($("hmNight"), judge(part(a, b)), true);
     paintWind(h);
+    drawCompass();
   }
   function rateRow(btn, o, why) {
     var v = btn.querySelector(".v"), small = btn.querySelector("small");
@@ -414,8 +415,157 @@
   });
   /* Leaving by the bar takes the adhkar's own step out of Back. */
   document.querySelector(".tabbar").addEventListener("click", function () {
-    if (document.body.getAttribute("data-view") === "adhkar" && window.history.state && window.history.state.adhkar) window.history.back();
+    var v = document.body.getAttribute("data-view"), st = window.history.state;
+    if (st && ((v === "adhkar" && st.adhkar) || (v === "compass" && st.compass))) window.history.back();
   }, true);
+
+  /* ---------- the compass: the qibla, the wind and the sun around him ---------- */
+  /* The phone's heading: Safari gives it straight (after he allows motion, which it asks for
+     only from a tap: the tile that opens this page is that tap); other phones give an absolute
+     alpha. The dial turns so where the phone points is at the top. */
+  var C = { heading: null, smooth: null, raf: 0, listening: false, state: "", built: null, text: {} };
+  function norm(a) { return ((a % 360) + 360) % 360; }
+  function turn(a) { a = norm(a); return a > 180 ? a - 360 : a; }      /* + is to his right */
+  function where(d) {
+    var a = Math.abs(d), side = d > 0 ? "اليمين" : "اليسار";
+    return a <= 20 ? "قدامك" : a <= 70 ? "قدامك على " + side : a <= 110 ? (d > 0 ? "على يمينك" : "على يسارك") : a <= 160 ? "وراك على " + side : "وراك";
+  }
+  function from(d) {
+    var a = Math.abs(d), side = d > 0 ? "اليمين" : "اليسار";
+    return a <= 20 ? "من قدامك" : a <= 70 ? "من قدامك على " + side : a <= 110 ? (d > 0 ? "من يمينك" : "من يسارك") : a <= 160 ? "من وراك على " + side : "من وراك";
+  }
+  function nowHour() {
+    if (!S.wx) return null;
+    var i = indexOf(S.wx.hours, hourKey(D.kNow()));
+    return i < 0 ? null : S.wx.hours[i];
+  }
+  function onOrient(e) {
+    var h = null;
+    if (typeof e.webkitCompassHeading === "number" && e.webkitCompassHeading >= 0) h = e.webkitCompassHeading;
+    else if (e.absolute && e.alpha !== null) h = 360 - e.alpha;
+    if (h === null) return;
+    var so = (window.screen.orientation && window.screen.orientation.angle) || window.orientation || 0;
+    C.heading = norm(h + so);
+    C.state = "on";
+    if (!C.raf) C.raf = window.requestAnimationFrame(frame);
+  }
+  function frame() {
+    C.raf = 0;
+    if (C.heading === null) return;
+    C.smooth = C.smooth === null ? C.heading : norm(C.smooth + turn(C.heading - C.smooth) * 0.2);
+    drawCompass();
+    if (Math.abs(turn(C.heading - C.smooth)) > 0.2) C.raf = window.requestAnimationFrame(frame);
+  }
+  function listen() {
+    if (C.listening) return;
+    C.listening = true;
+    C.ev = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    window.addEventListener(C.ev, onOrient);
+    /* Nothing after two seconds: this device has no compass. */
+    setTimeout(function () { if (C.heading === null && C.listening) { C.state = "none"; drawCompass(); } }, 2000);
+  }
+  function stopCompass() {
+    if (C.listening) window.removeEventListener(C.ev, onOrient);
+    C.listening = false;
+    C.heading = C.smooth = null;
+    if (C.raf) window.cancelAnimationFrame(C.raf);
+    C.raf = 0;
+  }
+  function startCompass() {
+    var DO = window.DeviceOrientationEvent;
+    $("cmpStart").hidden = true;
+    if (DO && typeof DO.requestPermission === "function") {
+      var p;
+      try { p = DO.requestPermission(); } catch (e) { p = Promise.reject(e); }
+      p.then(function (r) {
+        if (r === "granted") listen(); else { C.state = "off"; drawCompass(); }
+      }, function () { C.state = "tap"; drawCompass(); });
+    } else if (DO) listen();
+    else { C.state = "none"; drawCompass(); }
+  }
+  function openCompass() {
+    C.state = "";
+    C.built = null;
+    K.show("compass");
+    startCompass();
+    drawCompass();
+    try { window.history.pushState({ k: K.code(), compass: 1 }, "", window.location.href); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+  function closeCompass() {
+    if (window.history.state && window.history.state.compass) window.history.back();
+    else K.show("main");
+  }
+  function pos(b, r) { var t = b * Math.PI / 180; return [Math.round(r * Math.sin(t) * 10) / 10, Math.round(-r * Math.cos(t) * 10) / 10]; }
+  /* The dial is drawn once for the place and the hour, then only turned. */
+  function buildDial(q, w, sun) {
+    var o = [], up = [];
+    o.push('<circle r="150" class="cd-face"/>');
+    for (var d = 0; d < 360; d += 10) {
+      var a = pos(d, 150), b = pos(d, d % 30 ? 142 : 133);
+      o.push('<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="' + (d % 90 ? "cd-tick" : "cd-tick4") + '"/>');
+    }
+    [["ش", 0], ["ق", 90], ["ج", 180], ["غ", 270]].forEach(function (c) {
+      var p = pos(c[1], 114);
+      up.push(p);
+      o.push('<g class="cd-up" transform="translate(' + p[0] + " " + p[1] + ')"><text y="8" text-anchor="middle" class="' + (c[1] ? "cd-l" : "cd-l cd-n") + '">' + c[0] + "</text></g>");
+    });
+    if (w) {
+      var w1 = pos(w.dir, 98), w2 = pos(w.dir + 180, 98);
+      o.push('<line x1="' + w1[0] + '" y1="' + w1[1] + '" x2="' + w2[0] + '" y2="' + w2[1] + '" class="cd-wind"/>');
+      o.push('<path transform="translate(' + w2[0] + " " + w2[1] + ") rotate(" + Math.round(w.dir + 180) + ')" d="M0 -12 L-11 6 L11 6 Z" class="cd-windh"/>');
+    }
+    if (sun) {
+      var s = pos(sun.az, 132);
+      o.push('<circle cx="' + s[0] + '" cy="' + s[1] + '" r="11" class="' + (sun.up ? "cd-sun" : "cd-sun cd-sunoff") + '"/>');
+    }
+    var k = pos(q, 74), k0 = pos(q, 20);
+    o.push('<line x1="' + k0[0] + '" y1="' + k0[1] + '" x2="' + k[0] + '" y2="' + k[1] + '" class="cd-qline"/>');
+    up.push(k);
+    o.push('<g class="cd-up" transform="translate(' + k[0] + " " + k[1] + ')"><rect x="-13" y="-13" width="26" height="26" rx="2.5" class="kaaba"/><line x1="-13" y1="-5" x2="13" y2="-5" stroke="#C9A227" stroke-width="3"/></g>');
+    var svg = $("cmpDial");
+    svg.innerHTML = '<g id="cmpRot">' + o.join("") + '</g><path d="M0 -158 L-9 -172 L9 -172 Z" class="cd-me"/><circle r="5" class="cd-hub"/>';
+    C.rot = $("cmpRot");
+    C.up = Array.prototype.slice.call(svg.querySelectorAll(".cd-up")).map(function (g, i) { return [g, up[i]]; });
+  }
+  function setText(id, t) { if (C.text[id] !== t) { C.text[id] = t; $(id).textContent = t; } }
+  function drawCompass() {
+    if (!S.loc || document.body.getAttribute("data-view") !== "compass") return;
+    var now = new Date(), loc = S.loc, t = dayInfo(now), h = nowHour();
+    var q = AD.Qibla(new AD.Coordinates(loc.lat, loc.lon));
+    var sp = SC.getPosition(now, loc.lat, loc.lon), up = sp.altitude > 0;
+    var next = !up ? (t.rise && now < t.rise ? t.rise : t.rise1) : t.set;
+    var sun = up ? { az: sp.azimuth, up: true } : next ? { az: SC.getPosition(next, loc.lat, loc.lon).azimuth, up: false } : null;
+    var w = h && h.dir !== null && h.wind !== null && h.wind >= 2 ? { dir: h.dir } : null;
+    var key = [loc.lat, loc.lon, w ? Math.round(w.dir) : "-", sun ? Math.round(sun.az) + (sun.up ? "u" : "d") : "-"].join(",");
+    if (C.built !== key) { C.built = key; buildDial(q, w, sun); }
+    var hd = C.smooth === null ? 0 : C.smooth;
+    C.rot.setAttribute("transform", "rotate(" + (-hd).toFixed(1) + ")");
+    C.up.forEach(function (x) { x[0].setAttribute("transform", "translate(" + x[1][0] + " " + x[1][1] + ") rotate(" + hd.toFixed(1) + ")"); });
+    var on = C.smooth !== null, dq = turn(q - hd);
+    var st = $("cmpStatus");
+    if (on) {
+      st.className = "cmp-status" + (Math.abs(dq) <= 5 ? " good" : "");
+      setText("cmpStatus", Math.abs(dq) <= 5 ? "القبلة قدامك" : "لف " + (dq > 0 ? "يمين " : "يسار ") + Math.round(Math.abs(dq)) + " درجة");
+    } else {
+      st.className = "cmp-status muted";
+      setText("cmpStatus", C.state === "none" ? "جهازك ما فيه بوصلة، الشمال فوق" : C.state === "off" ? "البوصلة مقفولة عن المتصفح" : "");
+    }
+    $("cmpStart").hidden = !(C.state === "tap" || C.state === "off");
+    setText("cmpQiblaS", Math.round(q) + " درجة، " + dir8(q));
+    if (h && h.wind !== null) {
+      var calm = h.wind < 2 || h.dir === null;
+      setText("cmpWindT", calm ? "الهوا ساكن" : on ? "الهوا جاي " + from(turn(h.dir - hd)) : "الهوا " + WX.dirName(h.dir));
+      setText("cmpWindS", calm ? "" : WX.dirName(h.dir) + " " + Math.round(h.wind) + " كيلو" + (h.gust !== null ? "، والهبات لين " + Math.round(h.gust) : ""));
+    } else { setText("cmpWindT", "الهوا"); setText("cmpWindS", "…"); }
+    if (up) {
+      setText("cmpSunT", on ? "الشمس " + where(turn(sp.azimuth - hd)) : "الشمس");
+      setText("cmpSunS", t.set ? "تغرب " + hm(nearestMin(t.set)) + "، " + dir8(SC.getPosition(t.set, loc.lat, loc.lon).azimuth) : "");
+    } else {
+      setText("cmpSunT", "الشمس غايبة");
+      setText("cmpSunS", next ? "تشرق " + hm(nearestMin(next)) + "، " + dir8(sun.az) : "");
+    }
+  }
 
   /* ---------- his last kashta, or making the first one ---------- */
   function gapsWord(n) {
@@ -477,12 +627,15 @@
   })();
 
   function tick() {
-    if (!S.shown || document.hidden) return;
+    if (document.hidden) return;
+    if (document.body.getAttribute("data-view") === "compass") { drawCompass(); return; }
+    if (!S.shown) return;
     var now = new Date();
     if (now.getMinutes() === S.minute) return;
     var hourChanged = S.minute === -1 || now.getMinutes() < S.minute;
     S.minute = now.getMinutes();
     paintSky();
+    drawCompass();
     if (S.wx && (hourChanged || Date.now() - S.wx.at > WX_MS)) { paintWeather(); if (Date.now() - S.wx.at > WX_MS || !S.wx.full) getWeather(true); }
   }
   /* Called by the page when the main page is shown or hidden. The location is asked for only
@@ -514,6 +667,16 @@
       });
     });
     $("hmAdhkar").addEventListener("click", openAdhkar);
+    Array.prototype.forEach.call(document.querySelectorAll(".cmp-open"), function (b) { b.addEventListener("click", openCompass); });
+    $("cmpBack").addEventListener("click", closeCompass);
+    $("cmpStart").addEventListener("click", startCompass);
+    window.addEventListener("popstate", function (e) {
+      if (document.body.getAttribute("data-view") === "compass" && !(e.state && e.state.compass)) K.show("main");
+    });
+    /* Off the compass page the phone stops reporting its heading. */
+    new MutationObserver(function () {
+      if (document.body.getAttribute("data-view") !== "compass") stopCompass();
+    }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
     $("adhkarBack").addEventListener("click", closeAdhkar);
     $("adhkarSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) showAdhkar(b.getAttribute("data-k")); });
     setInterval(tick, 15000);
