@@ -1,0 +1,626 @@
+/* Track me: record a path in the desert, go back along it, mark places, send where you are.
+   Everything stays on the phone and works without the net; the satellite map shows only when
+   there is net. (Asked for by Abdullah, 8 Dec 2026.) */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var R = 6371000, RAD = Math.PI / 180;
+  var K_TRACKS = "trackme-tracks", K_MARKS = "trackme-marks", K_LIVE = "trackme-live";
+  var MIN_STEP = 8;        /* metres between kept points */
+  var MAX_ACC = 50;        /* worse fixes are not kept */
+  var OFF_PATH = 50;       /* metres from the path before saying he left it */
+  var ARRIVED = 30;        /* metres from the end */
+
+  /* ---------- small helpers ---------- */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+  function save(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+    catch (e) { toast("ذاكرة المتصفح ممتلية، امسح مسارات قديمة"); return false; }
+  }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  var toastT = 0;
+  function toast(t) {
+    var b = $("toast"); b.textContent = t; b.hidden = false;
+    clearTimeout(toastT); toastT = setTimeout(function () { b.hidden = true; }, 3200);
+  }
+  function dist(a, b) {
+    var dLat = (b[0] - a[0]) * RAD, dLon = (b[1] - a[1]) * RAD;
+    var h = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  function bearing(a, b) {
+    var y = Math.sin((b[1] - a[1]) * RAD) * Math.cos(b[0] * RAD);
+    var x = Math.cos(a[0] * RAD) * Math.sin(b[0] * RAD) - Math.sin(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.cos((b[1] - a[1]) * RAD);
+    return (Math.atan2(y, x) / RAD + 360) % 360;
+  }
+  /* Metres east and north of a reference point: plenty exact over a desert trip. */
+  function xy(ref, p) { return [(p[1] - ref[1]) * RAD * R * Math.cos(ref[0] * RAD), (p[0] - ref[0]) * RAD * R]; }
+  function pathLen(pts) { var s = 0; for (var i = 1; i < pts.length; i++) s += dist(pts[i - 1], pts[i]); return s; }
+  function distWord(m) {
+    if (m < 1000) return Math.round(m) + " متر";
+    return (m / 1000).toFixed(m < 10000 ? 1 : 0).replace(/\.0$/, "") + " كيلو";
+  }
+  function timeWord(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    var p = function (n) { return n < 10 ? "0" + n : String(n); };
+    return h ? h + ":" + p(m) + ":" + p(x) : m + ":" + p(x);
+  }
+  function clock(d) { var h = d.getHours() % 12 || 12, m = d.getMinutes(); return h + ":" + (m < 10 ? "0" : "") + m; }
+  function dateName(t) {
+    var d = new Date(t), w = "";
+    try { w = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }).format(d).replace("،", ""); } catch (e) { w = d.toDateString(); }
+    return w + " " + clock(d);
+  }
+  var DIR8 = ["شمال", "شمال شرق", "شرق", "جنوب شرق", "جنوب", "جنوب غرب", "غرب", "شمال غرب"];
+  function dir8(deg) { return DIR8[Math.round((((deg % 360) + 360) % 360) / 45) % 8]; }
+  function tracksWord(n) { return n === 1 ? "مسار واحد" : n === 2 ? "مسارين" : n <= 10 ? n + " مسارات" : n + " مسار"; }
+  function r5(v) { return Math.round(v * 1e5) / 1e5; }
+
+  /* Douglas–Peucker in metres: drops points that add nothing to the shape. */
+  function simplify(pts, tol) {
+    if (pts.length < 3) return pts.slice();
+    var ref = pts[0], P = pts.map(function (p) { return xy(ref, p); }), keep = new Array(pts.length), stack = [[0, pts.length - 1]];
+    keep[0] = keep[pts.length - 1] = true;
+    while (stack.length) {
+      var s = stack.pop(), a = s[0], b = s[1], best = -1, bi = -1;
+      var ax = P[a][0], ay = P[a][1], dx = P[b][0] - ax, dy = P[b][1] - ay, L = dx * dx + dy * dy;
+      for (var i = a + 1; i < b; i++) {
+        var t = L ? Math.max(0, Math.min(1, ((P[i][0] - ax) * dx + (P[i][1] - ay) * dy) / L)) : 0;
+        var ex = ax + t * dx - P[i][0], ey = ay + t * dy - P[i][1], d = ex * ex + ey * ey;
+        if (d > best) { best = d; bi = i; }
+      }
+      if (bi > 0 && best > tol * tol) { keep[bi] = true; stack.push([a, bi], [bi, b]); }
+    }
+    return pts.filter(function (p, i) { return keep[i]; });
+  }
+
+  /* ---------- where he is ---------- */
+  var G = { watch: null, fix: null, users: 0, cbs: [] };
+  function geoErr(e) {
+    var t = e && e.code === 1 ? "الموقع مقفول. فعّله لهالصفحة من إعدادات التلفون." : "ما فيه إشارة. جرّب في مكان مفتوح.";
+    ["gps", "gps2"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps bad"; $(id).textContent = t; });
+  }
+  function showGps() {
+    var f = G.fix, t = !f ? "ندوّر على الإشارة…" : "دقة الموقع " + Math.round(f.acc) + " متر";
+    ["gps", "gps2"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps" + (f && f.acc > MAX_ACC ? " bad" : ""); $(id).textContent = t; });
+  }
+  function onFix(p) {
+    var c = p.coords;
+    G.fix = { p: [c.latitude, c.longitude], acc: typeof c.accuracy === "number" && isFinite(c.accuracy) ? c.accuracy : 999, t: p.timestamp || Date.now(),
+      head: c.heading !== null && !isNaN(c.heading) && c.speed !== null && c.speed >= 2.5 ? c.heading : null };
+    showGps();
+    G.cbs.slice().forEach(function (f) { f(G.fix); });
+  }
+  function watchOn(cb) {
+    if (cb) G.cbs.push(cb);
+    if (G.watch !== null || !navigator.geolocation) { if (!navigator.geolocation) geoErr({ code: 2 }); return; }
+    showGps();
+    G.watch = navigator.geolocation.watchPosition(onFix, geoErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  }
+  function watchOff(cb) {
+    G.cbs = G.cbs.filter(function (f) { return f !== cb; });
+    if (G.cbs.length || G.watch === null) return;
+    navigator.geolocation.clearWatch(G.watch);
+    G.watch = null;
+    $("gps").hidden = true;
+  }
+  /* One good fix now: the live one if it is fresh, else ask the phone. */
+  function fixNow() {
+    return new Promise(function (ok, bad) {
+      if (G.watch !== null && G.fix && Date.now() - G.fix.t < 20000 && G.fix.acc <= 100) return ok(G.fix);
+      if (!navigator.geolocation) return bad({ code: 2 });
+      toast("ندوّر على موقعك…");
+      navigator.geolocation.getCurrentPosition(function (p) { onFix(p); ok(G.fix); }, function (e) { geoErr(e); bad(e); },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 25000 });
+    });
+  }
+
+  /* Keep the screen on while recording or going back: the phone stops the location when it locks. */
+  var lock = null;
+  function wakeOn() {
+    if (!("wakeLock" in navigator) || lock || document.hidden) return;
+    navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }, function () {});
+  }
+  function wakeOff() { if (lock) { lock.release().catch(function () {}); lock = null; } }
+  function busy() { return !!LIVE || !!GO; }
+
+  /* ---------- the drawing, and the map when there is net ---------- */
+  var leaflet = null, NET = { ok: navigator.onLine !== false };
+  function loadLeaflet() {
+    if (leaflet) return leaflet;
+    leaflet = new Promise(function (ok, bad) {
+      var css = el("link"); css.rel = "stylesheet"; css.href = "../weather/vendor/leaflet.css?v=1.9.4"; document.head.appendChild(css);
+      var js = el("script"); js.src = "../weather/vendor/leaflet.js?v=1.9.4";
+      js.onload = function () { ok(window.L); }; js.onerror = function () { leaflet = null; bad(new Error("leaflet")); };
+      document.head.appendChild(js);
+    });
+    return leaflet;
+  }
+  /* d: { paths: [{pts, cls}], me: [lat, lon] | null, dots: [{p, cls, name}], follow: bool } */
+  function paint(area, d) {
+    area._d = d;
+    var useMap = NET.ok && navigator.onLine !== false && !area._mapBad;
+    var svg = area.querySelector(".draw"), box = area.querySelector(".map");
+    if (useMap) {
+      loadLeaflet().then(function (L) { if (area._d === d) paintMap(area, box, svg, L, d); }, function () { area._mapBad = true; paint(area, d); });
+      if (area._map) return;
+    }
+    box.hidden = true; svg.style.visibility = "";
+    paintSvg(svg, d);
+  }
+  function paintMap(area, box, svg, L, d) {
+    var M = area._map;
+    if (!M) {
+      box.hidden = false;
+      M = area._map = { map: L.map(box, { zoomControl: false, attributionControl: true }), lines: [], dots: [], me: null, fitted: false, loads: 0, errs: 0 };
+      M.map.attributionControl.setPrefix(false);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Esri" })
+        .on("tileload", function () { M.loads++; })
+        .on("tileerror", function () { M.errs++; if (M.errs >= 4 && !M.loads) { area._mapBad = true; box.hidden = true; svg.style.visibility = ""; paintSvg(svg, area._d); } })
+        .addTo(M.map);
+      M.map.on("dragstart", function () { M.held = Date.now(); });
+    }
+    box.hidden = false; svg.style.visibility = "hidden";
+    M.map.invalidateSize();
+    M.lines.forEach(function (l) { l.remove(); }); M.dots.forEach(function (l) { l.remove(); });
+    M.lines = d.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) {
+      return L.polyline(p.pts, { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
+    });
+    M.dots = d.dots.map(function (x) {
+      var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : "#E0A526";
+      return L.circleMarker(x.p, { radius: 7, color: "#fff", weight: 2.5, fillColor: c, fillOpacity: 1 }).addTo(M.map);
+    });
+    if (M.me) { M.me.remove(); M.me = null; }
+    if (d.me) M.me = L.circleMarker(d.me, { radius: 8, color: "#fff", weight: 3, fillColor: "#1E88E5", fillOpacity: 1 }).addTo(M.map);
+    var all = [];
+    d.paths.forEach(function (p) { all = all.concat(p.pts); });
+    d.dots.forEach(function (x) { all.push(x.p); });
+    if (d.me) all.push(d.me);
+    if (!all.length) return;
+    if (d.follow && d.me && M.fitted) { if (!M.held || Date.now() - M.held > 15000) M.map.panTo(d.me, { animate: false }); return; }
+    if (!M.fitted || !d.follow) {
+      if (all.length === 1) M.map.setView(all[0], 17); else M.map.fitBounds(L.latLngBounds(all), { padding: [24, 24], maxZoom: 17 });
+      M.fitted = true;
+    }
+  }
+  function paintSvg(svg, d) {
+    var W = +svg.getAttribute("viewBox").split(" ")[2], H = +svg.getAttribute("viewBox").split(" ")[3], pad = 22;
+    var all = [];
+    d.paths.forEach(function (p) { all = all.concat(p.pts); });
+    d.dots.forEach(function (x) { all.push(x.p); });
+    if (d.me) all.push(d.me);
+    if (!all.length) { svg.innerHTML = ""; return; }
+    var ref = all[0], P = all.map(function (p) { return xy(ref, p); });
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    P.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+    var span = Math.max(x1 - x0, y1 - y0, 120), s = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1e-6), (H - 2 * pad) / Math.max(y1 - y0, 1e-6), (Math.min(W, H) - 2 * pad) / span);
+    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    function at(p) { var q = xy(ref, p); return [(W / 2 + (q[0] - cx) * s).toFixed(1), (H / 2 - (q[1] - cy) * s).toFixed(1)]; }
+    var o = [];
+    d.paths.forEach(function (p) {
+      if (p.pts.length < 2) return;
+      o.push('<polyline class="' + (p.cls || "path") + '" points="' + p.pts.map(function (q) { return at(q).join(","); }).join(" ") + '"/>');
+    });
+    d.dots.forEach(function (x) { var a = at(x.p); o.push('<circle class="' + x.cls + '" cx="' + a[0] + '" cy="' + a[1] + '" r="7"/>'); });
+    if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
+    o.push('<text class="nn" x="' + (W - 14) + '" y="20" text-anchor="middle">ش</text><path d="M' + (W - 14) + " 24l-5 9h10z\" fill=\"currentColor\" class=\"nn\"/>");
+    svg.innerHTML = o.join("");
+  }
+  window.addEventListener("online", function () { NET.ok = true; repaint(); });
+  window.addEventListener("offline", function () { NET.ok = false; repaint(); });
+  function repaint() {
+    ["recArea", "goArea"].forEach(function (id) {
+      var a = $(id);
+      if (!NET.ok && a._map) { a.querySelector(".map").hidden = true; a.querySelector(".draw").style.visibility = ""; }
+      if (a._d && !a.closest("[hidden]")) paint(a, a._d);
+    });
+  }
+
+  /* ---------- recording ---------- */
+  var LIVE = null, liveTimer = 0, liveSaved = 0;
+  function startRec(resume) {
+    if (GO) stopGo();
+    if (!resume) LIVE = { id: uid(), start: Date.now(), pts: [] };
+    save(K_LIVE, LIVE);
+    $("recBtn").hidden = true; $("recLive").hidden = false;
+    watchOn(onRecFix);
+    wakeOn();
+    clearInterval(liveTimer);
+    liveTimer = setInterval(paintRec, 1000);
+    paintRec();
+  }
+  function onRecFix(f) {
+    if (!LIVE) return;
+    var last = LIVE.pts[LIVE.pts.length - 1];
+    if (f.acc > (LIVE.pts.length ? MAX_ACC : 100)) return;
+    if (last && dist(last, f.p) < Math.max(MIN_STEP, f.acc * 0.5)) return;
+    LIVE.pts.push([r5(f.p[0]), r5(f.p[1]), Math.round(f.t / 1000)]);
+    if (Date.now() - liveSaved > 4000) { liveSaved = Date.now(); save(K_LIVE, LIVE); }
+    paintRec();
+  }
+  function paintRec() {
+    if (!LIVE) return;
+    $("recDist").textContent = distWord(pathLen(LIVE.pts));
+    $("recTime").textContent = timeWord(Date.now() - LIVE.start);
+    var area = $("recArea");
+    if (!area._last || area._last !== LIVE.pts.length || (G.fix && area._me !== G.fix.t)) {
+      area._last = LIVE.pts.length; area._me = G.fix && G.fix.t;
+      paint(area, { paths: [{ pts: LIVE.pts, cls: "path" }], dots: LIVE.pts.length ? [{ p: LIVE.pts[0], cls: "start" }] : [], me: G.fix ? G.fix.p : null, follow: true });
+    }
+  }
+  function stopRec() {
+    if (!LIVE) return;
+    save(K_LIVE, LIVE);
+    var pts = LIVE.pts, def = dateName(LIVE.start);
+    if (pts.length < 2) {
+      sheet({ title: "ما تسجّل شي بعد", meta: "لازم تمشي شوي عشان ينحفظ المسار.",
+        acts: [{ t: "كمّل التسجيل", main: true }, { t: "وقّف بدون حفظ", danger: true, fn: endRec }] });
+      return;
+    }
+    sheet({ title: "احفظ المسار", meta: distWord(pathLen(pts)) + "، " + timeWord(Date.now() - LIVE.start), input: "", placeholder: def,
+      acts: [{ t: "احفظ", main: true, fn: function (name) {
+        var clean = simplify(pts, 3);
+        var tr = load(K_TRACKS, []);
+        tr.unshift({ id: LIVE.id, name: (name || "").trim() || def, at: LIVE.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) });
+        if (!save(K_TRACKS, tr)) return false;
+        endRec();
+        toast("انحفظ المسار");
+      } }, { t: "كمّل التسجيل" }, { t: "لا تحفظ", danger: true, fn: function () {
+        sheet({ title: "أكيد ما تبي تحفظه؟", acts: [{ t: "لا تحفظ", danger: true, main: true, fn: endRec }, { t: "ارجع" }] });
+        return false;
+      } }] });
+  }
+  function endRec() {
+    LIVE = null;
+    try { localStorage.removeItem(K_LIVE); } catch (e) {}
+    clearInterval(liveTimer);
+    watchOff(onRecFix);
+    if (!busy()) wakeOff();
+    $("recBtn").hidden = false; $("recLive").hidden = true;
+    paintLists();
+  }
+
+  /* ---------- marks ---------- */
+  function addMark() {
+    fixNow().then(function (f) {
+      var def = "علامة " + clock(new Date());
+      sheet({ title: "علّم مكانك", meta: "دقة الموقع " + Math.round(f.acc) + " متر", input: "", placeholder: def,
+        acts: [{ t: "احفظ", main: true, fn: function (name) {
+          var m = load(K_MARKS, []);
+          m.unshift({ id: uid(), name: (name || "").trim() || def, lat: r5(f.p[0]), lon: r5(f.p[1]), at: Date.now() });
+          if (!save(K_MARKS, m)) return false;
+          paintLists(); toast("انحفظت العلامة");
+        } }, { t: "إلغاء" }] });
+    }, function () {});
+  }
+
+  /* ---------- sending where he is ---------- */
+  function dms(v, pos, neg) {
+    var a = Math.abs(v), d = Math.floor(a), mf = (a - d) * 60, m = Math.floor(mf), s = ((mf - m) * 60).toFixed(1);
+    if (s === "60.0") { s = "0.0"; m++; } if (m === 60) { m = 0; d++; }
+    return d + "°" + (m < 10 ? "0" : "") + m + "'" + (s.length < 4 ? "0" : "") + s + '"' + (v >= 0 ? pos : neg);
+  }
+  function message(p, title, acc) {
+    var la = p[0].toFixed(6), lo = p[1].toFixed(6);
+    return [title + ":", "https://maps.google.com/?q=" + la + "," + lo, "", la + ", " + lo, dms(p[0], "N", "S") + " " + dms(p[1], "E", "W")]
+      .concat(acc ? ["الدقة تقريباً " + Math.round(acc) + " متر"] : []).join("\n");
+  }
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var MOBILE = IOS || /Android/i.test(navigator.userAgent);
+  function sendWa(text) { window.location.href = (MOBILE ? "whatsapp://send?text=" : "https://wa.me/?text=") + encodeURIComponent(text); }
+  function sendSms(text) { window.location.href = "sms:" + (IOS ? "&" : "?") + "body=" + encodeURIComponent(text); }
+  function sendMine(how) {
+    fixNow().then(function (f) { (how === "sms" ? sendSms : sendWa)(message(f.p, "موقعي الحين", f.acc)); }, function () {});
+  }
+
+  /* ---------- going back: along a path, or straight to a mark ---------- */
+  var GO = null, H = { compass: null, smooth: null, gps: null, gpsAt: 0, on: false };
+  function startHeading() {
+    if (H.on) return;
+    H.on = true;
+    var add = function () {
+      if ("ondeviceorientationabsolute" in window) window.addEventListener("deviceorientationabsolute", onOri);
+      else window.addEventListener("deviceorientation", onOri);
+    };
+    var D = window.DeviceOrientationEvent;
+    if (D && typeof D.requestPermission === "function") D.requestPermission().then(function (s) { if (s === "granted") add(); }, function () {});
+    else add();
+  }
+  function stopHeading() {
+    H.on = false;
+    window.removeEventListener("deviceorientationabsolute", onOri);
+    window.removeEventListener("deviceorientation", onOri);
+  }
+  function onOri(e) {
+    var h = null;
+    if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) h = e.webkitCompassHeading;
+    else if ((e.absolute || e.type === "deviceorientationabsolute") && e.alpha !== null) h = 360 - e.alpha;
+    if (h === null) return;
+    var so = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+    h = (h + so + 360) % 360;
+    if (H.smooth === null) H.smooth = h;
+    else { var d = ((h - H.smooth + 540) % 360) - 180; H.smooth = (H.smooth + d * 0.25 + 360) % 360; }
+    H.compass = H.smooth;
+    drawArrow();
+  }
+  /* Driving, the compass inside a car is not to be trusted: the way the car moves is. */
+  function heading() { return G.fix && G.fix.head !== null && Date.now() - G.fix.t < 5000 ? G.fix.head : H.compass; }
+  var arrowRaf = 0;
+  function drawArrow() {
+    if (arrowRaf || !GO) return;
+    arrowRaf = requestAnimationFrame(function () {
+      arrowRaf = 0;
+      if (!GO) return;
+      var hd = heading(), h = hd === null ? 0 : hd;
+      $("dialRot").setAttribute("transform", "rotate(" + (-h).toFixed(1) + ")");
+      $("arrowRot").setAttribute("transform", "rotate(" + (GO.brg === null ? 0 : GO.brg - h).toFixed(1) + ")");
+      $("arrowRot").style.visibility = GO.brg === null ? "hidden" : "";
+    });
+  }
+
+  /* to: "start" (back along it) or "end" (along it, as a friend drove it). */
+  function goTrack(tr, to) {
+    var route = to === "start" ? tr.pts.slice().reverse() : tr.pts.slice();
+    var cum = [0];
+    for (var i = 1; i < route.length; i++) cum.push(cum[i - 1] + dist(route[i - 1], route[i]));
+    startGo({ kind: "track", name: tr.name, title: to === "start" ? "ردّني لأوله" : "ودّني لآخره", route: route, cum: cum, idx: -1, done: 0, brg: null });
+  }
+  function goMark(m) { startGo({ kind: "mark", name: m.name, title: "ودّني له", goal: [m.lat, m.lon], brg: null }); }
+  function startGo(g) {
+    startHeading();       /* first, while the tap still counts: Safari asks for the compass only then */
+    GO = g;
+    $("vHome").hidden = true; $("vGo").hidden = false;
+    $("goTitle").textContent = g.name;
+    $("goDist").textContent = "…"; $("goSub").textContent = "ندوّر على موقعك…";
+    $("goArea")._map && $("goArea")._map.map.invalidateSize();
+    $("goArea")._fit = false;
+    window.scrollTo(0, 0);
+    try { history.pushState({ go: 1 }, "", location.href); } catch (e) {}
+    watchOn(onGoFix);
+    wakeOn();
+    if (G.fix && Date.now() - G.fix.t < 15000) onGoFix(G.fix);
+    else paintGo(null);
+  }
+  function stopGo() {
+    if (!GO) return;
+    GO = null;
+    watchOff(onGoFix);
+    stopHeading();
+    if (!busy()) wakeOff();
+    $("vGo").hidden = true; $("vHome").hidden = false;
+    if (LIVE) paintRec();
+  }
+  /* Where along the route he is: the nearest bit of it, near where he was last. */
+  function nearest(route, me, from, to) {
+    var best = { d: Infinity, j: 0, t: 0 };
+    for (var j = Math.max(0, from); j < Math.min(route.length - 1, to); j++) {
+      var A = xy(me, route[j]), B = xy(me, route[j + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L = dx * dx + dy * dy;
+      var t = L ? Math.max(0, Math.min(1, -(A[0] * dx + A[1] * dy) / L)) : 0;
+      var px = A[0] + t * dx, py = A[1] + t * dy, d = Math.sqrt(px * px + py * py);
+      if (d < best.d) best = { d: d, j: j, t: t };
+    }
+    return best;
+  }
+  function pointAt(route, cum, s) {
+    if (s >= cum[cum.length - 1]) return route[route.length - 1];
+    var j = 0;
+    while (j < cum.length - 2 && cum[j + 1] < s) j++;
+    var seg = cum[j + 1] - cum[j], t = seg ? (s - cum[j]) / seg : 0;
+    return [route[j][0] + (route[j + 1][0] - route[j][0]) * t, route[j][1] + (route[j + 1][1] - route[j][1]) * t];
+  }
+  function onGoFix(f) {
+    if (!GO) return;
+    var me = f.p, card = document.querySelector(".go"), sub, left, off = false, here = false;
+    if (GO.kind === "mark") {
+      left = dist(me, GO.goal);
+      GO.brg = bearing(me, GO.goal);
+      here = left <= Math.max(ARRIVED, f.acc);
+      sub = here ? "وصلت" : dir8(GO.brg);
+    } else {
+      var r = GO.route, n;
+      if (r.length < 2) { GO.brg = bearing(me, r[0]); left = dist(me, r[0]); }
+      else {
+        n = GO.idx < 0 ? null : nearest(r, me, GO.idx - 20, GO.idx + 400);
+        if (!n || n.d > 200) n = nearest(r, me, 0, r.length);
+        GO.idx = n.j;
+        var s = GO.cum[n.j] + n.t * (GO.cum[n.j + 1] - GO.cum[n.j]), on = r.length > 1 ? n.d : 0;
+        GO.done = s;
+        off = on > Math.max(OFF_PATH, f.acc * 1.5);
+        var ahead = f.head !== null ? 150 : 40;
+        var target = off ? pointAt(r, GO.cum, s) : pointAt(r, GO.cum, Math.min(s + ahead, GO.cum[GO.cum.length - 1]));
+        left = GO.cum[GO.cum.length - 1] - s + (off ? on : 0);
+        here = dist(me, r[r.length - 1]) <= Math.max(ARRIVED, f.acc);
+        GO.brg = bearing(me, here ? r[r.length - 1] : target);
+        sub = here ? "وصلت" : off ? "طلعت عن المسار " + distWord(on) + "، ارجع له" : "على المسار، " + dir8(GO.brg);
+      }
+    }
+    if (here && !GO.arrived && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    GO.arrived = here;
+    card.classList.toggle("off", off && !here);
+    card.classList.toggle("here", here);
+    $("goDist").textContent = here ? "وصلت" : "باقي " + distWord(left);
+    $("goSub").textContent = here ? "" : sub;
+    drawArrow();
+    paintGo(me);
+  }
+  function paintGo(me) {
+    if (!GO) return;
+    var d;
+    if (GO.kind === "mark") d = { paths: [], dots: [{ p: GO.goal, cls: "mark" }], me: me, follow: false };
+    else {
+      var r = GO.route, k = Math.max(0, GO.idx) + 1;
+      d = { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "path" }],
+        dots: [{ p: r[r.length - 1], cls: "end" }], me: me, follow: !!$("goArea")._fit };
+    }
+    paint($("goArea"), d);
+    if (me) $("goArea")._fit = true;
+  }
+
+  /* ---------- the files friends send each other (GPX) ---------- */
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function gpxOf(tr) {
+    return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Track me - kashtatna.github.io" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+      "<trk><name>" + esc(tr.name) + "</name><trkseg>\n" +
+      tr.pts.map(function (p) { return '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (p[2] ? "<time>" + new Date(p[2] * 1000).toISOString() + "</time>" : "") + "</trkpt>"; }).join("\n") +
+      "\n</trkseg></trk>\n</gpx>\n";
+  }
+  function shareTrack(tr) {
+    var name = (tr.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "track") + ".gpx";
+    var blob = new Blob([gpxOf(tr)], { type: "application/gpx+xml" }), file = null;
+    try { file = new File([blob], name, { type: "application/gpx+xml" }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: tr.name }).catch(function () {});
+      return;
+    }
+    var a = el("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+  }
+  function importGpx(text, fileName) {
+    var doc = new DOMParser().parseFromString(text, "application/xml");
+    if (doc.getElementsByTagName("parsererror").length) { toast("الملف مو ملف مسار"); return; }
+    var pick = function (tag) { return Array.prototype.slice.call(doc.getElementsByTagName(tag)); };
+    var pt = function (n) { return [r5(parseFloat(n.getAttribute("lat"))), r5(parseFloat(n.getAttribute("lon")))]; };
+    var ok = function (p) { return isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180; };
+    var nameOf = function (n) { var x = n && n.getElementsByTagName("name")[0]; return x ? x.textContent.trim() : ""; };
+    var base = (fileName || "").replace(/\.[^.]+$/, "");
+    var tracks = load(K_TRACKS, []), marks = load(K_MARKS, []), nT = 0, nM = 0;
+    pick("trk").concat(pick("rte")).forEach(function (t) {
+      var pts = Array.prototype.slice.call(t.getElementsByTagName(t.tagName === "rte" ? "rtept" : "trkpt")).map(pt).filter(ok);
+      if (pts.length < 2) return;
+      pts = simplify(pts, 3);
+      tracks.unshift({ id: uid(), name: nameOf(t) || base || dateName(Date.now()), at: Date.now(), pts: pts, len: Math.round(pathLen(pts)), imported: true });
+      nT++;
+    });
+    pick("wpt").forEach(function (w) {
+      var p = pt(w);
+      if (!ok(p)) return;
+      marks.unshift({ id: uid(), name: nameOf(w) || "علامة", lat: p[0], lon: p[1], at: Date.now() });
+      nM++;
+    });
+    if (!nT && !nM) { toast("ما لقيت مسار في الملف"); return; }
+    if (save(K_TRACKS, tracks) && save(K_MARKS, marks)) {
+      paintLists();
+      toast("انضاف " + (nT ? tracksWord(nT) : "") + (nT && nM ? " و" : "") + (nM ? (nM === 1 ? "علامة وحدة" : nM === 2 ? "علامتين" : nM + " علامات") : ""));
+    }
+  }
+
+  /* ---------- the lists ---------- */
+  var CHEV = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>';
+  function row(name, meta, fn) {
+    var li = el("li"), b = el("button"), s = el("span");
+    b.type = "button";
+    s.appendChild(el("span", "n", name)); s.appendChild(el("span", "m", meta));
+    b.appendChild(s); b.insertAdjacentHTML("beforeend", CHEV);
+    b.addEventListener("click", fn);
+    li.appendChild(b);
+    return li;
+  }
+  function paintLists() {
+    var tr = load(K_TRACKS, []), mk = load(K_MARKS, []);
+    var tl = $("trackList"), ml = $("markList");
+    tl.textContent = ""; ml.textContent = "";
+    tr.forEach(function (t) {
+      var when = t.imported ? "من ملف" : t.name === dateName(t.at) ? "" : dateName(t.at);
+      tl.appendChild(row(t.name, distWord(t.len || pathLen(t.pts)) + (when ? "، " + when : ""), function () { trackSheet(t.id); }));
+    });
+    mk.forEach(function (m) {
+      var meta = dateName(m.at);
+      if (G.fix) meta = distWord(dist(G.fix.p, [m.lat, m.lon])) + " عنك";
+      ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }));
+    });
+    $("tracksBox").hidden = !tr.length; $("marksBox").hidden = !mk.length;
+  }
+  function find(k, id) { var a = load(k, []); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+  function change(k, id, fn) {
+    var a = load(k, []);
+    a = fn ? a.map(function (x) { return x.id === id ? fn(x) : x; }) : a.filter(function (x) { return x.id !== id; });
+    save(k, a); paintLists();
+  }
+  function renameSheet(k, item) {
+    sheet({ title: "غيّر الاسم", input: item.name, placeholder: item.name, acts: [{ t: "احفظ", main: true, fn: function (v) {
+      v = (v || "").trim(); if (v) change(k, item.id, function (x) { x.name = v; return x; });
+    } }, { t: "إلغاء" }] });
+  }
+  function delSheet(k, item) {
+    sheet({ title: "تمسح «" + item.name + "»؟", acts: [{ t: "امسح", danger: true, main: true, fn: function () { change(k, item.id, null); toast("انمسح"); } }, { t: "لا" }] });
+  }
+  function trackSheet(id) {
+    var t = find(K_TRACKS, id);
+    if (!t) return;
+    sheet({ title: t.name, meta: distWord(t.len || pathLen(t.pts)) + (t.imported ? "" : "، " + dateName(t.at)), acts: [
+      { t: "ردّني لأوله", main: true, fn: function () { goTrack(t, "start"); } },
+      { t: "ودّني لآخره", fn: function () { goTrack(t, "end"); } },
+      { t: "ارسل الملف", fn: function () { shareTrack(t); } },
+      { t: "غيّر الاسم", fn: function () { renameSheet(K_TRACKS, t); return false; } },
+      { t: "امسح", danger: true, fn: function () { delSheet(K_TRACKS, t); return false; } },
+      { t: "إلغاء" }] });
+  }
+  function markSheet(id) {
+    var m = find(K_MARKS, id);
+    if (!m) return;
+    var text = function () { return message([m.lat, m.lon], m.name); };
+    sheet({ title: m.name, meta: dateName(m.at), acts: [
+      { t: "ودّني له", main: true, fn: function () { goMark(m); } },
+      { t: "ارسله واتساب", fn: function () { sendWa(text()); } },
+      { t: "ارسله برسالة نصية", fn: function () { sendSms(text()); } },
+      { t: "غيّر الاسم", fn: function () { renameSheet(K_MARKS, m); return false; } },
+      { t: "امسح", danger: true, fn: function () { delSheet(K_MARKS, m); return false; } },
+      { t: "إلغاء" }] });
+  }
+
+  /* ---------- the sheet ---------- */
+  function sheet(o) {
+    var sh = $("sheet"), inp = $("sheetInput"), acts = $("sheetActs");
+    $("sheetTitle").textContent = o.title;
+    $("sheetMeta").textContent = o.meta || "";
+    inp.hidden = o.input === undefined;
+    inp.value = o.input || ""; inp.placeholder = o.placeholder || "";
+    acts.textContent = "";
+    o.acts.forEach(function (a) {
+      var b = el("button", (a.main ? "main" : "") + (a.danger ? " danger" : ""), a.t);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        var keep = a.fn ? a.fn(inp.value) === false : false;
+        if (!keep && $("sheetTitle").textContent === o.title) sh.hidden = true;
+      });
+      acts.appendChild(b);
+    });
+    sh.hidden = false;
+    if (!inp.hidden) setTimeout(function () { inp.focus(); }, 50);
+  }
+  $("sheet").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+  $("sheetInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var m = $("sheetActs").querySelector(".main"); if (m) m.click(); } });
+
+  /* ---------- wiring ---------- */
+  $("recBtn").addEventListener("click", function () { startRec(false); });
+  $("stopBtn").addEventListener("click", stopRec);
+  $("markBtn").addEventListener("click", addMark);
+  $("waBtn").addEventListener("click", function () { sendMine("wa"); });
+  $("smsBtn").addEventListener("click", function () { sendMine("sms"); });
+  $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+  $("importFile").addEventListener("change", function () {
+    var f = this.files && this.files[0], inp = this;
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { importGpx(String(rd.result), f.name); inp.value = ""; };
+    rd.readAsText(f);
+  });
+  $("goBack").addEventListener("click", function () { if (history.state && history.state.go) history.back(); else stopGo(); });
+  window.addEventListener("popstate", function () { if (GO) stopGo(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) return;
+    if (busy()) wakeOn();
+    if (LIVE) paintRec();
+  });
+  /* Before the phone throws the page away, keep the last points. */
+  window.addEventListener("pagehide", function () { if (LIVE) save(K_LIVE, LIVE); });
+
+  paintLists();
+  var live = load(K_LIVE, null);
+  if (live && live.pts) { LIVE = live; startRec(true); }
+
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+  window.TrackMe = { importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message };
+})();

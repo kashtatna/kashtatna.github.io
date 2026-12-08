@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Track me</title>
+<meta name="description" content="سجّل مسارك في البر وارجع عليه، حتى بدون نت.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#F2F4EE">
+<script>
+  try {
+    if (localStorage.getItem("kashta-theme") === "dark") {
+      document.documentElement.setAttribute("data-theme", "dark");
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", "#111614");
+    }
+  } catch (e) {}
+</script>
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Track me">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<main class="page">
+
+  <!-- The home of the page: record, mark, send, and what is saved. -->
+  <section id="vHome">
+    <a class="topback" href="../"><span aria-hidden="true">→</span> الرئيسية</a>
+    <h1 lang="en" dir="ltr">Track me</h1>
+    <p class="gps" id="gps" hidden></p>
+
+    <div class="card rec" id="recCard">
+      <button type="button" class="big" id="recBtn">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>
+        سجّل مساري
+      </button>
+      <div id="recLive" hidden>
+        <p class="live"><span class="dot" aria-hidden="true"></span> يسجّل</p>
+        <div class="nums">
+          <p><span class="v" id="recDist">0 متر</span><span class="k">المسافة</span></p>
+          <p><span class="v" id="recTime">0:00</span><span class="k">المدة</span></p>
+        </div>
+        <div class="area" id="recArea"><svg class="draw" viewBox="0 0 300 220" aria-hidden="true" focusable="false"></svg><div class="map" hidden></div></div>
+        <button type="button" class="big stop" id="stopBtn">وقّف واحفظ</button>
+      </div>
+    </div>
+
+    <button type="button" class="wide" id="markBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+      علّم مكاني
+    </button>
+
+    <div class="card send">
+      <h2>ارسل إحداثيتي</h2>
+      <div class="row">
+        <button type="button" class="wa" id="waBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
+          واتساب
+        </button>
+        <button type="button" id="smsBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v11H8l-4 4z"/></svg>
+          رسالة نصية
+        </button>
+      </div>
+    </div>
+
+    <section class="saved" id="tracksBox" hidden>
+      <h2>مساراتي</h2>
+      <ul id="trackList"></ul>
+    </section>
+
+    <section class="saved" id="marksBox" hidden>
+      <h2>علاماتي</h2>
+      <ul id="markList"></ul>
+    </section>
+
+    <button type="button" class="wide quiet" id="importBtn">افتح ملف مسار</button>
+    <input type="file" id="importFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
+  </section>
+
+  <!-- Taking him back: an arrow, how far, and the path. -->
+  <section id="vGo" hidden>
+    <button type="button" class="topback" id="goBack"><span aria-hidden="true">→</span> وقّف</button>
+    <h1 id="goTitle"></h1>
+    <p class="gps" id="gps2"></p>
+    <div class="card go">
+      <svg class="dial" id="dial" viewBox="-110 -110 220 220" aria-hidden="true" focusable="false">
+        <g id="dialRot">
+          <circle r="100" class="ring"/>
+          <text y="-78" text-anchor="middle" class="north">ش</text>
+        </g>
+        <g id="arrowRot"><path d="M0 -72 L30 20 L0 4 L-30 20 Z" class="arrow"/></g>
+      </svg>
+      <p class="go-dist" id="goDist">…</p>
+      <p class="go-sub" id="goSub"></p>
+    </div>
+    <div class="area tall" id="goArea"><svg class="draw" viewBox="0 0 300 260" aria-hidden="true" focusable="false"></svg><div class="map" hidden></div></div>
+  </section>
+
+  <!-- One sheet for names, choices and the yes-or-no before deleting. -->
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="sheet-in">
+      <h2 id="sheetTitle"></h2>
+      <p class="sheet-meta" id="sheetMeta"></p>
+      <input type="text" id="sheetInput" autocomplete="off" enterkeyhint="done" hidden>
+      <div class="sheet-acts" id="sheetActs"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</main>
+<script src="app.js?v=1"></script>
+</body>
+</html>
