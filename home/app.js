@@ -587,8 +587,8 @@
       var a = pos(d, 150), b = pos(d, d % 30 ? 142 : 133);
       o.push('<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="' + (d % 90 ? "cd-tick" : "cd-tick4") + '"/>');
     }
-    [["ش", 0], ["ق", 90], ["ج", 180], ["غ", 270]].forEach(function (c) {
-      var p = pos(c[1], sun && sun.hours ? 88 : 114);
+    [["شمال", 0], ["شرق", 90], ["جنوب", 180], ["غرب", 270]].forEach(function (c) {
+      var p = pos(c[1], sun && sun.hours ? 84 : 108);
       up.push(p);
       o.push('<g class="cd-up" transform="translate(' + p[0] + " " + p[1] + ')"><text y="8" text-anchor="middle" class="' + (c[1] ? "cd-l" : "cd-l cd-n") + '">' + c[0] + "</text></g>");
     });
@@ -767,7 +767,7 @@
     var hz = [];
     for (var az = 0; az <= 360; az += 3) hz.push(dirOf(az, 0));
     line(hz, "rgba(255,255,255,.55)", 1.5, [6, 6]);
-    [["ش", 0], ["ق", 90], ["ج", 180], ["غ", 270]].forEach(function (x) { var p = at(dirOf(x[1], 0)); if (p) label([p[0], p[1] + 18], x[0], x[1] ? "#fff" : "#FF8A80", 20); });
+    [["شمال", 0], ["شرق", 90], ["جنوب", 180], ["غرب", 270]].forEach(function (x) { var p = at(dirOf(x[1], 0)); if (p) label([p[0], p[1] + 18], x[0], x[1] ? "#fff" : "#FF8A80", 20); });
     /* The path, its hours, sunrise and sunset. */
     line(CAM.path.pts, "rgba(244,183,64,.95)", 4);
     CAM.path.hours.forEach(function (x) {

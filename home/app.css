@@ -173,7 +173,7 @@ button.hm-last.new { border: 1.5px solid var(--accent); }
 .cd-face { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
 .cd-tick { stroke: #B9C0B5; stroke-width: 1.5; }
 .cd-tick4 { stroke: var(--ink); stroke-width: 3; }
-.cd-l { fill: var(--ink); font: 700 22px var(--font-body); }
+.cd-l { fill: var(--ink); font: 700 19px var(--font-body); }
 .cd-n { fill: #C0392B; }
 :root[data-theme="dark"] .cd-n { fill: #F2A096; }
 .cd-wind { stroke: #2F6FB0; stroke-width: 5; stroke-linecap: round; opacity: .85; }
