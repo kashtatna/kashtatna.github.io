@@ -1050,6 +1050,15 @@
     if (w && w.lat === S.loc.lat && w.lon === S.loc.lon && Date.now() - w.at < 6 * 3600e3) S.wx = { lat: w.lat, lon: w.lon, at: w.at, hours: w.hours };
     paintPlace();
     $("hmPlaceOld").addEventListener("click", function () { locate(true); });
+    /* The time it was updated is also the button that updates: where he is (unless he picked a
+       place) and the weather. */
+    $("hmRefresh").addEventListener("click", function () {
+      var b = this;
+      b.setAttribute("aria-busy", "true");
+      setTimeout(function () { b.removeAttribute("aria-busy"); }, 1500);
+      if (!S.loc.picked) locate(true);
+      getWeather(true);
+    });
     $("hmPlaceSel").addEventListener("focus", buildPick);
     $("hmPlaceSel").addEventListener("change", function () { choose(this.value); });
     $("hmRain").addEventListener("click", function () { if (S.wxErr && !S.wx) getWeather(true); });

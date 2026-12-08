@@ -27,6 +27,10 @@ button.hm-old { flex: none; min-height: 0; border: 0; cursor: pointer; font-fami
 .hm-where[aria-busy="true"] svg:not(.hm-chev) { animation: hm-pulse 1s ease-in-out infinite alternate; }
 @keyframes hm-pulse { to { opacity: .3; } }
 .hm-upd { flex: none; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
+button.hm-upd { display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin: -4px 0; padding: 0 2px; border: 0; background: none; font-family: inherit; font-weight: 500; cursor: pointer; }
+button.hm-upd svg { width: 15px; height: 15px; color: var(--accent); }
+button.hm-upd[aria-busy="true"] svg { animation: hm-spin 1s linear infinite; }
+@keyframes hm-spin { to { transform: rotate(360deg); } }
 .hm-now { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
 .hm-now > div { min-width: 0; }
 .hm-temp { display: flex; justify-content: flex-end; font-size: 66px; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
