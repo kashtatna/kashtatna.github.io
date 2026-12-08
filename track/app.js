@@ -57,7 +57,8 @@
     var p = function (n) { return n < 10 ? "0" + n : String(n); };
     return h ? h + ":" + p(m) + ":" + p(x) : m + ":" + p(x);
   }
-  function clock(d) { var h = d.getHours() % 12 || 12, m = d.getMinutes(); return h + ":" + (m < 10 ? "0" : "") + m; }
+  /* "3:35 PM": AM and PM, so a time is never taken for the wrong half of the day (Abdullah). */
+  function clock(d) { var h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " AM" : " PM"); }
   function dateName(t) {
     var d = new Date(t), w = "";
     try { w = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }).format(d).replace("،", ""); } catch (e) { w = d.toDateString(); }
@@ -1017,7 +1018,8 @@
     var li = el("li"), b = el("button"), s = el("span");
     b.type = "button";
     if (kind) b.insertAdjacentHTML("afterbegin", kic(kind));
-    s.appendChild(el("span", "n", name)); s.appendChild(el("span", "m", meta));
+    s.appendChild(el("span", "n", name));
+    (Array.isArray(meta) ? meta : [meta]).forEach(function (t) { if (t) s.appendChild(el("span", "m", t)); });
     b.appendChild(s); b.insertAdjacentHTML("beforeend", CHEV);
     b.addEventListener("click", fn);
     li.appendChild(b);
@@ -1034,7 +1036,8 @@
     var here = G.fix && Date.now() - G.fix.t < 300000 ? G.fix.p : null;
     if (here) mk = mk.slice().sort(function (a, b) { return dist(here, [a.lat, a.lon]) - dist(here, [b.lat, b.lon]); });
     mk.forEach(function (m) {
-      var meta = here ? distWord(dist(here, [m.lat, m.lon])) + "، " + dir8(bearing(here, [m.lat, m.lon])) : m.name.indexOf(dateName(m.at)) >= 0 ? "" : dateName(m.at);
+      /* When it was saved, then how far and which way from here. */
+      var meta = [m.name.indexOf(dateName(m.at)) >= 0 ? "" : dateName(m.at), here ? distWord(dist(here, [m.lat, m.lon])) + "، " + dir8(bearing(here, [m.lat, m.lon])) : ""];
       ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }, m.kind || "pin"));
     });
     $("tracksBox").hidden = !tr.length; $("marksBox").hidden = !mk.length;
