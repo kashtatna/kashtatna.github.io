@@ -261,7 +261,7 @@
     M.map.invalidateSize();
     M.lines.forEach(function (l) { l.remove(); }); M.dots.forEach(function (l) { l.remove(); });
     M.lines = d.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) {
-      return L.polyline(p.pts, p.cls === "line" ? { color: "#E0A526", weight: 3, opacity: 0.95, dashArray: "8 8" } :
+      return L.polyline(p.pts, p.cls === "line" ? { color: "#E53935", weight: 3.5, opacity: 0.95, dashArray: "9 8" } :
         p.cls === "route" ? { color: "#E0A526", weight: 5, opacity: 0.95 } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
     });
     M.dots = d.dots.map(function (x) {
@@ -660,7 +660,7 @@
     if (!GO) return { paths: [], dots: markDots(false) };
     if (GO.kind === "mark") return { paths: [{ pts: me ? [me, GO.goal] : [], cls: "line" }], dots: markDots(false).concat([{ p: GO.goal, cls: "mark" }]) };
     var r = GO.route, k = Math.max(0, GO.idx) + 1;
-    return { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "route" }], dots: markDots(false).concat([{ p: r[r.length - 1], cls: "end" }]) };
+    return { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "route" }, { pts: me ? [me, r[r.length - 1]] : [], cls: "line" }], dots: markDots(false).concat([{ p: r[r.length - 1], cls: "end" }]) };
   }
   /* The destination, in a line, on the recording screen and the main list. */
   function paintGoBars() {
@@ -703,13 +703,13 @@
         GO.idx = n.j;
         var s = GO.cum[n.j] + n.t * (GO.cum[n.j + 1] - GO.cum[n.j]), on = r.length > 1 ? n.d : 0;
         GO.done = s;
-        off = on > Math.max(OFF_PATH, f.acc * 1.5);
-        var ahead = f.head !== null ? 150 : 40;
-        var target = off ? pointAt(r, GO.cum, s) : pointAt(r, GO.cum, Math.min(s + ahead, GO.cum[GO.cum.length - 1]));
-        left = GO.cum[GO.cum.length - 1] - s + (off ? on : 0);
-        here = dist(me, r[r.length - 1]) <= Math.max(ARRIVED, f.acc);
-        GO.brg = bearing(me, here ? r[r.length - 1] : target);
-        sub = here ? "وصلت" : off ? "طلعت عن المسار " + distWord(on) + "، ارجع له" : "على المسار، " + dir8(GO.brg);
+        /* The path is shown, but he need not keep to it (Abdullah, 8 Dec 2026): the arrow and the
+           dashed line point straight at its end, and how far is straight there. */
+        var end = r[r.length - 1], away = on > Math.max(OFF_PATH, f.acc * 1.5);
+        left = dist(me, end);
+        here = left <= Math.max(ARRIVED, f.acc);
+        GO.brg = bearing(me, end);
+        sub = here ? "وصلت" : dir8(GO.brg) + (away ? "، بعيد عن المسار " + distWord(on) : "، على المسار");
       }
     }
     if (here && !GO.arrived) { beep("here"); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
