@@ -79,11 +79,11 @@
   var G = { watch: null, fix: null, users: 0, cbs: [] };
   function geoErr(e) {
     var t = e && e.code === 1 ? "الموقع مقفول. فعّله لهالصفحة من إعدادات التلفون." : "ما فيه إشارة. جرّب في مكان مفتوح.";
-    ["gps", "gps2"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps bad"; $(id).textContent = t; });
+    ["gps", "gps2", "gps3"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps bad"; $(id).textContent = t; });
   }
   function showGps() {
     var f = G.fix, t = !f ? "ندوّر على الإشارة…" : "دقة الموقع " + Math.round(f.acc) + " متر";
-    ["gps", "gps2"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps" + (f && f.acc > MAX_ACC ? " bad" : ""); $(id).textContent = t; });
+    ["gps", "gps2", "gps3"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps" + (f && f.acc > MAX_ACC ? " bad" : ""); $(id).textContent = t; });
   }
   function onFix(p) {
     var c = p.coords;
@@ -138,8 +138,14 @@
     return leaflet;
   }
   /* d: { paths: [{pts, cls}], me: [lat, lon] | null, dots: [{p, cls, name}], follow: bool } */
+  /* How much of the screen the bar on top and the panel at the bottom cover. */
+  function pads(area) {
+    var v = area.parentNode, top = v.querySelector(".top"), bot = v.querySelector(".bottom"), r = area.getBoundingClientRect();
+    return { t: top ? top.getBoundingClientRect().bottom - r.top + 10 : 20, b: bot ? r.bottom - bot.getBoundingClientRect().top + 10 : 20 };
+  }
   function paint(area, d) {
     area._d = d;
+    if (area.closest("[hidden]")) return;
     var useMap = NET.ok && navigator.onLine !== false && !area._mapBad;
     var svg = area.querySelector(".draw"), box = area.querySelector(".map");
     if (useMap) {
@@ -153,8 +159,8 @@
     var M = area._map;
     if (!M) {
       box.hidden = false;
-      M = area._map = { map: L.map(box, { zoomControl: false, attributionControl: true }), lines: [], dots: [], me: null, fitted: false, loads: 0, errs: 0 };
-      M.map.attributionControl.setPrefix(false);
+      M = area._map = { map: L.map(box, { zoomControl: false, attributionControl: false }), lines: [], dots: [], me: null, fitted: false, loads: 0, errs: 0 };
+      L.control.attribution({ position: "topleft", prefix: false }).addTo(M.map);
       L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Esri" })
         .on("tileload", function () { M.loads++; })
         .on("tileerror", function () { M.errs++; if (M.errs >= 4 && !M.loads) { area._mapBad = true; box.hidden = true; svg.style.visibility = ""; paintSvg(svg, area._d); } })
@@ -178,25 +184,35 @@
     d.dots.forEach(function (x) { all.push(x.p); });
     if (d.me) all.push(d.me);
     if (!all.length) return;
-    if (d.follow && d.me && M.fitted) { if (!M.held || Date.now() - M.held > 15000) M.map.panTo(d.me, { animate: false }); return; }
-    if (!M.fitted || !d.follow) {
-      if (all.length === 1) M.map.setView(all[0], 17); else M.map.fitBounds(L.latLngBounds(all), { padding: [24, 24], maxZoom: 17 });
+    var P = pads(area);
+    /* Keep him in the middle of what the bar and the panel leave uncovered. */
+    var centerOn = function (p, z) { var pt = M.map.project(p, z).add([0, (P.b - P.t) / 2]); M.map.setView(M.map.unproject(pt, z), z, { animate: false }); };
+    if (d.follow && d.me) {
+      if (!M.follow) { centerOn(d.me, d.zoom || 17); M.follow = M.fitted = true; }
+      else if (!M.held || Date.now() - M.held > 15000) centerOn(d.me, M.map.getZoom());
+      return;
+    }
+    if (!M.fitted) {
+      if (all.length === 1) centerOn(all[0], 17);
+      else M.map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [24, P.t], paddingBottomRight: [24, P.b], maxZoom: 17 });
       M.fitted = true;
     }
   }
   function paintSvg(svg, d) {
-    var W = +svg.getAttribute("viewBox").split(" ")[2], H = +svg.getAttribute("viewBox").split(" ")[3], pad = 22;
+    var W = Math.round(svg.clientWidth) || 300, H = Math.round(svg.clientHeight) || 300, pad = 26, P = pads(svg.parentNode);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     var all = [];
     d.paths.forEach(function (p) { all = all.concat(p.pts); });
     d.dots.forEach(function (x) { all.push(x.p); });
     if (d.me) all.push(d.me);
     if (!all.length) { svg.innerHTML = ""; return; }
-    var ref = all[0], P = all.map(function (p) { return xy(ref, p); });
+    var ref = all[0], Q = all.map(function (p) { return xy(ref, p); });
     var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    P.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
-    var span = Math.max(x1 - x0, y1 - y0, 120), s = Math.min((W - 2 * pad) / Math.max(x1 - x0, 1e-6), (H - 2 * pad) / Math.max(y1 - y0, 1e-6), (Math.min(W, H) - 2 * pad) / span);
+    Q.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+    var bw = W - 2 * pad, bh = Math.max(60, H - P.t - P.b), midY = P.t + bh / 2;
+    var s = Math.min(bw / Math.max(x1 - x0, 1e-6), bh / Math.max(y1 - y0, 1e-6), Math.min(bw, bh) / 150);
     var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    function at(p) { var q = xy(ref, p); return [(W / 2 + (q[0] - cx) * s).toFixed(1), (H / 2 - (q[1] - cy) * s).toFixed(1)]; }
+    function at(p) { var q = xy(ref, p); return [(W / 2 + (q[0] - cx) * s).toFixed(1), (midY - (q[1] - cy) * s).toFixed(1)]; }
     var o = [];
     d.paths.forEach(function (p) {
       if (p.pts.length < 2) return;
@@ -204,7 +220,7 @@
     });
     d.dots.forEach(function (x) { var a = at(x.p); o.push('<circle class="' + x.cls + '" cx="' + a[0] + '" cy="' + a[1] + '" r="7"/>'); });
     if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
-    o.push('<text class="nn" x="' + (W - 14) + '" y="20" text-anchor="middle">ش</text><path d="M' + (W - 14) + " 24l-5 9h10z\" fill=\"currentColor\" class=\"nn\"/>");
+    o.push('<text class="nn" x="26" y="' + (P.t + 8) + '" text-anchor="middle">ش</text><path d="M26 ' + (P.t + 12) + 'l-5 9h10z" class="nn"/>');
     svg.innerHTML = o.join("");
   }
   window.addEventListener("online", function () { NET.ok = true; repaint(); });
@@ -217,13 +233,30 @@
     });
   }
 
+  /* ---------- the three screens ---------- */
+  var VIEW = "home";
+  function show(v, push) {
+    VIEW = v;
+    $("vHome").hidden = v !== "home"; $("vRec").hidden = v !== "rec"; $("vGo").hidden = v !== "go";
+    document.body.classList.toggle("full-on", v !== "home");
+    $("recBtn").hidden = !!LIVE; $("recOpen").hidden = !LIVE;
+    var a = v === "rec" ? $("recArea") : v === "go" ? $("goArea") : null;
+    if (a) {
+      if (a._map) a._map.map.invalidateSize();
+      if (a._d) paint(a, a._d);
+    } else paintLists();
+    if (push) try { history.pushState({ v: v }, "", location.href); } catch (e) {}
+  }
+  function back() { if (history.state && history.state.v) history.back(); else { if (GO) stopGo(); show("home"); } }
+
   /* ---------- recording ---------- */
   var LIVE = null, liveTimer = 0, liveSaved = 0;
   function startRec(resume) {
     if (GO) stopGo();
     if (!resume) LIVE = { id: uid(), start: Date.now(), pts: [] };
     save(K_LIVE, LIVE);
-    $("recBtn").hidden = true; $("recLive").hidden = false;
+    if ($("recArea")._map) $("recArea")._map.fitted = $("recArea")._map.follow = false;
+    show("rec", !(resume && history.state && history.state.v === "rec"));
     watchOn(onRecFix);
     wakeOn();
     clearInterval(liveTimer);
@@ -246,7 +279,7 @@
     var area = $("recArea");
     if (!area._last || area._last !== LIVE.pts.length || (G.fix && area._me !== G.fix.t)) {
       area._last = LIVE.pts.length; area._me = G.fix && G.fix.t;
-      paint(area, { paths: [{ pts: LIVE.pts, cls: "path" }], dots: LIVE.pts.length ? [{ p: LIVE.pts[0], cls: "start" }] : [], me: G.fix ? G.fix.p : null, follow: true });
+      paint(area, { paths: [{ pts: LIVE.pts, cls: "path" }], dots: LIVE.pts.length ? [{ p: LIVE.pts[0], cls: "start" }] : [], me: G.fix ? G.fix.p : null, follow: true, zoom: 17 });
     }
   }
   function stopRec() {
@@ -277,8 +310,7 @@
     clearInterval(liveTimer);
     watchOff(onRecFix);
     if (!busy()) wakeOff();
-    $("recBtn").hidden = false; $("recLive").hidden = true;
-    paintLists();
+    if (VIEW === "rec") back(); else show(VIEW);
   }
 
   /* ---------- marks ---------- */
@@ -370,13 +402,11 @@
   function startGo(g) {
     startHeading();       /* first, while the tap still counts: Safari asks for the compass only then */
     GO = g;
-    $("vHome").hidden = true; $("vGo").hidden = false;
     $("goTitle").textContent = g.name;
     $("goDist").textContent = "…"; $("goSub").textContent = "ندوّر على موقعك…";
-    $("goArea")._map && $("goArea")._map.map.invalidateSize();
-    $("goArea")._fit = false;
-    window.scrollTo(0, 0);
-    try { history.pushState({ go: 1 }, "", location.href); } catch (e) {}
+    if ($("goArea")._map) $("goArea")._map.fitted = $("goArea")._map.follow = false;
+    $("goArea")._d = null;
+    show("go", true);
     watchOn(onGoFix);
     wakeOn();
     if (G.fix && Date.now() - G.fix.t < 15000) onGoFix(G.fix);
@@ -388,8 +418,7 @@
     watchOff(onGoFix);
     stopHeading();
     if (!busy()) wakeOff();
-    $("vGo").hidden = true; $("vHome").hidden = false;
-    if (LIVE) paintRec();
+    if (VIEW === "go") show("home");
   }
   /* Where along the route he is: the nearest bit of it, near where he was last. */
   function nearest(route, me, from, to) {
@@ -451,10 +480,9 @@
     else {
       var r = GO.route, k = Math.max(0, GO.idx) + 1;
       d = { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "path" }],
-        dots: [{ p: r[r.length - 1], cls: "end" }], me: me, follow: !!$("goArea")._fit };
+        dots: [{ p: r[r.length - 1], cls: "end" }], me: me, follow: true, zoom: 16 };
     }
     paint($("goArea"), d);
-    if (me) $("goArea")._fit = true;
   }
 
   /* ---------- the files friends send each other (GPX) ---------- */
@@ -607,8 +635,19 @@
     rd.onload = function () { importGpx(String(rd.result), f.name); inp.value = ""; };
     rd.readAsText(f);
   });
-  $("goBack").addEventListener("click", function () { if (history.state && history.state.go) history.back(); else stopGo(); });
-  window.addEventListener("popstate", function () { if (GO) stopGo(); });
+  $("goBack").addEventListener("click", back);
+  $("recMenu").addEventListener("click", back);
+  $("recOpen").addEventListener("click", function () { show("rec", true); });
+  $("markBtn2").addEventListener("click", addMark);
+  $("waBtn2").addEventListener("click", function () { sendMine("wa"); });
+  $("smsBtn2").addEventListener("click", function () { sendMine("sms"); });
+  window.addEventListener("popstate", function (e) {
+    var v = e.state && e.state.v;
+    if (GO && v !== "go") stopGo();
+    if (!v || (v === "rec" && !LIVE) || (v === "go" && !GO)) { if (VIEW !== "home") show("home"); }
+    else if (v === "rec" && VIEW !== "rec") show("rec");
+  });
+  window.addEventListener("resize", function () { repaint(); });
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) return;
     if (busy()) wakeOn();

@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <main class="page">
@@ -40,15 +40,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>
         سجّل مساري
       </button>
-      <div id="recLive" hidden>
-        <p class="live"><span class="dot" aria-hidden="true"></span> يسجّل</p>
-        <div class="nums">
-          <p><span class="v" id="recDist">0 متر</span><span class="k">المسافة</span></p>
-          <p><span class="v" id="recTime">0:00</span><span class="k">المدة</span></p>
-        </div>
-        <div class="area" id="recArea"><svg class="draw" viewBox="0 0 300 220" aria-hidden="true" focusable="false"></svg><div class="map" hidden></div></div>
-        <button type="button" class="big stop" id="stopBtn">وقّف واحفظ</button>
-      </div>
+      <button type="button" class="big stop" id="recOpen" hidden><span class="dot" aria-hidden="true"></span> يسجّل الحين، افتح التسجيل</button>
     </div>
 
     <button type="button" class="wide" id="markBtn">
@@ -84,23 +76,49 @@
     <input type="file" id="importFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
   </section>
 
-  <!-- Taking him back: an arrow, how far, and the path. -->
-  <section id="vGo" hidden>
-    <button type="button" class="topback" id="goBack"><span aria-hidden="true">→</span> وقّف</button>
-    <h1 id="goTitle"></h1>
-    <p class="gps" id="gps2"></p>
-    <div class="card go">
+  <!-- Recording: the map (or the drawing) fills the screen. -->
+  <section id="vRec" class="full" hidden>
+    <div class="area" id="recArea"><svg class="draw" aria-hidden="true" focusable="false"></svg><div class="map" hidden></div></div>
+    <div class="top">
+      <button type="button" class="topback" id="recMenu"><span aria-hidden="true">→</span> القائمة</button>
+      <span class="pill live"><span class="dot" aria-hidden="true"></span> يسجّل</span>
+    </div>
+    <div class="bottom">
+      <div class="nums">
+        <p><span class="v" id="recDist">0 متر</span><span class="k">المسافة</span></p>
+        <p><span class="v" id="recTime">0:00</span><span class="k">المدة</span></p>
+      </div>
+      <p class="gps" id="gps3"></p>
+      <button type="button" class="big stop" id="stopBtn">وقّف واحفظ</button>
+      <div class="row">
+        <button type="button" id="markBtn2">علّم مكاني</button>
+        <button type="button" class="wa" id="waBtn2">واتساب</button>
+        <button type="button" id="smsBtn2">رسالة نصية</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Taking him back: the map fills the screen, the arrow and how far at the bottom. -->
+  <section id="vGo" class="full" hidden>
+    <div class="area" id="goArea"><svg class="draw" aria-hidden="true" focusable="false"></svg><div class="map" hidden></div></div>
+    <div class="top">
+      <button type="button" class="topback" id="goBack"><span aria-hidden="true">→</span> وقّف</button>
+      <span class="pill" id="goTitle"></span>
+    </div>
+    <div class="bottom go">
       <svg class="dial" id="dial" viewBox="-110 -110 220 220" aria-hidden="true" focusable="false">
         <g id="dialRot">
-          <circle r="100" class="ring"/>
-          <text y="-78" text-anchor="middle" class="north">ش</text>
+          <circle r="104" class="ring"/>
+          <text y="-74" text-anchor="middle" class="north">ش</text>
         </g>
-        <g id="arrowRot"><path d="M0 -72 L30 20 L0 4 L-30 20 Z" class="arrow"/></g>
+        <g id="arrowRot"><path d="M0 -66 L30 24 L0 8 L-30 24 Z" class="arrow"/></g>
       </svg>
-      <p class="go-dist" id="goDist">…</p>
-      <p class="go-sub" id="goSub"></p>
+      <div class="go-txt">
+        <p class="go-dist" id="goDist">…</p>
+        <p class="go-sub" id="goSub"></p>
+        <p class="gps" id="gps2"></p>
+      </div>
     </div>
-    <div class="area tall" id="goArea"><svg class="draw" viewBox="0 0 300 260" aria-hidden="true" focusable="false"></svg><div class="map" hidden></div></div>
   </section>
 
   <!-- One sheet for names, choices and the yes-or-no before deleting. -->
@@ -115,6 +133,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </main>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
