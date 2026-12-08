@@ -27,10 +27,71 @@
 
   /* ---------- small helpers ---------- */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
-  function load(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; } }
+  function rawGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function load(k, d) {
+    if (k === K_TRACKS) return loadTracks();
+    try { var v = JSON.parse(localStorage.getItem(k)); return v === null || v === undefined ? d : v; } catch (e) { return d; }
+  }
   function save(k, v) {
+    if (k === K_TRACKS) return saveTracks(v);
     try { localStorage.setItem(k, JSON.stringify(v)); return true; }
-    catch (e) { toast("ذاكرة المتصفح ممتلية، امسح مسارات قديمة"); return false; }
+    catch (e) { full(); return false; }
+  }
+  function full() { toast("ذاكرة المتصفح ممتلية، امسح مسارات قديمة"); }
+  /* The saved paths: a list (names, dates), and apart from it the points of each. The points are
+     plain digits, which the phone keeps in half the room that text with Arabic in it takes, so
+     about twice as many paths fit. Read once, then kept in memory. */
+  var P_PRE = "trackme-p:", TC = { raw: undefined, list: [] };
+  function copy(t) { var x = {}; for (var key in t) x[key] = t[key]; return x; }
+  function loadTracks() {
+    var raw = rawGet(K_TRACKS);
+    if (raw !== TC.raw) {
+      var meta = [];
+      try { meta = JSON.parse(raw) || []; } catch (e) {}
+      TC.list = meta.map(function (t) {
+        var x = copy(t);
+        if (!x.pts) { try { x.pts = JSON.parse(rawGet(P_PRE + x.id)) || []; } catch (e) { x.pts = []; } }
+        return x;
+      });
+      TC.raw = raw;
+    }
+    return TC.list.map(copy);
+  }
+  function saveTracks(arr) {
+    var was = {};
+    try { (JSON.parse(rawGet(K_TRACKS)) || []).forEach(function (t) { was[t.id] = true; }); } catch (e) {}
+    var meta = arr.map(function (t) {
+      var x = copy(t);
+      if (rawGet(P_PRE + t.id) === null) {
+        try { localStorage.setItem(P_PRE + t.id, JSON.stringify(t.pts)); delete x.pts; } catch (e) {}   /* no room apart: it stays in the list */
+      } else delete x.pts;
+      return x;
+    });
+    try { localStorage.setItem(K_TRACKS, JSON.stringify(meta)); }
+    catch (e) {
+      arr.forEach(function (t) { if (!was[t.id]) try { localStorage.removeItem(P_PRE + t.id); } catch (x) {} });
+      full(); return false;
+    }
+    var keep = {};
+    arr.forEach(function (t) { keep[t.id] = true; });
+    Object.keys(was).forEach(function (id) { if (!keep[id]) try { localStorage.removeItem(P_PRE + id); } catch (e) {} });
+    TC.raw = undefined;
+    return true;
+  }
+  /* Paths saved before were kept whole in the list: their points move out, as many at a time as
+     there is room for, so it works even with the storage nearly full. */
+  function moveOut() {
+    for (var round = 0; round < 60; round++) {
+      var meta, moved = 0;
+      try { meta = JSON.parse(rawGet(K_TRACKS)) || []; } catch (e) { return; }
+      for (var i = 0; i < meta.length; i++) {
+        if (!meta[i].pts) continue;
+        try { localStorage.setItem(P_PRE + meta[i].id, JSON.stringify(meta[i].pts)); delete meta[i].pts; moved++; } catch (e) { break; }
+      }
+      if (!moved) return;
+      try { localStorage.setItem(K_TRACKS, JSON.stringify(meta)); } catch (e) { return; }
+      if (!meta.some(function (t) { return t.pts; })) return;
+    }
   }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   var toastT = 0;
@@ -117,9 +178,11 @@
   }
 
   /* ---------- where he is ---------- */
-  var G = { watch: null, fix: null, users: 0, cbs: [] };
+  var G = { watch: null, fix: null, users: 0, cbs: [], at: 0, since: 0, asked: 0, dog: 0, denied: false };
+  var GEO = { enableHighAccuracy: true, maximumAge: 0 };   /* no time limit: a slow fix is never an error that could end the watch */
   function geoErr(e) {
-    var t = e && e.code === 1 ? "الموقع مقفول. فعّله لهالصفحة من إعدادات التلفون." : "ما فيه إشارة. جرّب في مكان مفتوح.";
+    G.denied = !!(e && e.code === 1);
+    var t = G.denied ? "الموقع مقفول. فعّله لهالصفحة من إعدادات التلفون." : "ما فيه إشارة. جرّب في مكان مفتوح.";
     ["gps", "gps2", "gps3"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps bad"; $(id).textContent = t; });
   }
   function showGps() {
@@ -132,6 +195,7 @@
       head: c.heading !== null && !isNaN(c.heading) && c.speed !== null && c.speed >= 2.5 ? c.heading : null };
   }
   function onFix(p) {
+    G.at = Date.now(); G.denied = false;
     setFix(p);
     showGps();
     G.cbs.slice().forEach(function (f) { f(G.fix); });
@@ -141,7 +205,22 @@
     if (cb) G.cbs.push(cb);
     if (G.watch !== null || !navigator.geolocation) { if (!navigator.geolocation) geoErr({ code: 2 }); return; }
     showGps();
-    G.watch = navigator.geolocation.watchPosition(onFix, geoErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+    G.since = Date.now();
+    G.watch = navigator.geolocation.watchPosition(onFix, geoErr, GEO);
+    if (!G.dog) G.dog = setInterval(geoDog, 5000);
+  }
+  /* If the phone's location goes quiet (it happens after the page comes back), say so, and after
+     a minute and a half ask the phone again. */
+  function geoDog() {
+    if (G.watch === null) { clearInterval(G.dog); G.dog = 0; return; }
+    if (document.hidden || G.denied) return;
+    var quiet = Date.now() - Math.max(G.at, G.since);
+    if (quiet > 30000) ["gps", "gps2", "gps3"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps bad"; $(id).textContent = "ما فيه إشارة من " + Math.round(quiet / 1000) + " ثانية. جرّب في مكان مفتوح."; });
+    if (quiet > 90000 && Date.now() - G.asked > 90000) {
+      G.asked = Date.now();
+      try { navigator.geolocation.clearWatch(G.watch); } catch (e) {}
+      G.watch = navigator.geolocation.watchPosition(onFix, geoErr, GEO);
+    }
   }
   function watchOff(cb) {
     G.cbs = G.cbs.filter(function (f) { return f !== cb; });
@@ -162,10 +241,16 @@
   }
 
   /* Keep the screen on while recording or going back: the phone stops the location when it locks. */
-  var lock = null;
+  var lock = null, lockTold = false;
+  function noLock() {   /* this phone will not keep the screen on for a page: say how, once */
+    if (lockTold) return;
+    lockTold = true;
+    setTimeout(function () { toast("خل الشاشة شغالة: من الإعدادات، الشاشة والإضاءة، القفل التلقائي، أبداً"); }, 2600);
+  }
   function wakeOn() {
-    if (!("wakeLock" in navigator) || lock || document.hidden) return;
-    navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }, function () {});
+    if (lock || document.hidden) return;
+    if (!("wakeLock" in navigator)) { noLock(); return; }
+    navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }, noLock);
   }
   function wakeOff() { if (lock) { lock.release().catch(function () {}); lock = null; } }
   function busy() { return !!LIVE || !!GO; }
@@ -199,10 +284,12 @@
         box._D = D; box._cy = cy; M.map.invalidateSize();
       }
       M.map.dragging.disable();
+      M.map.options.touchZoom = M.map.options.doubleClickZoom = M.map.options.scrollWheelZoom = "center";
     } else {
       if (box._D) { box.style.left = box.style.top = box.style.width = box.style.height = box.style.right = box.style.bottom = ""; box._D = 0; M.map.invalidateSize(); }
       box.style.transform = "";
       M.map.dragging.enable();
+      M.map.options.touchZoom = M.map.options.doubleClickZoom = M.map.options.scrollWheelZoom = true;
     }
   }
   function area_rotate(area) {
@@ -315,7 +402,7 @@
     var M = area._map;
     if (!M) {
       box.hidden = false;
-      M = area._map = { map: L.map(box, { zoomControl: false, attributionControl: false, maxZoom: 19 }), lines: [], dots: [], me: null, fitted: false, loads: 0, errs: 0 };
+      M = area._map = { map: L.map(box, { zoomControl: false, attributionControl: false, maxZoom: 19 }), lines: [], dots: [], slines: [], sdots: [], skey: null, me: null, fitted: false, loads: 0, errs: 0 };
       /* The picture is a layer under the map; when it will not load, the map goes on without it. */
       M.tiles = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Esri" })
         .on("tileload", function () { M.loads++; })
@@ -328,17 +415,16 @@
     orientBox(area);
     area_rotate(area);
     M.map.invalidateSize();
-    M.lines.forEach(function (l) { l.remove(); }); M.dots.forEach(function (l) { l.remove(); });
     /* Leaflet takes [lat, lon] (or with a height); a point that carries a gap mark has four. */
-    var ll = function (q) { return [q[0], q[1]]; }, gx = withGaps(d.paths);
-    gx.paths = gx.paths.map(function (p) { return { pts: p.pts.map(ll), cls: p.cls, tid: p.tid }; });
-    M.lines = gx.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) {
-      if (p.cls === "saved") return L.polyline(p.pts, { color: "#8E6CEF", weight: 4, opacity: 0.9 }).on("click", function () { trackSheet(p.tid); }).addTo(M.map);
+    var ll = function (q) { return [q[0], q[1]]; };
+    var still = function (x) { return !!x.kind || x.cls === "savedend"; };
+    var lineOf = function (p) {
+      if (p.cls === "saved") return L.polyline(p.pts, { color: "#8E6CEF", weight: 4, opacity: 0.9 }).on("click", function () { trackSheet(p.tid); });
       return L.polyline(p.pts, p.cls === "line" ? { color: "#E53935", weight: 3.5, opacity: 0.95, dashArray: "9 8" } :
         p.cls === "gap" ? { color: "#C9CFCB", weight: 4, opacity: 0.95, dashArray: "1 9", lineCap: "round", className: "gapln" } :
-        p.cls === "route" ? { color: "#E0A526", weight: 5, opacity: 0.95 } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
-    });
-    M.dots = d.dots.concat(gx.dots).map(function (x) {
+        p.cls === "route" ? { color: "#E0A526", weight: 5, opacity: 0.95 } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 });
+    };
+    var dotOf = function (x) {
       var mk;
       if (x.kind) mk = L.marker(x.p, { icon: L.divIcon({ className: "mkr", html: kic(x.kind), iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false });
       else {
@@ -348,15 +434,32 @@
       if (x.label) mk.bindTooltip(x.label, { permanent: true, direction: "top", offset: [0, -14], className: "mklabel" });
       if (x.id) mk.on("click", function () { markSheet(x.id); });
       if (x.tid) mk.on("click", function () { trackSheet(x.tid); });
-      return mk.addTo(M.map);
-    });
-    if (M.me) { M.me.remove(); M.me = null; }
-    if (d.me) M.me = L.circleMarker(d.me, { radius: 8, color: "#fff", weight: 3, fillColor: "#1E88E5", fillOpacity: 1 }).addTo(M.map);
-    var all = [];
-    gx.paths.forEach(function (p) { all = all.concat(p.pts); });
-    d.dots.forEach(function (x) { all.push(x.p); });
-    if (d.me) all.push(d.me);
-    if (!all.length) return;
+      return mk;
+    };
+    var drawn = function (paths) {
+      var gx = withGaps(paths);
+      return { lines: gx.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) { return lineOf({ pts: p.pts.map(ll), cls: p.cls, tid: p.tid }); }), dots: gx.dots };
+    };
+    /* What does not change from one fix to the next (saved places, saved paths) is drawn once
+       and kept; the way being made or followed, and where he is, are drawn anew each time. */
+    M.lines.forEach(function (l) { l.remove(); }); M.dots.forEach(function (l) { l.remove(); });
+    var sp = d.paths.filter(function (p) { return p.cls === "saved"; }), sd = d.dots.filter(still);
+    var skey = JSON.stringify(sd.map(function (x) { return [x.p, x.kind, x.id, x.tid, x.label]; })) + "|" + sp.map(function (p) { return p.tid + ":" + p.pts.length; }).join(",");
+    if (M.skey !== skey) {
+      M.slines.forEach(function (l) { l.remove(); }); M.sdots.forEach(function (l) { l.remove(); });
+      var st = drawn(sp);
+      M.slines = st.lines.map(function (l) { return l.addTo(M.map); });
+      M.sdots = sd.map(function (x) { return dotOf(x).addTo(M.map); });
+      M.skey = skey;
+    }
+    var dy = drawn(d.paths.filter(function (p) { return p.cls !== "saved"; }));
+    M.lines = dy.lines.map(function (l) { return l.addTo(M.map); });
+    M.dots = d.dots.filter(function (x) { return !still(x); }).concat(dy.dots).map(function (x) { return dotOf(x).addTo(M.map); });
+    if (d.me) {
+      if (M.me) M.me.setLatLng(d.me);
+      else M.me = L.circleMarker(d.me, { radius: 8, color: "#fff", weight: 3, fillColor: "#1E88E5", fillOpacity: 1 }).addTo(M.map);
+      if (M.me._path) M.me.bringToFront();   /* above the way drawn anew (once the map has a view) */
+    } else if (M.me) { M.me.remove(); M.me = null; }
     var P = pads(area);
     /* Keep him in the middle of what the bar and the panel leave uncovered. */
     var centerOn = function (p, z) {
@@ -369,6 +472,11 @@
       return;
     }
     if (!M.fitted) {
+      var all = [];
+      d.paths.forEach(function (p) { p.pts.forEach(function (q) { all.push(ll(q)); }); });
+      d.dots.forEach(function (x) { all.push(x.p); });
+      if (d.me) all.push(d.me);
+      if (!all.length) return;
       if (all.length === 1) centerOn(all[0], 17);
       else M.map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [24, P.t], paddingBottomRight: [24, P.b], maxZoom: 17 });
       M.fitted = true;
@@ -532,6 +640,13 @@
        this stretch was not recorded. A fourth 1 marks it; it is drawn as a gap, not as the way. */
     if (last && last[2] && np[2] - last[2] >= GAP_S && dist(last, np) >= GAP_M) np.push(1);
     LIVE.pts.push(np);
+    /* A long recording is thinned as it grows: points that add nothing to its shape go (the last
+       few hundred stay as they are), so a whole day's drive still fits on the phone. */
+    if (LIVE.pts.length > (LIVE.packAt || 3000)) {
+      var cut = LIVE.pts.length - 300;
+      LIVE.pts = simplify(LIVE.pts.slice(0, cut + 1), 2).concat(LIVE.pts.slice(cut + 1));
+      LIVE.packAt = LIVE.pts.length + 1500;
+    }
 
     if (Date.now() - liveSaved > 4000) { liveSaved = Date.now(); save(K_LIVE, LIVE); }
     paintRec();
@@ -717,6 +832,7 @@
 
   /* to: "start" (back along it) or "end" (along it, as a friend drove it). */
   function goTrack(tr, to) {
+    if (!tr.pts || tr.pts.length < 2) { toast("هالمسار ما فيه نقاط"); return; }
     var route = to === "start" ? tr.pts.slice().reverse() : tr.pts.slice();
     var cum = [0];
     for (var i = 1; i < route.length; i++) cum.push(cum[i - 1] + dist(route[i - 1], route[i]));
@@ -749,7 +865,7 @@
   }
   function saveGo() {
     if (!GO) { try { localStorage.removeItem(K_GO); } catch (e) {} return; }
-    save(K_GO, { kind: GO.kind, name: GO.name, title: GO.title, goal: GO.goal, route: GO.route });
+    save(K_GO, { kind: GO.kind, tid: GO.tid || null, name: GO.name, title: GO.title, goal: GO.goal, route: GO.route });
   }
   /* Done with the destination: arrived, or cancelled. A recording it started is offered for saving. */
   function finishGo(arrived) {
@@ -1095,7 +1211,7 @@
   function gpxOf(tr) {
     return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Track me - kashtatna.github.io" xmlns="http://www.topografix.com/GPX/1/1">\n' +
       "<trk><name>" + esc(tr.name) + "</name><trkseg>\n" +
-      tr.pts.map(function (p) { return (p[3] === 1 ? "</trkseg><trkseg>\n" : "") + '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (p[2] ? "<time>" + new Date(p[2] * 1000).toISOString() + "</time>" : "") + "</trkpt>"; }).join("\n") +
+      tr.pts.map(function (p, i) { return (i && p[3] === 1 ? "</trkseg><trkseg>\n" : "") + '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (p[2] ? "<time>" + new Date(p[2] * 1000).toISOString() + "</time>" : "") + "</trkpt>"; }).join("\n") +
       "\n</trkseg></trk>\n</gpx>\n";
   }
   /* Everything in one file: the way to keep it safe, or to move it from Safari to the icon on
@@ -1103,7 +1219,7 @@
   function backupGpx() {
     var tr = load(K_TRACKS, []), mk = load(K_MARKS, []);
     var head = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Track me - kashtatna.github.io" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><desc>Track me backup</desc></metadata>\n';
-    var w = mk.map(function (m) { return '<wpt lat="' + m.lat + '" lon="' + m.lon + '"><name>' + esc(m.name) + "</name><time>" + new Date(m.at).toISOString() + "</time></wpt>"; }).join("\n");
+    var w = mk.map(function (m) { return '<wpt lat="' + m.lat + '" lon="' + m.lon + '"><name>' + esc(m.name) + "</name><time>" + new Date(m.at).toISOString() + "</time><type>" + (m.kind || "pin") + "</type></wpt>"; }).join("\n");
     var t = tr.map(function (x) {
       return "<trk><name>" + esc(x.name) + "</name><desc>" + x.at + "</desc>" + (x.imported ? "<type>file</type>" : "") + "<trkseg>\n" + x.pts.map(function (p, i) {
         var ts = p[2] ? p[2] * 1000 : i === 0 ? x.at : 0;
@@ -1116,7 +1232,7 @@
     var tr = load(K_TRACKS, []), mk = load(K_MARKS, []);
     if (!tr.length && !mk.length) { toast("ما فيه شي محفوظ"); return; }
     var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
-    shareFile("Track me " + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + ".gpx", backupGpx(), "Track me");
+    shareFile("سجل مساري " + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + ".gpx", backupGpx(), "سجّل مساري");
   }
   function shareTrack(tr) { shareFile((tr.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "track") + ".gpx", gpxOf(tr), tr.name); }
   function shareFile(name, text, title) {
@@ -1165,9 +1281,11 @@
       nT++;
     });
     pick("wpt").forEach(function (w) {
-      var p = pt(w), nm = nameOf(w) || "علامة";
+      var p = pt(w), nm = nameOf(w) || "علامة", ty = w.getElementsByTagName("type")[0], kd = ty ? ty.textContent.trim() : "";
       if (!ok(p) || marks.some(function (m) { return m.name === nm && same([m.lat, m.lon], p); })) return;
-      marks.push({ id: uid(), name: nm, lat: p[0], lon: p[1], at: p[2] ? p[2] * 1000 : Date.now() });
+      /* What the place is: as the backup kept it, or from a name like «الكشتة». */
+      if (!KINDS.some(function (x) { return x.k === kd; })) kd = (KINDS.filter(function (x) { return x.k !== "pin" && x.t === nm; })[0] || KINDS[3]).k;
+      marks.push({ id: uid(), name: nm, kind: kd, lat: p[0], lon: p[1], at: p[2] ? p[2] * 1000 : Date.now() });
       nM++;
     });
     if (!nT && !nM) { toast(pick("trk").length + pick("rte").length + pick("wpt").length ? "كل اللي في الملف موجود عندك" : "ما لقيت مسار في الملف"); return; }
@@ -1351,14 +1469,15 @@
   var awayAt = 0;
   function cutNote(s) { if (s >= GAP_S) toast("انقطع التسجيل " + gapWord(s) + " وانت برا الصفحة"); }
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) { awayAt = LIVE ? Date.now() : 0; return; }
+    if (document.hidden) { awayAt = LIVE ? Date.now() : 0; if (LIVE) { LIVE.seen = Date.now(); save(K_LIVE, LIVE); } return; }
+    G.since = Date.now();
     if (LIVE && awayAt) cutNote((Date.now() - awayAt) / 1000);
     awayAt = 0;
     if (busy()) wakeOn();
     if (LIVE) paintRec();
   });
   /* Before the phone throws the page away, keep the last points. */
-  window.addEventListener("pagehide", function () { if (LIVE) save(K_LIVE, LIVE); });
+  window.addEventListener("pagehide", function () { if (LIVE) { LIVE.seen = Date.now(); save(K_LIVE, LIVE); } });
 
   /* If the phone already lets the page know where he is, ask quietly, to sort the marks. */
   function quietFix() {
@@ -1374,30 +1493,52 @@
     save(K_MARKS, load(K_MARKS, []).filter(function (m) { return !/^بداية .+ \d{1,2}:\d\d$/.test(m.name); }));
     save("trackme-clean1", true);
   }
+  moveOut();
+  /* Ask the phone to keep what is saved here (it may otherwise clear a site not opened for a while). */
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
   paintLists();
   quietFix();
-  var live = load(K_LIVE, null), go = load(K_GO, null);
+  var live = load(K_LIVE, null), go = load(K_GO, null), back2 = false;
   if (live && live.pts) {
     LIVE = live; if (go) liveOn(); else startRec(true);
-    var lp = live.pts[live.pts.length - 1];
-    if (lp && lp[2]) setTimeout(function () { cutNote(Date.now() / 1000 - lp[2]); }, 1200);
+    back2 = true;
+    /* Away since the page was last seen, or since the last point if it closed without a word
+       (standing still adds no points, so the last point alone would claim a cut that was not). */
+    var lp = live.pts[live.pts.length - 1], lastAt = Math.max(live.seen || 0, lp && lp[2] ? lp[2] * 1000 : 0);
+    if (lastAt) setTimeout(function () { cutNote((Date.now() - lastAt) / 1000); }, 1200);
   }
   if (go && (go.goal || (go.route && go.route.length > 1))) {
     if (go.kind === "track") { go.cum = [0]; for (var gi = 1; gi < go.route.length; gi++) go.cum.push(go.cum[gi - 1] + dist(go.route[gi - 1], go.route[gi])); go.idx = -1; }
     go.brg = null;
     startGo(go, true);
+    back2 = true;
   } else if (go) saveGo();
+  /* After the page comes back by itself, the iPhone gives sound (the beep on arrival) and the
+     compass again only after one touch: they come on with the first touch anywhere. */
+  if (back2) {
+    var D0 = window.DeviceOrientationEvent, ask = D0 && typeof D0.requestPermission === "function", touched = false;
+    if (!ask && (GO || ORIENT === "head")) startHeading();
+    var once = function () {
+      document.removeEventListener("touchend", once, true); document.removeEventListener("click", once, true);
+      touched = true;
+      audioOn();
+      if (ask && (GO || ORIENT === "head")) startHeading();
+    };
+    document.addEventListener("touchend", once, true); document.addEventListener("click", once, true);
+    if (GO && ask) setTimeout(function () { if (!touched) toast("المس الشاشة مرة عشان يرجع الصوت والبوصلة"); }, 4600);
+  }
 
   /* Kept on the phone for no net. When a new version arrives, the page reloads itself once to
      show it (a recording carries on after the reload). */
   if ("serviceWorker" in navigator) {
-    var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+    var hadSW = !!navigator.serviceWorker.controller, reloaded = false, later = false;
+    var reloadNow = function () { if (reloaded) return; reloaded = true; if (LIVE) save(K_LIVE, LIVE); location.reload(); };
     navigator.serviceWorker.addEventListener("controllerchange", function () {
       if (!hadSW || reloaded) return;
-      reloaded = true;
-      if (LIVE) save(K_LIVE, LIVE);
-      location.reload();
+      /* Not in the middle of a recording, a way back or a sheet: then it waits till the page is put away. */
+      if (busy() || !$("sheet").hidden) later = true; else reloadNow();
     });
+    document.addEventListener("visibilitychange", function () { if (later && document.hidden && !busy()) reloadNow(); });
     navigator.serviceWorker.register("sw.js").then(function (reg) { reg.update().catch(function () {}); }, function () {});
   }
   window.TrackMe = { waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };

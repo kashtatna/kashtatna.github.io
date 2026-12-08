@@ -1,14 +1,24 @@
-/* Track me works without the net: its page and files are kept on the phone and served from
-   here first; with net, a newer page is fetched in the background for next time. The satellite
-   map tiles are never kept. Change V when any of FILES changes. */
-var V = "trackme-29";
-var FILES = ["./", "app.css?v=20", "app.js?v=26", "manifest.webmanifest",
+/* سجّل مساري works without the net: its page and files are kept on the phone. The page comes
+   from the net when there is net (so a new version shows at once) and from the phone when there
+   is none; its files come from the phone first. The satellite pictures are never kept.
+   Change V when any of FILES changes. */
+var V = "trackme-30";
+var FILES = ["./", "app.css?v=20", "app.js?v=27", "manifest.webmanifest",
   "../weather/vendor/leaflet.js?v=1.9.4", "../weather/vendor/leaflet.css?v=1.9.4",
   "../icon-32.png", "../icon-192.png", "../apple-touch-icon.png"];
 var FONTS = "trackme-fonts";
 
+/* Kept fresh from the site, never from the browser's own short-term copy: a page kept here must
+   ask for exactly the files kept with it, or it would open without them where there is no net.
+   If the page fetched does not ask for this app.js, the install fails and the old copy stays. */
+var APP = FILES.filter(function (f) { return /^app\.js\?/.test(f); })[0];
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(V).then(function (c) {
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: "reload" }); }))
+      .then(function () { return c.match("./"); })
+      .then(function (res) { return res.text(); })
+      .then(function (html) { if (html.indexOf(APP) < 0) throw new Error("the page is not the one these files belong to"); });
+  }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
@@ -22,13 +32,15 @@ self.addEventListener("fetch", function (e) {
      phone when there is none or the net takes more than three seconds. */
   if (r.mode === "navigate" && u.origin === location.origin) {
     e.respondWith(caches.open(V).then(function (c) {
-      var net = fetch(r).then(function (res) { if (res && res.ok) c.put("./", res.clone()); return res; });
-      e.waitUntil(net.catch(function () {}));
+      var net = fetch(r);   /* (not kept: the kept page is the one installed with its files) */
       return new Promise(function (ok) {
         var done = false;
         var give = function (res) { if (!done && res) { done = true; ok(res); } };
         var t = setTimeout(function () { c.match("./").then(give); }, 3000);
-        net.then(function (res) { clearTimeout(t); give(res); }, function () {
+        net.then(function (res) {
+          clearTimeout(t);
+          if (res && res.ok) give(res); else c.match("./").then(function (hit) { give(hit || res); });   /* the site down: the kept page */
+        }, function () {
           clearTimeout(t);
           c.match("./").then(function (hit) { give(hit || Response.error()); });
         });
@@ -37,7 +49,9 @@ self.addEventListener("fetch", function (e) {
     return;
   }
   if (u.origin === location.origin) {
-    e.respondWith(caches.match(r, { ignoreSearch: false }).then(function (hit) { return hit || fetch(r); }));
+    e.respondWith(caches.match(r).then(function (hit) {
+      return hit || fetch(r).catch(function () { return caches.match(r, { ignoreSearch: true }).then(function (any) { return any || Response.error(); }); });
+    }));
     return;
   }
   /* The Arabic font: kept after the first time, so the page looks the same in the desert. */
