@@ -742,6 +742,23 @@
     if (part.length < 2 || t < 60 || d < 50) return null;
     return d / t;   /* metres a second */
   }
+  /* How fast the distance to the place is really shrinking (Abdullah, 8 Dec 2026): over the last
+     ten minutes, the recent ones counting more (half the weight every two minutes or so), so a
+     place on his right side does not look near because he drives fast, and a turn shows within
+     a minute or two. Metres a second; 0 or less when he is not getting closer; null too early. */
+  var APPROACH_S = 600, APPROACH_TAU = 170;
+  function approachNow(target, me) {
+    if (!LIVE || !target || !me) return null;
+    var now = Date.now() / 1000, S = [];
+    LIVE.pts.forEach(function (p) { if (p[2] && now - p[2] <= APPROACH_S) S.push([p[2], dist(p, target)]); });
+    S.push([now, dist(me, target)]);
+    if (S.length < 3 || now - S[0][0] < 60) return null;
+    var sw = 0, st = 0, sr = 0;
+    S.forEach(function (x) { x[2] = Math.exp(-(now - x[0]) / APPROACH_TAU); sw += x[2]; st += x[2] * x[0]; sr += x[2] * x[1]; });
+    var mt = st / sw, mr = sr / sw, num = 0, den = 0;
+    S.forEach(function (x) { num += x[2] * (x[0] - mt) * (x[1] - mr); den += x[2] * (x[0] - mt) * (x[0] - mt); });
+    return den ? -num / den : null;
+  }
   function minsWord(n) { return n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : n <= 10 ? n + " دقايق" : n + " دقيقة"; }
   function etaWord(sec) {
     var m = Math.max(1, Math.round(sec / 60)), h = Math.floor(m / 60), r = m % 60;
@@ -786,6 +803,7 @@
   function onGoFix(f) {
     if (!GO) return;
     var me = f.p, card = document.querySelector(".go"), sub, left, off = false, here = false;
+    var tgt = GO.kind === "mark" ? GO.goal : GO.route[GO.route.length - 1];
     if (GO.kind === "mark") {
       left = dist(me, GO.goal);
       GO.brg = bearing(me, GO.goal);
@@ -817,9 +835,10 @@
     card.classList.toggle("off", off && !here);
     card.classList.toggle("here", here);
     $("goDist").textContent = here ? "وصلت" : "باقي " + distWord(left);
-    var v = here ? null : speedNow(), eta = v ? left / v : null;
-    $("goEta").hidden = !eta;
-    $("goEta").textContent = eta ? "توصل بعد " + etaWord(eta) + " تقريباً، سرعتك " + Math.round(v * 3.6) + " كيلو بالساعة" : "";
+    var v = here ? null : speedNow(), a = here || !v ? null : approachNow(tgt, me);
+    var near = a !== null && a > 0.3, eta = near ? left / a : null;   /* 0.3 m/s: about one km an hour */
+    $("goEta").hidden = !v || a === null;
+    $("goEta").textContent = $("goEta").hidden ? "" : (near ? "توصل بعد " + etaWord(eta) + " تقريباً" : "ما تقرب منها") + "، سرعتك " + Math.round(v * 3.6) + " كيلو بالساعة";
     GO.summary = here ? "وصلت" : "باقي " + distWord(left) + (eta ? "، توصل بعد " + etaWord(eta) : GO.brg !== null ? "، " + dir8(GO.brg) : "");
     paintGoBars();
     $("goSub").textContent = here ? "" : sub;
