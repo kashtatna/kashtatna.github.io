@@ -15,6 +15,8 @@
     { k: "pin", t: "غيره", svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>' }
   ];
   function kindOf(k) { for (var i = 0; i < KINDS.length; i++) if (KINDS[i].k === k) return KINDS[i]; return KINDS[3]; }
+  /* A saved path's own small picture, in the colour paths are drawn in. */
+  var TRACK_IC = '<span class="kic k-track" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg></span>';
   function kic(k) { var x = kindOf(k); return '<span class="kic k-' + x.k + '" aria-hidden="true">' + x.svg + "</span>"; }
   var K_TRACKS = "trackme-tracks", K_MARKS = "trackme-marks", K_LIVE = "trackme-live", K_GO = "trackme-go";
   var MIN_STEP = 8;        /* metres between kept points */
@@ -1014,10 +1016,10 @@
 
   /* ---------- the lists ---------- */
   var CHEV = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>';
-  function row(name, meta, fn, kind) {
+  function row(name, meta, fn, icon) {
     var li = el("li"), b = el("button"), s = el("span");
     b.type = "button";
-    if (kind) b.insertAdjacentHTML("afterbegin", kic(kind));
+    if (icon) b.insertAdjacentHTML("afterbegin", icon);
     s.appendChild(el("span", "n", name));
     (Array.isArray(meta) ? meta : [meta]).forEach(function (t) { if (t) s.appendChild(el("span", "m", t)); });
     b.appendChild(s); b.insertAdjacentHTML("beforeend", CHEV);
@@ -1031,14 +1033,14 @@
     tl.textContent = ""; ml.textContent = "";
     tr.forEach(function (t) {
       var when = t.imported ? "من ملف" : t.name === dateName(t.at) ? "" : dateName(t.at);
-      tl.appendChild(row(t.name, distWord(t.len || pathLen(t.pts)) + (when ? "، " + when : ""), function () { trackSheet(t.id); }));
+      tl.appendChild(row(t.name, distWord(t.len || pathLen(t.pts)) + (when ? "، " + when : ""), function () { trackSheet(t.id); }, TRACK_IC));
     });
     var here = G.fix && Date.now() - G.fix.t < 300000 ? G.fix.p : null;
     if (here) mk = mk.slice().sort(function (a, b) { return dist(here, [a.lat, a.lon]) - dist(here, [b.lat, b.lon]); });
     mk.forEach(function (m) {
       /* When it was saved, then how far and which way from here. */
       var meta = [m.name.indexOf(dateName(m.at)) >= 0 ? "" : dateName(m.at), here ? distWord(dist(here, [m.lat, m.lon])) + "، " + dir8(bearing(here, [m.lat, m.lon])) : ""];
-      ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }, m.kind || "pin"));
+      ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }, kic(m.kind || "pin")));
     });
     $("tracksBox").hidden = !tr.length; $("marksBox").hidden = !mk.length;
   }

@@ -46,7 +46,7 @@ button.small { min-height: 34px; padding: 4px 12px; font-size: 14px; color: var(
 .chips button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .kic { display: inline-grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 50%; color: #fff; }
 .kic svg { width: 18px; height: 18px; }
-.k-camp { background: #E07A3F; } .k-entry { background: #7E57C2; } .k-well { background: #1E88E5; } .k-pin { background: #E0A526; }
+.k-camp { background: #E07A3F; } .k-entry { background: #7E57C2; } .k-well { background: #1E88E5; } .k-pin { background: #E0A526; } .k-track { background: #2A9D84; }
 .saved li button .kic { margin-inline-end: 10px; }
 .saved li button > span:not(.kic) { flex: 1; min-width: 0; }
 .leaflet-div-icon.mkr { background: none; border: 0; }
