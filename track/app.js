@@ -252,6 +252,7 @@
     var M = area._map;
     if (!G.fix) { toast("ندوّر على موقعك…"); return; }
     if (M) { M.held = 0; M.follow = false; }
+    area.querySelector(".draw")._v = null;
     if (area._d) { area._d.me = G.fix.p; area._d.follow = true; paint(area, area._d); }
   }
 
@@ -341,16 +342,21 @@
     d.dots.forEach(function (x) { all.push(x.p); });
     if (d.me) all.push(d.me);
     if (!all.length) { svg.innerHTML = ""; return; }
-    var ref = all[0], Q = all.map(function (p) { return xy(ref, p); });
-    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    Q.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
-    var bw = W - 2 * pad, bh = Math.max(60, H - P.t - P.b), midY = P.t + bh / 2;
-    var s = Math.min(bw / Math.max(x1 - x0, 1e-6), bh / Math.max(y1 - y0, 1e-6), Math.min(bw, bh) / 150) * (ORIENT === "head" ? 0.7 : 1);
-    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    function at(p) { var q = xy(ref, p); return [(W / 2 + (q[0] - cx) * s).toFixed(1), (midY - (q[1] - cy) * s).toFixed(1)]; }
+    /* Fitted to the way and him, until his fingers move it (then it holds still, as he left it). */
+    var V = svg._v || (svg._v = { k: 1, x: 0, y: 0 }), F = svg._fit;
+    if (!V.held || !F) {
+      var ref = all[0], Q = all.map(function (p) { return xy(ref, p); });
+      var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      Q.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+      var bw = W - 2 * pad, bh = Math.max(60, H - P.t - P.b);
+      F = svg._fit = { ref: ref, W: W, midY: P.t + bh / 2, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2,
+        s: Math.min(bw / Math.max(x1 - x0, 1e-6), bh / Math.max(y1 - y0, 1e-6), Math.min(bw, bh) / 150) * (ORIENT === "head" ? 0.7 : 1) };
+    }
+    var k = F.s * V.k, ox = F.W / 2 + V.x, oy = F.midY + V.y;
+    function at(p) { var q = xy(F.ref, p); return [(ox + (q[0] - F.cx) * k).toFixed(1), (oy - (q[1] - F.cy) * k).toFixed(1)]; }
     var o = [];
-    svg._rc = [W / 2, midY];
-    o.push('<g class="rotg">');
+    svg._rc = [ox, oy];
+    o.push('<g class="zoomg"><g class="rotg">');
     var gx = withGaps(d.paths);
     gx.paths.forEach(function (p) {
       if (p.pts.length < 2) return;
@@ -362,10 +368,61 @@
       if (x.label) o.push('<text class="lbl" x="' + a[0] + '" y="' + (+a[1] - 14) + '" text-anchor="middle">' + esc(x.label) + "</text>");
     });
     if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
-    o.push("</g>");
+    o.push("</g></g>");
     svg.innerHTML = o.join("");
     area_rotate(svg.parentNode);
   }
+  /* The plain map under his fingers: one drags it, two pinch it, a double tap brings it closer.
+     While the fingers move only a transform changes; when they lift it is drawn anew. */
+  function svgGestures(svg) {
+    var pts = {}, base = null, lastTap = 0;
+    function list() { return Object.keys(pts).map(function (id) { return pts[id]; }); }
+    function frame() {
+      var l = list();
+      if (l.length > 1) return { c: [(l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2], d: Math.hypot(l[0][0] - l[1][0], l[0][1] - l[1][1]) || 1 };
+      return l.length ? { c: l[0], d: 0 } : null;
+    }
+    function now() { var f = frame(); return base && f ? { sc: base.d && f.d ? f.d / base.d : 1, c0: base.c, c1: f.c } : null; }
+    function fold(g) {
+      if (!g || !svg._fit) return;
+      var V = svg._v || (svg._v = { k: 1, x: 0, y: 0 }), sc = Math.max(0.05 / V.k, Math.min(40 / V.k, g.sc));
+      var C = [svg._fit.W / 2, svg._fit.midY];
+      V.x = g.c1[0] + sc * (C[0] + V.x - g.c0[0]) - C[0];
+      V.y = g.c1[1] + sc * (C[1] + V.y - g.c0[1]) - C[1];
+      V.k *= sc; V.held = true;
+    }
+    function pos(e) { var r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, q = vb && vb.width ? vb.width / r.width : 1; return [(e.clientX - r.left) * q, (e.clientY - r.top) * q]; }
+    function redraw() { var z = svg.querySelector(".zoomg"); if (z) z.removeAttribute("transform"); var a = svg.parentNode; if (a._d) paintSvg(svg, a._d); }
+    svg.addEventListener("pointerdown", function (e) {
+      if (!svg._fit) return;
+      fold(now());
+      pts[e.pointerId] = pos(e); base = frame(); base.t = Date.now(); base.moved = false;
+      try { svg.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    svg.addEventListener("pointermove", function (e) {
+      if (!(e.pointerId in pts)) return;
+      pts[e.pointerId] = pos(e);
+      var g = now(), z = svg.querySelector(".zoomg");
+      if (!g || !z) return;
+      if (Math.hypot(g.c1[0] - g.c0[0], g.c1[1] - g.c0[1]) > 4 || Math.abs(g.sc - 1) > 0.02) base.moved = true;
+      if (base.moved) z.setAttribute("transform", "translate(" + g.c1[0] + " " + g.c1[1] + ") scale(" + g.sc + ") translate(" + -g.c0[0] + " " + -g.c0[1] + ")");
+    });
+    function up(e) {
+      if (!(e.pointerId in pts)) return;
+      var g = now(), moved = base && base.moved, single = list().length === 1;
+      if (moved) fold(g);
+      delete pts[e.pointerId];
+      base = frame(); if (base) { base.t = Date.now(); base.moved = false; }
+      if (moved) { redraw(); return; }
+      if (single && e.type === "pointerup") {
+        if (Date.now() - lastTap < 320) { lastTap = 0; var p = pos(e); fold({ sc: 2, c0: p, c1: p }); redraw(); }
+        else lastTap = Date.now();
+      }
+    }
+    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+  }
+  /* The page itself never zooms (the iPhone would zoom the whole screen and hide the panel). */
+  ["gesturestart", "gesturechange"].forEach(function (t) { document.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false }); });
   window.addEventListener("online", function () { NET.ok = true; repaint(); });
   window.addEventListener("offline", function () { NET.ok = false; repaint(); });
   function repaint() {
@@ -386,6 +443,7 @@
     paintGoBars();
     var a = v === "rec" ? $("recArea") : v === "go" ? $("goArea") : v === "all" ? $("allArea") : null;
     if (a) {
+      a.querySelector(".draw")._v = null;   /* each time a screen opens, the plain map fits again */
       if (a._map) a._map.map.invalidateSize();
       if (a._d) paint(a, a._d);
     } else paintLists();
@@ -1201,6 +1259,7 @@
   $("goBack").addEventListener("click", back);
   $("allBack").addEventListener("click", back);
   $("allBtn").addEventListener("click", openAll);
+  AREAS.forEach(function (id) { svgGestures($(id).querySelector(".draw")); });
   $("allArea").querySelector(".draw").addEventListener("click", function (e) { var c = e.target.closest("[data-id]"); if (c) markSheet(c.getAttribute("data-id")); });
   $("goCancel").addEventListener("click", function () { finishGo(false); });
   $("goChip").addEventListener("click", function () { show("go", true); if (G.fix) onGoFix(G.fix); });
