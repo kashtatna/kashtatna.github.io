@@ -425,13 +425,13 @@
   /* ---------- marks ---------- */
   function addMark() {
     fixNow().then(function (f) {
-      var def = "علامة " + clock(new Date());
-      sheet({ title: "علّم مكانك", meta: "دقة الموقع " + Math.round(f.acc) + " متر", input: "", placeholder: def,
+      var def = "موقع " + clock(new Date());
+      sheet({ title: "احفظ موقعك", meta: "دقة الموقع " + Math.round(f.acc) + " متر", input: "", placeholder: def,
         acts: [{ t: "احفظ", main: true, fn: function (name) {
           var m = load(K_MARKS, []);
           m.unshift({ id: uid(), name: (name || "").trim() || def, lat: r5(f.p[0]), lon: r5(f.p[1]), at: Date.now() });
           if (!save(K_MARKS, m)) return false;
-          paintLists(); toast("انحفظت العلامة");
+          paintLists(); toast("انحفظ الموقع");
         } }, { t: "إلغاء" }] });
     }, function () {});
   }
@@ -887,14 +887,14 @@
     var need = function () { if (waiting) { toast("لحظة، نفتح الرابط…"); return false; } if (!got) { toast("ما فهمت الإحداثية"); return false; } return true; };
     sheet({ title: "روح لإحداثية", input: "", placeholder: "29.12345, 47.12345", ltr: true, onInput: meta, acts: [
       { t: "روح", main: true, fn: function (v) { if (!got && !waiting) meta(v); if (!need()) return false; goMark({ name: got[0].toFixed(5) + "، " + got[1].toFixed(5), lat: got[0], lon: got[1] }); } },
-      { t: "احفظها علامة", fn: function (v) {
+      { t: "احفظها في مواقعي", fn: function (v) {
         if (!got && !waiting) meta(v); if (!need()) return false;
         var p = got, def = "إحداثية " + clock(new Date());
-        sheet({ title: "اسم العلامة", input: "", placeholder: def, acts: [{ t: "احفظ", main: true, fn: function (name) {
+        sheet({ title: "اسم الموقع", input: "", placeholder: def, acts: [{ t: "احفظ", main: true, fn: function (name) {
           var mk = load(K_MARKS, []);
           mk.unshift({ id: uid(), name: (name || "").trim() || def, lat: r5(p[0]), lon: r5(p[1]), at: Date.now() });
           if (!save(K_MARKS, mk)) return false;
-          paintLists(); toast("انحفظت العلامة");
+          paintLists(); toast("انحفظ الموقع");
         } }, { t: "إلغاء" }] });
         return false;
       } },
@@ -980,7 +980,7 @@
     tracks.sort(newest); marks.sort(newest);
     if (save(K_TRACKS, tracks) && save(K_MARKS, marks)) {
       paintLists();
-      toast("انضاف " + (nT ? tracksWord(nT) : "") + (nT && nM ? " و" : "") + (nM ? (nM === 1 ? "علامة وحدة" : nM === 2 ? "علامتين" : nM + " علامات") : ""));
+      toast("انضاف " + (nT ? tracksWord(nT) : "") + (nT && nM ? " و" : "") + (nM ? (nM === 1 ? "موقع واحد" : nM === 2 ? "موقعين" : nM + " مواقع") : ""));
     }
   }
 

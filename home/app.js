@@ -16,7 +16,7 @@
   /* The adhkar tile (Abdullah reviewed the list on 8 Dec 2026). */
   var ADHKAR = true;
 
-  var LOC_KEY = "kashta-loc", WX_KEY = "kashta-wx";
+  var LOC_KEY = "kashta-loc", WX_KEY = "kashta-wx", PICK_KEY = "kashta-pick";
   var LOC_MS = 2 * 3600e3;        /* after two hours, «حدّث موقعك» shows by the place name */
   var NO_LOC_MS = 3 * 864e5;      /* after a refusal, wait three days before asking on its own */
   var WX_MS = 30 * 60e3;          /* a forecast older than half an hour is fetched again */
@@ -71,8 +71,12 @@
     } catch (e) {}
     return null;
   }
-  function saveLoc() { lsSet(LOC_KEY, JSON.stringify(S.loc)); }
+  /* Where the page is: where he is (kept in LOC_KEY), unless he picked another place from the
+     list on the place name (kept in PICK_KEY until he picks «موقعي الحين» again). */
+  function saveLoc() { if (!S.loc.picked) lsSet(LOC_KEY, JSON.stringify(S.loc)); }
   function setLoc(loc) {
+    S.real = loc;
+    if (S.loc && S.loc.picked) { lsSet(LOC_KEY, JSON.stringify(loc)); return; }
     var moved = !S.loc || S.loc.lat !== loc.lat || S.loc.lon !== loc.lon;
     S.loc = loc;
     saveLoc();
@@ -84,9 +88,48 @@
      that he taps «حدّث موقعك», which shows once the place is two hours old. */
   function due() {
     var l = S.loc;
-    return l.none && Date.now() - (l.at || 0) > NO_LOC_MS;
+    return !l.picked && l.none && Date.now() - (l.at || 0) > NO_LOC_MS;
   }
-  function stale() { return !S.loc.none && Date.now() - (S.loc.at || 0) > LOC_MS; }
+  function stale() { return !S.loc.picked && !S.loc.none && Date.now() - (S.loc.at || 0) > LOC_MS; }
+  /* The list on the place name: his own location first, then the places of the weather page, his
+     places from there, and the places he saved in Track me. */
+  function pickList() {
+    var out = [], P = (D && D.PLACES) || [];
+    var add = function (group, id, name, lat, lon, cc) { if (isFinite(lat) && isFinite(lon) && name) out.push({ group: group, id: id, name: String(name).slice(0, 40), lat: +lat, lon: +lon, cc: cc }); };
+    P.forEach(function (p) { add(p.country === "kw" ? "الكويت" : "السعودية", "p:" + p.id, p.name, p.lat, p.lon, p.country); });
+    try { (JSON.parse(lsGet("wxSaved") || "[]") || []).forEach(function (p) { add("أماكني", "w:" + p.id, p.name, p.lat, p.lon); }); } catch (e) {}
+    try { (JSON.parse(lsGet("trackme-marks") || "[]") || []).forEach(function (m) { add("مواقعي المحفوظة", "t:" + m.id, m.name, m.lat, m.lon); }); } catch (e) {}
+    return out;
+  }
+  function buildPick() {
+    var sel = $("hmPlaceSel"), list = pickList(), groups = {}, order = [];
+    list.forEach(function (x) { if (!groups[x.group]) { groups[x.group] = []; order.push(x.group); } groups[x.group].push(x); });
+    var html = '<option value="me">موقعي الحين</option>';
+    order.forEach(function (g) {
+      html += '<optgroup label="' + esc(g) + '">' + groups[g].map(function (x) { return '<option value="' + esc(x.id) + '">' + esc(x.name) + "</option>"; }).join("") + "</optgroup>";
+    });
+    sel.innerHTML = html;
+    var want = S.loc.picked ? S.loc.pickId : "me";
+    sel.value = sel.querySelector('option[value="' + want + '"]') ? want : "me";
+    S.picks = list;
+  }
+  function choose(v) {
+    if (v === "me") {
+      lsSet(PICK_KEY, "");
+      S.loc = S.real || JSON.parse(JSON.stringify(CITY));
+      S.wx = null;
+      paintPlace(); paintSky(); getWeather(true);
+      locate(true);
+      return;
+    }
+    var x = (S.picks || pickList()).filter(function (p) { return p.id === v; })[0];
+    if (!x) return;
+    var loc = { lat: x.lat, lon: x.lon, name: x.name, cc: x.cc || guessCC(x.lat, x.lon), at: Date.now(), picked: true, pickId: x.id };
+    lsSet(PICK_KEY, JSON.stringify(loc));
+    S.loc = loc; S.wx = null;
+    paintPlace(); paintSky(); getWeather(true);
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function locate(asked) {
     if (S.locating) return;
     if (!navigator.geolocation) {
@@ -127,11 +170,12 @@
     var b = $("hmPlace"), loc = S.loc;
     b.setAttribute("aria-busy", S.locating ? "true" : "false");
     $("hmPlaceName").textContent = S.locating && loc.none ? "ندوّر موقعك…" : loc.name || "موقعك";
-    var old = !S.locating && stale();
-    $("hmPlaceNote").textContent = S.locating && loc.none ? "" : loc.none ? "، اضغط وحدد موقعك" : old ? "" : loc.name ? "، موقعك" : "";
-    $("hmPlaceOld").hidden = !old;
-    b.classList.toggle("old", old);
-    b.setAttribute("aria-label", loc.none ? "حدد موقعك" : "حدّث موقعك");
+    var old = !S.locating && stale(), none = !S.locating && !loc.picked && loc.none;
+    $("hmPlaceNote").textContent = loc.picked || S.locating || loc.none || old ? "" : loc.name ? "، موقعك" : "";
+    $("hmPlaceOld").hidden = !(old || none);
+    $("hmPlaceOld").textContent = none ? "حدد موقعك" : "حدّث موقعك";
+    b.classList.toggle("old", old || none);
+    buildPick();
   }
 
   /* ---------- the weather ---------- */
@@ -998,11 +1042,16 @@
   }
 
   function start() {
-    S.loc = savedLoc() || JSON.parse(JSON.stringify(CITY));
+    S.real = savedLoc() || JSON.parse(JSON.stringify(CITY));
+    var pk = null;
+    try { pk = JSON.parse(lsGet(PICK_KEY) || "null"); } catch (e) {}
+    S.loc = pk && isFinite(pk.lat) && isFinite(pk.lon) ? pk : S.real;
     var w = savedWx();
     if (w && w.lat === S.loc.lat && w.lon === S.loc.lon && Date.now() - w.at < 6 * 3600e3) S.wx = { lat: w.lat, lon: w.lon, at: w.at, hours: w.hours };
     paintPlace();
-    $("hmPlace").addEventListener("click", function () { locate(true); });
+    $("hmPlaceOld").addEventListener("click", function () { locate(true); });
+    $("hmPlaceSel").addEventListener("focus", buildPick);
+    $("hmPlaceSel").addEventListener("change", function () { choose(this.value); });
     $("hmRain").addEventListener("click", function () { if (S.wxErr && !S.wx) getWeather(true); });
     ["hmNow", "hmNight"].forEach(function (id) {
       $(id).addEventListener("click", function () {

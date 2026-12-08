@@ -1,8 +1,8 @@
 /* Track me works without the net: its page and files are kept on the phone and served from
    here first; with net, a newer page is fetched in the background for next time. The satellite
    map tiles are never kept. Change V when any of FILES changes. */
-var V = "trackme-15";
-var FILES = ["./", "app.css?v=11", "app.js?v=14", "manifest.webmanifest",
+var V = "trackme-16";
+var FILES = ["./", "app.css?v=11", "app.js?v=15", "manifest.webmanifest",
   "../weather/vendor/leaflet.js?v=1.9.4", "../weather/vendor/leaflet.css?v=1.9.4",
   "../icon-32.png", "../icon-192.png", "../apple-touch-icon.png"];
 var FONTS = "trackme-fonts";

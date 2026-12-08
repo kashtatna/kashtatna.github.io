@@ -23,21 +23,7 @@
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function each(list, fn) { Array.prototype.forEach.call(list, fn); }
 
-    var PLACES = [
-      { id: "west", name: "السالمي", lat: 29.4411, lon: 47.3282, country: "kw" },
-      { id: "wafra", name: "الوفرة", lat: 28.6392, lon: 47.9306, country: "kw" },
-      { id: "subiya", name: "الصبية", lat: 29.60, lon: 47.90, country: "kw" },
-      { id: "dhubaiya", name: "الضباعية", lat: 28.9409, lon: 48.1959, country: "kw" },
-      { id: "khiran", name: "الخيران", lat: 28.65, lon: 48.30, country: "kw" },
-      { id: "abdali", name: "العبدلي", lat: 29.95, lon: 47.75, country: "kw" },
-      { id: "mashthoba", name: "مشذوبة", lat: 26.75, lon: 45.35, country: "sa" },
-      { id: "zulfi", name: "الزلفي", lat: 26.30, lon: 44.80, country: "sa" },
-      { id: "hail", name: "حايل", lat: 27.50, lon: 41.50, country: "sa" },
-      /* The edge of the Dahna sands nearest to Dammam, by the Riyadh road. */
-      { id: "dahna", name: "الدهناء", lat: 25.85, lon: 47.95, country: "sa" },
-      { id: "ula", name: "العلا", lat: 26.61, lon: 37.92, country: "sa" },
-      { id: "tabuk", name: "تبوك", lat: 28.40, lon: 36.57, country: "sa" }
-    ];
+    var PLACES = window.WXData.PLACES;   /* the twelve places, in data.js (the main page lists them too) */
     var COUNTRY = { kw: "الكويت", sa: "السعودية", all: "الكويت والسعودية" };
     /* Kuwait or Saudi for any point: a box around Kuwait, the rest counts as Saudi. */
     function countryOf(p) {

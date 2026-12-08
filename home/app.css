@@ -12,15 +12,19 @@
 .hero { padding: 14px 16px 16px; background: linear-gradient(160deg, #E2F0EA 0%, var(--surface) 72%); }
 :root[data-theme="dark"] .hero { background: linear-gradient(160deg, #16302A 0%, var(--surface) 72%); }
 .hm-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-button.hm-where { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin: -4px 0; padding: 0;
-  border: 0; background: none; color: var(--muted); font-size: 14px; font-weight: 500; text-align: start; }
+.hm-where { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; margin: -4px 0; padding: 0;
+  color: var(--muted); font-size: 14px; font-weight: 500; text-align: start; }
+.hm-pick { position: relative; min-width: 0; display: inline-flex; align-items: center; gap: 5px; }
+.hm-pick select { position: absolute; inset: -6px -4px; width: calc(100% + 8px); height: calc(100% + 12px); opacity: 0; font-size: 16px; cursor: pointer; }
+.hm-where .hm-chev { width: 14px; height: 14px; color: var(--muted); }
+button.hm-old { flex: none; min-height: 0; border: 0; cursor: pointer; font-family: inherit; }
 .hm-where b { color: var(--ink); font-weight: 600; }
 .hm-old { margin-inline-start: 4px; padding: 2px 10px; border-radius: 999px; background: #C62828; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .hm-where svg { width: 16px; height: 16px; flex: none; color: var(--accent); }
-.hm-where.old svg { color: #C62828; }
+.hm-where.old svg:not(.hm-chev) { color: #C62828; }
 :root[data-theme="dark"] .hm-old { background: #D84A3F; }
-:root[data-theme="dark"] .hm-where.old svg { color: #F2867B; }
-.hm-where[aria-busy="true"] svg { animation: hm-pulse 1s ease-in-out infinite alternate; }
+:root[data-theme="dark"] .hm-where.old svg:not(.hm-chev) { color: #F2867B; }
+.hm-where[aria-busy="true"] svg:not(.hm-chev) { animation: hm-pulse 1s ease-in-out infinite alternate; }
 @keyframes hm-pulse { to { opacity: .3; } }
 .hm-upd { flex: none; color: var(--muted); font-size: 13.5px; white-space: nowrap; }
 .hm-now { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
@@ -201,5 +205,5 @@ button.cmp-cam { flex: none; display: flex; align-items: center; justify-content
 body.cam-open { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hm-where[aria-busy="true"] svg { animation: none; }
+  .hm-where[aria-busy="true"] svg:not(.hm-chev) { animation: none; }
 }
