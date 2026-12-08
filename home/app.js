@@ -424,7 +424,7 @@
     tile.hidden = !ADHKAR || !window.Adhkar;
     if (tile.hidden) return;
     adhkarKey = window.Adhkar.pick(now, t.pr[0].at, t.pr[1].at);
-    $("hmAdhkarV").textContent = window.Adhkar.NAMES[adhkarKey];
+    $("hmAdhkarV").textContent = "أذكار " + window.Adhkar.NAMES[adhkarKey];
     window.Adhkar.load().then(function (d) {
       var n = d[adhkarKey].length;
       $("hmAdhkarS").textContent = n + (n > 10 ? " ذكر" : " أذكار");
@@ -555,7 +555,7 @@
       o.push('<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="' + (d % 90 ? "cd-tick" : "cd-tick4") + '"/>');
     }
     [["ش", 0], ["ق", 90], ["ج", 180], ["غ", 270]].forEach(function (c) {
-      var p = pos(c[1], 114);
+      var p = pos(c[1], sun && sun.hours ? 88 : 114);
       up.push(p);
       o.push('<g class="cd-up" transform="translate(' + p[0] + " " + p[1] + ')"><text y="8" text-anchor="middle" class="' + (c[1] ? "cd-l" : "cd-l cd-n") + '">' + c[0] + "</text></g>");
     });
@@ -564,8 +564,14 @@
       o.push('<line x1="' + w1[0] + '" y1="' + w1[1] + '" x2="' + w2[0] + '" y2="' + w2[1] + '" class="cd-wind"/>');
       o.push('<path transform="translate(' + w2[0] + " " + w2[1] + ") rotate(" + Math.round(w.dir + 180) + ')" d="M0 -12 L-11 6 L11 6 Z" class="cd-windh"/>');
     }
+    if (sun && sun.hours) sun.hours.forEach(function (x) {
+      /* Where the sun is at each whole hour it is up, written on the rim; the letters move in. */
+      var p = pos(x.az, 121);
+      up.push(p);
+      o.push('<g class="cd-up" transform="translate(' + p[0] + " " + p[1] + ')"><text y="5.5" text-anchor="middle" class="cd-hr">' + (x.h % 12 || 12) + "</text></g>");
+    });
     if (sun) {
-      var s = pos(sun.az, 132);
+      var s = pos(sun.az, sun.hours ? 143 : 132);
       o.push('<circle cx="' + s[0] + '" cy="' + s[1] + '" r="11" class="' + (sun.up ? "cd-sun" : "cd-sun cd-sunoff") + '"/>');
     }
     var k = pos(q, 74), k0 = pos(q, 20);
@@ -577,6 +583,16 @@
     C.rot = $("cmpRot");
     C.up = Array.prototype.slice.call(svg.querySelectorAll(".cd-up")).map(function (g, i) { return [g, up[i]]; });
   }
+  /* The whole hours between this sunrise and sunset (today's, or tomorrow's after sunset). */
+  function sunHours(rise, set) {
+    if (!rise || !set || !(set > rise)) return [];
+    var out = [], at = new Date(rise.getTime());
+    at.setMinutes(0, 0, 0);
+    if (at < rise) at.setHours(at.getHours() + 1);
+    for (; at < set; at = new Date(at.getTime() + 36e5))
+      out.push({ h: at.getHours(), az: SC.getPosition(at, S.loc.lat, S.loc.lon).azimuth });
+    return out;
+  }
   function setText(id, t) { if (C.text[id] !== t) { C.text[id] = t; $(id).textContent = t; } }
   function drawCompass() {
     if (!S.loc || document.body.getAttribute("data-view") !== "compass") return;
@@ -585,8 +601,9 @@
     var sp = SC.getPosition(now, loc.lat, loc.lon), up = sp.altitude > 0;
     var next = !up ? (t.rise && now < t.rise ? t.rise : t.rise1) : t.set;
     var sun = up ? { az: sp.azimuth, up: true } : next ? { az: SC.getPosition(next, loc.lat, loc.lon).azimuth, up: false } : null;
+    if (sun && C.mode === "sun") sun.hours = sunHours(now < t.set || !t.rise1 ? t.rise : t.rise1, now < t.set || !t.set1 ? t.set : t.set1);
     var w = h && h.dir !== null && h.wind !== null && h.wind >= 2 ? { dir: h.dir } : null;
-    var key = [C.mode, loc.lat, loc.lon, w ? Math.round(w.dir) : "-", sun ? Math.round(sun.az) + (sun.up ? "u" : "d") : "-"].join(",");
+    var key = [C.mode, loc.lat, loc.lon, w ? Math.round(w.dir) : "-", sun ? Math.round(sun.az) + (sun.up ? "u" : "d") + (sun.hours ? sun.hours.length + "@" + (sun.hours[0] || {}).h : "") : "-"].join(",");
     if (C.built !== key) { C.built = key; buildDial(q, w, sun); }
     var hd = C.smooth === null ? 0 : C.smooth;
     C.rot.setAttribute("transform", "rotate(" + (-hd).toFixed(1) + ")");
