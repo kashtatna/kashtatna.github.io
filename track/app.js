@@ -645,21 +645,116 @@
   }
 
   /* ---------- going to a coordinate he was sent ---------- */
-  /* Numbers as people paste them: "29.1, 47.5", Arabic digits, degrees-minutes-seconds with
-     N/E, or a Google or Apple Maps link that has the numbers in it. */
+  /* Every way a place gets passed around: "29.1, 47.5" (Arabic digits too), degrees with
+     minutes and seconds and N/E or ش/ق, a link from Google, Apple, Waze or OsmAnd, geo:,
+     a plus code, UTM or MGRS. Short Google links are opened by the backend (needs net). */
+  var OLC = "23456789CFGHJMPQRVWX", OLC_RES = [20, 1, 0.05, 0.0025, 0.000125];
+  function olcDecode(code) {
+    var c = code.toUpperCase().replace("+", "").replace(/0+$/, ""), la = -90, lo = -180, r = 20;
+    for (var i = 0; i < Math.min(c.length, 10); i += 2) {
+      r = OLC_RES[i / 2];
+      la += OLC.indexOf(c[i]) * r;
+      if (i + 1 < c.length) lo += OLC.indexOf(c[i + 1]) * r;
+    }
+    return [la + r / 2, lo + r / 2];
+  }
+  function olcEncode(la, lo) {
+    la = Math.min(89.9999999, Math.max(-90, la)) + 90; lo = ((lo + 180) % 360 + 360) % 360;
+    var out = "";
+    for (var i = 0; i < 5; i++) {
+      var r = OLC_RES[i], a = Math.floor(la / r + 1e-9), b = Math.floor(lo / r + 1e-9);
+      la -= a * r; lo -= b * r; out += OLC[a] + OLC[b];
+      if (i === 3) out += "+";
+    }
+    return out;
+  }
+  /* A short plus code ("9XGG+9X") is completed from where he is, or from Kuwait. */
+  function olcRecover(code, ref) {
+    code = code.toUpperCase();
+    var pad = 8 - code.indexOf("+");
+    if (pad <= 0) return olcDecode(code);
+    var res = Math.pow(20, 2 - pad / 2), half = res / 2;
+    var p = olcDecode(olcEncode(ref[0], ref[1]).slice(0, pad) + code);
+    if (p[0] - ref[0] > half) p[0] -= res; else if (p[0] - ref[0] < -half) p[0] += res;
+    if (p[1] - ref[1] > half) p[1] -= res; else if (p[1] - ref[1] < -half) p[1] += res;
+    return p;
+  }
+  /* UTM to latitude and longitude (WGS 84). */
+  var UA = 6378137, UF = 1 / 298.257223563, UK = 0.9996, UE2 = UF * (2 - UF), UEP = UE2 / (1 - UE2);
+  function meridian(phi) {
+    var e2 = UE2;
+    return UA * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * phi - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * phi) +
+      (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * phi) - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * phi));
+  }
+  function utmToLL(zone, south, E, N) {
+    var x = E - 500000, y = south ? N - 10000000 : N, e2 = UE2;
+    var mu = y / UK / (UA * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256));
+    var e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2));
+    var p = mu + (3 * e1 / 2 - 27 * Math.pow(e1, 3) / 32) * Math.sin(2 * mu) + (21 * e1 * e1 / 16 - 55 * Math.pow(e1, 4) / 32) * Math.sin(4 * mu) +
+      (151 * Math.pow(e1, 3) / 96) * Math.sin(6 * mu) + (1097 * Math.pow(e1, 4) / 512) * Math.sin(8 * mu);
+    var sp = Math.sin(p), cp = Math.cos(p), tp = Math.tan(p);
+    var N1 = UA / Math.sqrt(1 - e2 * sp * sp), T1 = tp * tp, C1 = UEP * cp * cp, R1 = UA * (1 - e2) / Math.pow(1 - e2 * sp * sp, 1.5), D = x / (N1 * UK);
+    var lat = p - (N1 * tp / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * UEP) * Math.pow(D, 4) / 24 +
+      (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * UEP - 3 * C1 * C1) * Math.pow(D, 6) / 720);
+    var lon = (D - (1 + 2 * T1 + C1) * Math.pow(D, 3) / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * UEP + 24 * T1 * T1) * Math.pow(D, 5) / 120) / cp;
+    return [lat / RAD, (zone - 1) * 6 - 180 + 3 + lon / RAD];
+  }
+  var BANDS = "CDEFGHJKLMNPQRSTUVWX";
+  function mgrsToLL(zone, band, sq, digits) {
+    var k = digits.length / 2, f = Math.pow(10, 5 - k);
+    var col = ["ABCDEFGH", "JKLMNPQR", "STUVWXYZ"][(zone - 1) % 3].indexOf(sq[0]);
+    var row = ("ABCDEFGHJKLMNPQRSTUV".indexOf(sq[1]) - (zone % 2 === 0 ? 5 : 0) + 20) % 20;
+    if (col < 0 || row < 0) return null;
+    var E = (col + 1) * 100000 + +digits.slice(0, k) * f + f / 2, n = row * 100000 + +digits.slice(k) * f + f / 2;
+    var bi = BANDS.indexOf(band), south = bi < 10, minLat = -80 + 8 * bi;
+    var minN = UK * meridian(Math.abs(minLat + (south ? 8 : 0)) * RAD) * (south ? -1 : 1) + (south ? 10000000 : 0) - 100000;
+    while (n < minN) n += 2000000;
+    return utmToLL(zone, south, E, n);
+  }
   function parseCoord(text) {
-    var s = String(text || "").replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 0x660; })
-      .replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 0x6F0; })
-      .replace(/\u066B/g, ".").replace(/[\u060C\u066C]/g, ",").trim();
-    try { s = decodeURIComponent(s); } catch (e) {}
+    var s = String(text || "").replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; })
+      .replace(/[۰-۹]/g, function (c) { return c.charCodeAt(0) - 0x6F0; })
+      .replace(/٫/g, ".").replace(/[،٬]/g, ",").trim();
+    if (/https?:|www\./i.test(s)) try { s = decodeURIComponent(s.replace(/\+/g, " ")); } catch (e) {}
     var num = "(-?\\d+(?:\\.\\d+)?)", m;
     var ok = function (a, b) { return isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && (a || b) ? [a, b] : null; };
+    /* Links: a dropped pin, the usual parameters, geo:, then any pair of long decimals in it. */
     if ((m = s.match(new RegExp("!3d" + num + "!4d" + num)))) return ok(+m[1], +m[2]);
-    if ((m = s.match(new RegExp("[?&](?:q|query|ll|sll|daddr|destination|coordinate|center)=(?:loc:)?\\s*" + num + "\\s*,\\s*" + num)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("[?&](?:q|query|ll|sll|daddr|destination|coordinate|center|pin|dest|to)=(?:loc:)?\\s*" + num + "\\s*,\\s*" + num)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("[?&]lat=" + num + "&(?:lon|lng|long)=" + num)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("geo:" + num + "\\s*,\\s*" + num)))) return ok(+m[1], +m[2]);
+    if (/\/maps\/dir\//.test(s)) {
+      /* Directions (/dir/from/to): the last place is where he is going, not the map's view (@). */
+      var legs = s.replace(/\/@[^/]*/, "").match(/-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+/g);
+      if (legs) { m = legs[legs.length - 1].split(","); return ok(+m[0], +m[1]); }
+    }
     if ((m = s.match(new RegExp("@" + num + "," + num)))) return ok(+m[1], +m[2]);
-    if (/https?:|www\./i.test(s)) return null;
-    /* N/S/E/W before or after the numbers of each half. */
-    var toks = s.toUpperCase().replace(/[A-Z]{2,}/g, " ").match(/[NSEW]|\d+(?:\.\d+)?|-/g) || [], hem = toks.filter(function (t) { return /^[NSEW]$/.test(t); });
+    if (/https?:|www\.|\.com\/|\.gl\//i.test(s)) {
+      m = s.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+      return m ? ok(+m[1], +m[2]) : null;
+    }
+    /* A plus code, short ones completed from here. */
+    if ((m = s.match(/(^|[^0-9A-Z])([23456789CFGHJMPQRVWX]{2,8}\+[23456789CFGHJMPQRVWX]{0,3})(?![0-9A-Z])/i)) && m[2].indexOf("+") >= 2) {
+      var ref = G.fix ? G.fix.p : [29.34, 47.68];
+      var pc = m[2].indexOf("+") === 8 ? olcDecode(m[2]) : olcRecover(m[2], ref);
+      return ok(pc[0], pc[1]);
+    }
+    var up = s.toUpperCase();
+    /* MGRS: 38R QT 89011 53318, or all run together. */
+    if ((m = up.match(/(?:^|[^0-9A-Z])(\d{1,2})\s*([C-HJ-NP-X])\s*([A-HJ-NP-Z])([A-HJ-NP-V])\s*(\d{1,5})\s*(\d{1,5})?(?![0-9A-Z])/))) {
+      var dg = m[5] + (m[6] || "");
+      if (dg.length % 2 === 0 && dg.length >= 2 && +m[1] >= 1 && +m[1] <= 60 && (!m[6] || m[5].length === m[6].length)) {
+        var g = mgrsToLL(+m[1], m[2], m[3] + m[4], dg);
+        if (g) return ok(g[0], g[1]);
+      }
+    }
+    /* UTM: 38R 789011 3253318 (easting, then northing). */
+    if ((m = up.match(/(?:^|[^0-9A-Z])(\d{1,2})\s*([C-HJ-NP-X])\s+(\d{6}(?:\.\d+)?)\s*M?\s*E?\s*,?\s+(\d{7}(?:\.\d+)?)\s*M?\s*N?(?![0-9A-Z])/))) {
+      if (+m[1] >= 1 && +m[1] <= 60) { var u = utmToLL(+m[1], BANDS.indexOf(m[2]) < 10, +m[3], +m[4]); return ok(u[0], u[1]); }
+    }
+    /* N/S/E/W (or ش ج ق غ, شمال جنوب شرق غرب) before or after the numbers of each half. */
+    var ar = up.replace(/شمالا?|ش(?![ا-ي])/g, " N ").replace(/جنوبا?|ج(?![ا-ي])/g, " S ").replace(/شرقا?|ق(?![ا-ي])/g, " E ").replace(/غربا?|غ(?![ا-ي])/g, " W ");
+    var toks = ar.replace(/[A-Z]{2,}/g, " ").match(/[NSEW]|\d+(?:\.\d+)?|-/g) || [], hem = toks.filter(function (t) { return /^[NSEW]$/.test(t); });
     var deg = function (ns, neg) { var v = (ns[0] || 0) + (ns[1] || 0) / 60 + (ns[2] || 0) / 3600; return neg ? -v : v; };
     if (hem.length === 2) {
       var pre = /^[NSEW]$/.test(toks[0]), groups = [], cur = null;
@@ -685,21 +780,57 @@
     }
     return null;
   }
+  /* A short Google link (maps.app.goo.gl, goo.gl/maps) only says where it goes when opened,
+     and a page may not open it itself; the kashta backend does, and sends back the full link. */
+  var API_URL = "https://script.google.com/macros/s/AKfycbwut5GXOptvwtevGKaK68E0LcyDpaDStXCOuZVQK2Fr-kAke0t8rQYhJ1Tw3Cou53gf4A/exec";
+  function isShort(s) { return /(?:maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|maps\.google\.com\/\?cid=|share\.google)/i.test(s); }
+  function resolveShort(url) {
+    return fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, credentials: "omit",
+      body: JSON.stringify({ fn: "resolveMapLink", args: [url] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res || !res.ok || !res.data) throw new Error("no");
+        var d = res.data, p = d.url ? parseCoord(d.url) : null;
+        if (!p && isFinite(d.lat) && isFinite(d.lon)) p = [+d.lat, +d.lon];
+        if (!p) throw new Error("no");
+        return p;
+      });
+  }
   function coordSheet() {
-    var got = null;
-    var meta = function (v) {
-      got = parseCoord(v);
+    var got = null, asked = "", waiting = false;
+    var show = function (p) {
       var mt = $("sheetMeta");
-      if (!v.trim()) { mt.textContent = ""; mt.className = "sheet-meta"; return; }
-      if (!got) { mt.textContent = /goo\.gl|maps\.app/i.test(v) ? "الرابط المختصر ما ينقرى، انسخ الأرقام نفسها" : "ما فهمت الإحداثية"; mt.className = "sheet-meta bad"; return; }
       mt.className = "sheet-meta";
-      mt.textContent = got[0].toFixed(5) + "، " + got[1].toFixed(5) + (G.fix ? " · " + distWord(dist(G.fix.p, got)) + " " + dir8(bearing(G.fix.p, got)) : "");
+      mt.textContent = p[0].toFixed(5) + "، " + p[1].toFixed(5) + (G.fix ? " · " + distWord(dist(G.fix.p, p)) + " " + dir8(bearing(G.fix.p, p)) : "");
     };
-    var need = function () { if (!got) { toast("ما فهمت الإحداثية"); return false; } return true; };
+    var meta = function (v) {
+      var mt = $("sheetMeta"), t = v.trim();
+      got = parseCoord(v);
+      waiting = false;
+      if (!t) { mt.textContent = ""; mt.className = "sheet-meta"; return; }
+      if (got) { show(got); return; }
+      var link = (t.match(/https?:\/\/\S+/) || [t])[0];
+      if (isShort(link)) {
+        if (navigator.onLine === false) { mt.textContent = "الرابط المختصر يحتاج نت، أو انسخ الأرقام نفسها"; mt.className = "sheet-meta bad"; return; }
+        waiting = true; asked = link;
+        mt.textContent = "نفتح الرابط…"; mt.className = "sheet-meta";
+        resolveShort(link).then(function (p) {
+          if (asked !== link) return;
+          waiting = false; got = p; show(p);
+        }, function () {
+          if (asked !== link) return;
+          waiting = false;
+          mt.textContent = "ما قدرنا نفتح الرابط. افتحه في قوقل ماب وانسخ الأرقام"; mt.className = "sheet-meta bad";
+        });
+        return;
+      }
+      mt.textContent = "ما فهمت الإحداثية"; mt.className = "sheet-meta bad";
+    };
+    var need = function () { if (waiting) { toast("لحظة، نفتح الرابط…"); return false; } if (!got) { toast("ما فهمت الإحداثية"); return false; } return true; };
     sheet({ title: "روح لإحداثية", input: "", placeholder: "29.12345, 47.12345", ltr: true, onInput: meta, acts: [
-      { t: "روح", main: true, fn: function (v) { meta(v); if (!need()) return false; goMark({ name: got[0].toFixed(5) + "، " + got[1].toFixed(5), lat: got[0], lon: got[1] }); } },
+      { t: "روح", main: true, fn: function (v) { if (!got && !waiting) meta(v); if (!need()) return false; goMark({ name: got[0].toFixed(5) + "، " + got[1].toFixed(5), lat: got[0], lon: got[1] }); } },
       { t: "احفظها علامة", fn: function (v) {
-        meta(v); if (!need()) return false;
+        if (!got && !waiting) meta(v); if (!need()) return false;
         var p = got, def = "إحداثية " + clock(new Date());
         sheet({ title: "اسم العلامة", input: "", placeholder: def, acts: [{ t: "احفظ", main: true, fn: function (name) {
           var mk = load(K_MARKS, []);
@@ -944,5 +1075,5 @@
   if (live && live.pts) { LIVE = live; startRec(true); }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-  window.TrackMe = { waMessage: waMessage, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
+  window.TrackMe = { waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
 })();
