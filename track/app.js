@@ -416,17 +416,36 @@
     if (s === "60.0") { s = "0.0"; m++; } if (m === 60) { m = 0; d++; }
     return d + "°" + (m < 10 ? "0" : "") + m + "'" + (s.length < 4 ? "0" : "") + s + '"' + (v >= 0 ? pos : neg);
   }
-  function message(p, title, acc) {
+  function message(p, title, acc, noLink) {
     var la = p[0].toFixed(6), lo = p[1].toFixed(6);
-    return [title + ":", "https://maps.google.com/?q=" + la + "," + lo, "", la + ", " + lo, dms(p[0], "N", "S") + " " + dms(p[1], "E", "W")]
+    return [title + ":"].concat(noLink ? [] : ["https://maps.google.com/?q=" + la + "," + lo, ""])
+      .concat([la + ", " + lo, dms(p[0], "N", "S") + " " + dms(p[1], "E", "W")])
       .concat(acc ? ["الدقة تقريباً " + Math.round(acc) + " متر"] : []).join("\n");
+  }
+  /* Is there net right now? The phone's own flag, then a tiny request that gives up fast. */
+  function netUp() {
+    if (navigator.onLine === false) return Promise.resolve(false);
+    return new Promise(function (ok) {
+      var t = setTimeout(function () { ok(false); }, 1200);
+      fetch("https://www.google.com/generate_204", { mode: "no-cors", cache: "no-store" })
+        .then(function () { clearTimeout(t); ok(true); }, function () { clearTimeout(t); ok(false); });
+    });
+  }
+  /* Without net, WhatsApp cannot make the preview of a link, and then keeps the link alone and
+     drops the rest (seen on Abdullah's iPhone, 8 Dec 2026). So with no net the message goes
+     without the link: the numbers in both forms, which work anywhere. */
+  function waMessage(p, title, acc) {
+    return netUp().then(function (up) { return message(p, title, acc, !up); });
   }
   var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var MOBILE = IOS || /Android/i.test(navigator.userAgent);
   function sendWa(text) { window.location.href = (MOBILE ? "whatsapp://send?text=" : "https://wa.me/?text=") + encodeURIComponent(text); }
   function sendSms(text) { window.location.href = "sms:" + (IOS ? "&" : "?") + "body=" + encodeURIComponent(text); }
   function sendMine(how) {
-    fixNow().then(function (f) { (how === "sms" ? sendSms : sendWa)(message(f.p, "موقعي الحين", f.acc)); }, function () {});
+    fixNow().then(function (f) {
+      if (how === "sms") sendSms(message(f.p, "موقعي الحين", f.acc));
+      else waMessage(f.p, "موقعي الحين", f.acc).then(sendWa);
+    }, function () {});
   }
 
   /* ---------- sounds: the iPhone cannot vibrate for a web page, so it beeps ---------- */
@@ -834,7 +853,7 @@
     var text = function () { return message([m.lat, m.lon], m.name); };
     sheet({ title: m.name, meta: dateName(m.at), acts: [
       { t: "ودّني له", main: true, fn: function () { goMark(m); } },
-      { t: "ارسله واتساب", fn: function () { sendWa(text()); } },
+      { t: "ارسله واتساب", fn: function () { waMessage([m.lat, m.lon], m.name).then(sendWa); } },
       { t: "ارسله برسالة نصية", fn: function () { sendSms(text()); } },
       { t: "غيّر الاسم", fn: function () { renameSheet(K_MARKS, m); return false; } },
       { t: "امسح", danger: true, fn: function () { delSheet(K_MARKS, m); return false; } },
@@ -925,5 +944,5 @@
   if (live && live.pts) { LIVE = live; startRec(true); }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-  window.TrackMe = { backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
+  window.TrackMe = { waMessage: waMessage, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
 })();
