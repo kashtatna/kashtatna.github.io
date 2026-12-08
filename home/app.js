@@ -245,7 +245,7 @@
     var wet = soon.slice(1).some(function (x) { return x.rain !== null && x.rain >= 0.1; });
     $("hmRainT").textContent = h.rain !== null && h.rain >= 0.1 ? "تمطر الحين" :
       chance < 10 && !wet ? "ما فيه مطر خلال الساعتين الياية" : "احتمال المطر خلال الساعتين الياية " + Math.max(chance, 10) + " بالمية";
-    /* «الكشتة الحين»: this hour and the two after it. «الليلة»: from 4 العصر (or now) to 8 الصبح. */
+    /* «الحين»: this hour and the two after it. «الليلة»: from 4 العصر (or now) to 8 الصبح. */
     rateRow($("hmNow"), judge(hours.slice(i, i + 3)));
     var a = hr < 6 ? i : at(0, Math.max(16, hr)), b = hr < 6 ? at(0, 8) : at(1, 8);
     rateRow($("hmNight"), judge(part(a, b)), true);
@@ -428,7 +428,7 @@
     if (!last) {
       $("hmLastK").hidden = true;
       $("hmLastN").textContent = "أنشئ كشتة";
-      $("hmLastM").textContent = "قائمة أغراض لك ولربعك، وكل واحد يقول شنو راح اييب.";
+      $("hmLastM").textContent = "";
       $("hmLastM").className = "m";
       return;
     }

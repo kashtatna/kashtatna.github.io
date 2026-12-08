@@ -761,7 +761,7 @@
         <div class="hm-ic" id="hmIcon"></div>
       </div>
       <p class="hm-rain" id="hmRain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 15a4 4 0 0 1 .6-8 5.5 5.5 0 0 1 10.5 2A3.5 3.5 0 0 1 17.5 15H7z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/></svg><span id="hmRainT"></span></p>
-      <button type="button" class="hm-rate" id="hmNow" data-q="now"><span class="lbl">الكشتة الحين</span><span class="v">…</span></button>
+      <button type="button" class="hm-rate" id="hmNow" data-q="now"><span class="lbl">الحين</span><span class="v">…</span></button>
       <button type="button" class="hm-rate" id="hmNight" data-q="tonight"><span class="lbl">الليلة<small></small></span><span class="v">…</span></button>
     </section>
     <div class="hm-grid">
@@ -866,7 +866,6 @@
           <input id="renameInput" type="text" maxlength="40" autocomplete="off">
           <button type="submit" id="renameBtn" class="secondary">غيّر الاسم</button>
         </form>
-        <p class="note">اضغط «شيله» على أي غرض ما تحتاجونه بهالكشتة، وينشال عند كل الربع. وتحت كل غرض مشترك تحدد جم واحد ييبه. وتقدر تضيف غرض أو مسؤولية لهالكشتة بس.</p>
         <form id="addItemForm" class="stackform">
           <input id="addItemName" type="text" maxlength="40" placeholder="اسم الغرض" aria-label="اسم الغرض" autocomplete="off">
           <select id="addItemSection" aria-label="القسم"></select>
@@ -881,7 +880,6 @@
         </form>
         <form id="addRoleForm" class="stackform role-form">
           <h3>مسؤولية جديدة</h3>
-          <p class="note">مثل عزبة الشاي: يمسكها شخص واحد، وأغراضها تطلع له. بعد ما تضيفها، اختارها من خانة القسم فوق وأضف أغراضها.</p>
           <input id="addRoleName" type="text" maxlength="30" placeholder="اسم المسؤولية، مثلاً عدة الشوي" aria-label="اسم المسؤولية" autocomplete="off">
           <button type="submit" id="addRoleBtn">أضف المسؤولية</button>
         </form>
@@ -907,7 +905,6 @@
 
       <section id="notInCarBox" class="card pending" hidden aria-live="polite">
         <h2>للحين مو بالسيارة</h2>
-        <p class="note">أغراض أحد قال إنها عليه، وللحين ما حطها بسيارته.</p>
         <ul id="notInCarList" class="pending-list"></ul>
       </section>
     </div>
@@ -935,7 +932,6 @@
 
     <details id="skippedBox" class="skipped-box" hidden>
       <summary id="skippedSummary">أغراض ما تحتاجها</summary>
-      <p class="note">هذي الأغراض شلتها من قائمتك. إذا احتجت شي منها، رجّعه من هني.</p>
       <ul id="skippedList" class="skip-list"></ul>
     </details>
 
@@ -945,11 +941,9 @@
 
     <details class="admin" id="adminBox">
       <summary>إدارة الكشتة</summary>
-      <p class="note">لصاحب الكشتة، برمز الإدارة اللي حطه لما سواها.</p>
       <form id="adminForm" class="stackform">
         <input id="adminPin" type="password" inputmode="numeric" maxlength="20" placeholder="رمز إدارة الكشتة" aria-label="رمز إدارة الكشتة" autocomplete="off">
         <button type="button" id="adminEdit">عدّل القائمة</button>
-        <p class="note">تشيل الأغراض اللي ما تحتاجونها بهالكشتة أو تضيف غيرها، وتتغير عند الكل. وجهازك يحفظ الرمز، فالمرة الياية تلقى الزر فوق.</p>
         <button type="submit" id="adminBtn" class="secondary">رحلة جديدة للكل</button>
         <p class="note">يمسح منو مسؤول عن شنو والوجبات الإضافية بهالكشتة بس، وتأشير كل واحد فيها يتصفّر أول ما يفتحها. الأغراض اللي كتبها كل واحد لنفسه تبقى، والكشتات الثانية ما تتأثر.</p>
       </form>
@@ -979,14 +973,12 @@
   <section id="viewCalc" class="calc" hidden aria-labelledby="calcTitle" data-view="calculator">
     <div>
       <h2 id="calcTitle">حاسبة الماچلة</h2>
-      <p class="note">الأرقام تقريبية، والوجبة السريعة ليلة الطلعة مو محسوبة.</p>
     </div>
 
     <div class="card">
       <div class="field">
         <div class="fl">
           <span class="flabel" id="lblDays">عدد الأيام</span>
-          <span class="hint">شامل يوم الطلعة ويوم العودة</span>
         </div>
         <div class="stepper">
           <button type="button" class="step" data-field="days" data-d="1" aria-label="زيادة عدد الأيام">+</button>
@@ -1028,13 +1020,11 @@
       <table class="res"><tbody id="resBody"></tbody></table>
     </div>
 
-    <p class="note">المعدلات للشخص في الوجبة: 4 بيضات وخبزتين في الريوق، و120 غرام عيش مع نص دجاجة أو 350 غرام لحم بالعظم في الغدا والعشا. وللشخص في كل يوم من أيام الطلعة: كيسين بطاط و3 ككاوات.</p>
   </section>
 
   <section id="viewWeather" class="calc" hidden aria-labelledby="weatherTitle" data-view="weather">
     <div>
       <h2 id="weatherTitle">حالة الجو</h2>
-      <p class="note">اختار المكان والوقت، ونقولك الجو شلون للكشتة.</p>
     </div>
     <div class="wx" id="wxRoot"></div>
   </section>
@@ -1042,13 +1032,11 @@
   <section id="viewLinks" class="calc" hidden aria-labelledby="linksTitle" data-view="links">
     <div>
       <h2 id="linksTitle">روابط مفيدة</h2>
-      <p class="note">أدلة وأدوات تنفعك بالكشتة.</p>
     </div>
     <div class="card">
       <a class="lk-main" href="plan.html">
         <span class="lk-text">
           <strong>خطط حق رحلتك</strong>
-          <span class="note">حط وجهاتك وأيامك، ويرتب لك الرحلة بأقصر مسافة، يوم بيوم.</span>
         </span>
         <span class="lk-go">فتح<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></span>
       </a>
@@ -1058,7 +1046,6 @@
       <a class="lk-main" href="https://apps.apple.com/us/app/gaia-gps-mobile-trail-maps/id1201979492?ppid=9d83a03c-4232-4c79-88cb-0b1542ee9add" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>Gaia GPS</strong>
-          <span class="note">خرايط تنزّلها وتشتغل بدون نت، تسجّل طريقك وتحفظ نقاط المكشات وترجع لها.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
@@ -1067,7 +1054,6 @@
       <a class="lk-main" href="https://rahalteam.com" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>خرايط رحّال</strong>
-          <span class="note">خرايط البر بالسعودية تشتغل بدون نت، فيها الفياض والأودية والدروب ومصادر الماي. تنشرى مرة وحدة.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
@@ -1077,7 +1063,6 @@
       <a class="lk-main" href="https://apps.apple.com/us/app/nomad-esim-prepaid-data-plan/id1521602300?ppid=4a6ca836-0578-4ea1-bfde-c8cf8fedacd7" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>Nomad</strong>
-          <span class="note">شريحة إلكترونية بباقات نت مسبقة الدفع، تشتريها وتفعّلها من التلفون قبل لا تطلع.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
@@ -1087,7 +1072,6 @@
       <a class="lk-main" href="https://apps.apple.com/us/app/holafly-esim-unlimited-data/id1629600786" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>Holafly</strong>
-          <span class="note">شريحة إلكترونية بنت مفتوح على عدد الأيام اللي تختارها.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
@@ -1097,7 +1081,6 @@
       <a class="lk-main" href="https://apps.apple.com/us/app/usim-esim-unlimited-data/id6502586159" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>USIM</strong>
-          <span class="note">شريحة إلكترونية بنت مفتوح على عدد الأيام اللي تختارها.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
@@ -1108,18 +1091,15 @@
       <a class="lk-main" href="https://apps.apple.com/us/app/%D8%A8%D9%84%D8%A7%D9%84-bilal/id1461237208" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>Bilal</strong>
-          <span class="note">مواقيت الصلاة واتجاه القبلة.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
     </div>
-    <p class="note lk-hint">الروابط اللي فوق لتطبيقات الآيفون.</p>
     <h3 class="lk-group">الماي</h3>
     <div class="card">
       <a class="lk-main" href="https://maps.app.goo.gl/gN8q9vVYWcdsoQA58?g_st=i" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>أماكن تعبئة الماي بالسعودية</strong>
-          <span class="note">خريطة فيها الأماكن اللي تعبّي منها ماي، تفتح على خرايط قوقل.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
@@ -1129,7 +1109,6 @@
       <a class="lk-main" href="shuwaikh.html">
         <span class="lk-text">
           <strong>محلات الشويخ المهمة</strong>
-          <span class="note">عشر محلات: براغي، حدادة، هوا وكوبلنقات، كهربا، كبس هوزات، وتصليح سطابات ودعمات وبلاستيك.</span>
         </span>
         <span class="lk-go">فتح<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></span>
       </a>
@@ -1139,7 +1118,6 @@
       <a class="lk-main" href="guides/central.pdf" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>دليل كشتات المنطقة الوسطى</strong>
-          <span class="note">61 موقع بالرياض والقصيم. من مختصر رحّال.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
@@ -1148,7 +1126,6 @@
       <a class="lk-main" href="guides/north.pdf" target="_blank" rel="noopener">
         <span class="lk-text">
           <strong>دليل كشتات منطقة الشمال</strong>
-          <span class="note">35 موقع بحائل والجوف والحدود الشمالية وتبوك. من مختصر رحّال.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>فتح</span>
       </a>
@@ -1157,11 +1134,9 @@
       <a class="lk-main" href="knots.html" download="دليل-الربطات.html">
         <span class="lk-text">
           <strong>دليل الربطات</strong>
-          <span class="note">ربطات البر بالصور خطوة خطوة: حبال الخيمة، تثبيت الحمولة، وصل حبلين، ولف الحبل.</span>
         </span>
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>تنزيل</span>
       </a>
-      <p class="note lk-hint">ينزل الملف على تلفونك ويبقى معاك. بعدها تلقاه بالتنزيلات، ويفتح بدون نت.</p>
     </div>
   </section>
 </div>
@@ -1747,8 +1722,7 @@
         entriesOf(sec, 0).forEach(function (e) { eul.appendChild(editRow(e, et)); });
         ec.appendChild(eul);
       } else {
-        ec.appendChild(el("p", "note", "ما فيها أغراض للحين. اختارها من خانة القسم فوق وأضف أغراضها."));
-      }
+        }
       return ec;
     }
     var holders = SHARED.claims[key] || [];
@@ -1886,7 +1860,7 @@
 
     if (roles.length) {
       var rb = el("section", "block");
-      rb.appendChild(blockHead("المسؤوليات", "كل وحدة يمسكها شخص واحد، وأغراضها تطلع له هو."));
+      rb.appendChild(blockHead("المسؤوليات"));
       roles.forEach(function (sec) {
         rb.appendChild(roleCard(sec, tally, extras.filter(function (k) { return k.parent === sec.name; })));
       });
@@ -1896,12 +1870,11 @@
 
     if (foods.length || looseExtras.length) {
       var fb = el("section", "block");
-      fb.appendChild(blockHead("الماچلة", "كل صنف يكفي واحد اييبه. اضغط «عليّ» على اللي بتشتريه، وأشّر عليه لما تحطه بالسيارة."));
+      fb.appendChild(blockHead("الماچلة"));
       foods.forEach(function (sec) { fb.appendChild(groupEl(sec.name, "h3", entriesOf(sec), tally)); });
       if (looseExtras.length && !EDIT) {
         var ex = el("div", "duty");
         ex.appendChild(el("span", "q-text", "وجبات إضافية"));
-        ex.appendChild(el("p", "note", "شغّل الوجبة إذا قررتوا تسوونها، وتطلع أصنافها للكل."));
         var seg = el("div", "seg wrap");
         looseExtras.forEach(function (sec) {
           var on = SHARED.extras.indexOf(sec.name) >= 0;
@@ -1925,7 +1898,7 @@
     /* Shared items (one or two people bring them) go to «الأغراض المشتركة»; what everyone brings
        for themselves goes to «أغراضي الخاصة». */
     var gb = el("section", "block");
-    gb.appendChild(blockHead("الأغراض", "اضغط «عليّ» على اللي بتييبه، وأشّر عليه لما تحطه بالسيارة."));
+    gb.appendChild(blockHead("الأغراض"));
     var anyShared = false;
     gear.forEach(function (sec) {
       var shared = entriesOf(sec).filter(function (e) { return e.need > 0; });
@@ -1935,7 +1908,6 @@
     });
     hideIfDone(gb, ":scope > section.group:not([hidden])");
     if (anyShared) sharedList.appendChild(gb);
-    list.appendChild(el("p", "note", "كل واحد اييب حق نفسه. أشّر على الغرض أول ما تحطه بالسيارة."));
     gear.forEach(function (sec) {
       var own = entriesOf(sec).filter(function (e) { return e.need === 0; });
       if (own.length) list.appendChild(groupEl(sec.name, "h2", own, tally));
@@ -2122,7 +2094,6 @@
       });
       li.appendChild(del);
     });
-    cg.appendChild(el("p", "note", "تطلع لك بس، وتبقى للطلعات الياية."));
     cg.hidden = false;
     list.appendChild(cg);
   }
@@ -2146,7 +2117,6 @@
         mine.appendChild(el("p", "note", pending ? "باقي " + pending + " للحين مو بسيارتك." : "كل اللي عليك بسيارتك."));
       }
     } else {
-      mine.appendChild(el("p", "note", "ما أخذت شي بعد. اضغط «عليّ» على أي غرض أو مسؤولية في «الأغراض المشتركة»، ويطلع هنا."));
     }
 
     /* Everything someone took that is not in their car yet, by person. */
@@ -2750,7 +2720,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=3";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=8", "weather/data.js?v=1", "weather/app.js?v=9"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=8", "weather/data.js?v=1", "weather/app.js?v=10"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -3476,6 +3446,6 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=1" defer></script>
+<script src="home/app.js?v=2" defer></script>
 </body>
 </html>
