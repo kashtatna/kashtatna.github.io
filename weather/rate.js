@@ -130,6 +130,8 @@
     var half = Math.acos(Math.max(-1, Math.min(1, c))) / rad / 15;
     SUN = { rise: noon - half, set: noon + half };
   }
+  /* Is the sun up for most of this hour (a Kuwait-time hour of the day)? */
+  function isDayHour(h) { if (!SUN) place(29.37, 47.98); return h + 0.5 >= SUN.rise && h + 0.5 < SUN.set; }
   /* "7 المغرب", "12 بالليل", "5 الفجر"… An hour goes with the part of the day most of it is in. */
   function hourLabel(h, min) {
     if (!SUN) place(29.37, 47.98);
@@ -396,7 +398,7 @@
     T: T, GREEN: GREEN, YELLOW: YELLOW, RED: RED, LABELS: LABELS, DAYS: DAYS,
     rateHour: rateHour, overall: overall, reasons: reasons, details: details, confidence: confidence,
     splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord, weightOf: weightOf, gradeOf: gradeOf,
-    hourLabel: hourLabel, place: place, timeLabel: timeLabel, dayName: dayName, ownDay: ownDay, dirName: dirName, mainDir: mainDir,
+    hourLabel: hourLabel, place: place, isDayHour: isDayHour, timeLabel: timeLabel, dayName: dayName, ownDay: ownDay, dirName: dirName, mainDir: mainDir,
     degrees: degrees, dustWord: dustWord, skyWord: skyWord
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

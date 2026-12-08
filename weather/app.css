@@ -44,8 +44,13 @@
     display: flex; flex-direction: column; gap: 10px; padding: 14px;
     background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
   }
-  .wx .ctry { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .wx .ctry button { font-weight: 600; }
+  .wx { --cloud-a: #D3DAD4; --cloud-b: #A9B4AC; }
+  :root[data-theme="dark"] .wx { --cloud-a: #5F6B65; --cloud-b: #46514B; }
+  .wx .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .wx .placesel { display: block; }
+  .wx .sel.placesel select { width: 100%; font-size: 17px; font-weight: 600; min-height: 48px; }
+  .wx .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; font-size: 14px; }
+  .wx .acts button svg { width: 22px; height: 22px; }
   .wx .scope { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
   .wx .scope button { min-height: 36px; padding: 4px 6px; font-size: 14px; }
   .wx .places, .wx .quick, .wx .layers, .wx .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -93,6 +98,10 @@
 
   .wx .verdict { border: 2px solid var(--lv, var(--line)); }
   .wx .vwhere { margin: 0; color: var(--muted); font-size: 15px; }
+  .wx .vtop { display: flex; align-items: center; gap: 12px; }
+  .wx .vmain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .wx .vicon { flex: none; width: 76px; height: 76px; }
+  .wx .vicon svg, .wx .cic svg, .wx dl.rows dt.ic svg { width: 100%; height: 100%; display: block; }
   .wx .vhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .wx .vlabel { font-size: 38px; font-weight: 700; line-height: 1.15; color: var(--lv, var(--ink)); }
   .wx .vlabel.small { font-size: 26px; line-height: 1.3; }
@@ -108,6 +117,8 @@
   .wx dl.rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 16px; }
   .wx dl.rows dt { color: var(--muted); font-weight: 600; }
   .wx dl.rows dd { margin: 0; }
+  .wx dl.rows { align-items: center; }
+  .wx dl.rows dt.ic { position: relative; width: 26px; height: 26px; }
 
   .wx .strip { display: flex; gap: 4px; overflow-x: auto; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; }
   .wx .cell {
@@ -127,6 +138,7 @@
   .wx .cell[aria-pressed="true"] { background: none; color: var(--ink); }
   .wx .cell[aria-pressed="true"] b { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink); }
   .wx .cell .chr { font-size: 12px; line-height: 1; color: var(--muted); }
+  .wx .cell .cic { width: 26px; height: 26px; }
   .wx .hourinfo { min-height: 48px; }
 
   .wx .rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

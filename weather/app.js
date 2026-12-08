@@ -6,7 +6,7 @@
   "use strict";
   /* Where this file lives, so the map library loads from here on any page. */
   var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/[^/]*$/, "");
-  var TEMPLATE = "  <div class=\"wx-tabs\" role=\"tablist\" aria-label=\"حالة الجو\">\n    <button type=\"button\" class=\"wx-tab\" role=\"tab\" id=\"wx-tabCheck\" aria-controls=\"wx-viewCheck\" aria-selected=\"true\">التوقع</button>\n    <button type=\"button\" class=\"wx-tab\" role=\"tab\" id=\"wx-tabMap\" aria-controls=\"wx-viewMap\" aria-selected=\"false\">الخريطة</button>\n  </div>\n<div id=\"wx-viewCheck\" class=\"view\" role=\"tabpanel\" aria-labelledby=\"wx-tabCheck\">\n  <div class=\"card\">\n    <h2 class=\"mini\">وين؟</h2>\n    <div class=\"ctry\" id=\"wx-ctry\" role=\"group\" aria-label=\"الدولة\">\n      <button type=\"button\" data-c=\"kw\" aria-pressed=\"false\">الكويت</button>\n      <button type=\"button\" data-c=\"sa\" aria-pressed=\"false\">السعودية</button>\n    </div>\n    <div class=\"places\" id=\"wx-places\" role=\"group\" aria-label=\"المكان\"></div>\n    <div class=\"acts\">\n      <button type=\"button\" id=\"wx-meBtn\" aria-pressed=\"false\"><span id=\"wx-meText\">موقعي الحين</span></button>\n      <button type=\"button\" id=\"wx-pickBtn\" aria-pressed=\"false\">من الخريطة</button>\n      <button type=\"button\" id=\"wx-compareBtn\" aria-pressed=\"false\" aria-label=\"قارن المناطق\">قارن الكل</button>\n    </div>\n    <form class=\"search\" id=\"wx-searchForm\" role=\"search\">\n      <input type=\"search\" id=\"wx-q\" placeholder=\"اسم مكان أو إحداثية\" enterkeyhint=\"search\" autocomplete=\"off\" aria-label=\"اسم المكان\">\n      <button type=\"submit\">دوّر</button>\n    </form>\n    <div class=\"results\" id=\"wx-results\" hidden></div>\n    <div class=\"placebar\" id=\"wx-placeBar\" hidden></div>\n    <h2 class=\"mini\">متى؟</h2>\n    <div class=\"quick\" id=\"wx-quick\" role=\"group\" aria-label=\"وقت سريع\">\n      <button type=\"button\" data-q=\"now\" aria-pressed=\"false\">الحين</button><button type=\"button\" data-q=\"tonight\" aria-pressed=\"false\">الليلة</button>\n      <button type=\"button\" data-q=\"tomorrow\" aria-pressed=\"false\">باجر</button>\n      <button type=\"button\" data-q=\"weekend\" aria-pressed=\"false\">الويكند</button>\n    </div>\n    <div class=\"when\">\n      <span class=\"lab\" id=\"wx-labFrom\">من</span>\n      <span class=\"sel\"><select id=\"wx-day\" aria-labelledby=\"wx-labFrom\"></select></span>\n      <span class=\"sel\"><select id=\"wx-from\" aria-label=\"ساعة البداية\"></select></span>\n      <span class=\"lab\" id=\"wx-labTo\">لين</span>\n      <span class=\"sel\"><select id=\"wx-toDay\" aria-labelledby=\"wx-labTo\"></select></span>\n      <span class=\"sel\"><select id=\"wx-to\" aria-label=\"ساعة النهاية\"></select></span>\n    </div>\n    <p class=\"note\" id=\"wx-span\"></p>\n  </div>\n\n  <div id=\"wx-out\" class=\"view\" aria-live=\"polite\"></div>\n\n  <div class=\"foot\">\n    <p class=\"src\"><span id=\"wx-updated\"></span> <button type=\"button\" class=\"linkish\" id=\"wx-refresh\" hidden>حدّث</button></p>\n    <p class=\"src\">مصدر البيانات:</p>\n    <p class=\"src\" dir=\"ltr\" lang=\"en\"><a href=\"https://open-meteo.com/\" rel=\"noopener\">Open-Meteo</a> · <a href=\"https://atmosphere.copernicus.eu/\" rel=\"noopener\">Copernicus CAMS</a> · <a href=\"https://www.openstreetmap.org/copyright\" rel=\"noopener\">OpenStreetMap</a></p>\n  </div>\n</div>\n\n<section id=\"wx-viewMap\" class=\"view\" role=\"tabpanel\" aria-labelledby=\"wx-tabMap\" hidden>\n  <div class=\"layers\" id=\"wx-layers\" role=\"group\" aria-label=\"طبقة الخريطة\">\n    <button type=\"button\" data-o=\"rain\" aria-pressed=\"true\">المطر والرعد</button>\n    <button type=\"button\" data-o=\"clouds\" aria-pressed=\"false\">الغيوم</button>\n    <button type=\"button\" data-o=\"wind\" aria-pressed=\"false\">الهوا</button>\n  </div>\n  <p class=\"note\" id=\"wx-mapWhere\"></p>\n  <div class=\"mapbox\"><iframe id=\"wx-map\" title=\"خريطة المطر والغيوم\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen></iframe></div>\n  \n</section>\n<div class=\"picker\" id=\"wx-picker\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wx-pickTitle\" hidden>\n<div class=\"pk-head\">\n  <h2 id=\"wx-pickTitle\">اختار مكان الكشتة</h2>\n  <button type=\"button\" class=\"pk-close\" id=\"wx-pickClose\" aria-label=\"سكّر الخريطة\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button>\n</div>\n<div class=\"pk-map\" id=\"wx-pickMap\" dir=\"ltr\"></div>\n<div class=\"pk-foot\"><button type=\"button\" class=\"pk-ok\" id=\"wx-pickOk\" disabled>اعتمد هالمكان</button></div>\n</div>\n<div id=\"wx-toast\" class=\"toast\" role=\"status\" aria-live=\"polite\" hidden></div>\n";
+  var TEMPLATE = "  <div class=\"wx-tabs\" role=\"tablist\" aria-label=\"حالة الجو\">\n    <button type=\"button\" class=\"wx-tab\" role=\"tab\" id=\"wx-tabCheck\" aria-controls=\"wx-viewCheck\" aria-selected=\"true\">التوقع</button>\n    <button type=\"button\" class=\"wx-tab\" role=\"tab\" id=\"wx-tabMap\" aria-controls=\"wx-viewMap\" aria-selected=\"false\">الخريطة</button>\n  </div>\n<div id=\"wx-viewCheck\" class=\"view\" role=\"tabpanel\" aria-labelledby=\"wx-tabCheck\">\n  <div class=\"card\">\n    <h2 class=\"mini\">وين؟</h2>\n    <span class=\"sel placesel\"><select id=\"wx-place\" aria-label=\"المكان\"></select></span>\n    <div class=\"acts\">\n      <button type=\"button\" id=\"wx-meBtn\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"6.5\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"currentColor\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3\"/></svg><span id=\"wx-meText\">موقعي الحين</span></button>\n      <button type=\"button\" id=\"wx-pickBtn\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg><span>من الخريطة</span></button>\n      <button type=\"button\" id=\"wx-compareBtn\" aria-pressed=\"false\" aria-label=\"قارن المناطق\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 20V11M12 20V4M19 20v-6\"/></svg><span>قارن الكل</span></button>\n    </div>\n    <form class=\"search\" id=\"wx-searchForm\" role=\"search\">\n      <input type=\"search\" id=\"wx-q\" placeholder=\"اسم مكان أو إحداثية\" enterkeyhint=\"search\" autocomplete=\"off\" aria-label=\"اسم المكان\">\n      <button type=\"submit\">دوّر</button>\n    </form>\n    <div class=\"results\" id=\"wx-results\" hidden></div>\n    <div class=\"placebar\" id=\"wx-placeBar\" hidden></div>\n    <h2 class=\"mini\">متى؟</h2>\n    <div class=\"quick\" id=\"wx-quick\" role=\"group\" aria-label=\"وقت سريع\">\n      <button type=\"button\" data-q=\"now\" aria-pressed=\"false\">الحين</button><button type=\"button\" data-q=\"tonight\" aria-pressed=\"false\">الليلة</button>\n      <button type=\"button\" data-q=\"tomorrow\" aria-pressed=\"false\">باجر</button>\n      <button type=\"button\" data-q=\"weekend\" aria-pressed=\"false\">الويكند</button>\n    </div>\n    <div class=\"when\">\n      <span class=\"lab\" id=\"wx-labFrom\">من</span>\n      <span class=\"sel\"><select id=\"wx-day\" aria-labelledby=\"wx-labFrom\"></select></span>\n      <span class=\"sel\"><select id=\"wx-from\" aria-label=\"ساعة البداية\"></select></span>\n      <span class=\"lab\" id=\"wx-labTo\">لين</span>\n      <span class=\"sel\"><select id=\"wx-toDay\" aria-labelledby=\"wx-labTo\"></select></span>\n      <span class=\"sel\"><select id=\"wx-to\" aria-label=\"ساعة النهاية\"></select></span>\n    </div>\n    <p class=\"note\" id=\"wx-span\"></p>\n  </div>\n\n  <div id=\"wx-out\" class=\"view\" aria-live=\"polite\"></div>\n\n  <div class=\"foot\">\n    <p class=\"src\"><span id=\"wx-updated\"></span> <button type=\"button\" class=\"linkish\" id=\"wx-refresh\" hidden>حدّث</button></p>\n    <p class=\"src\">مصدر البيانات:</p>\n    <p class=\"src\" dir=\"ltr\" lang=\"en\"><a href=\"https://open-meteo.com/\" rel=\"noopener\">Open-Meteo</a> · <a href=\"https://atmosphere.copernicus.eu/\" rel=\"noopener\">Copernicus CAMS</a> · <a href=\"https://www.openstreetmap.org/copyright\" rel=\"noopener\">OpenStreetMap</a></p>\n  </div>\n</div>\n\n<section id=\"wx-viewMap\" class=\"view\" role=\"tabpanel\" aria-labelledby=\"wx-tabMap\" hidden>\n  <div class=\"layers\" id=\"wx-layers\" role=\"group\" aria-label=\"طبقة الخريطة\">\n    <button type=\"button\" data-o=\"rain\" aria-pressed=\"true\">المطر والرعد</button>\n    <button type=\"button\" data-o=\"clouds\" aria-pressed=\"false\">الغيوم</button>\n    <button type=\"button\" data-o=\"wind\" aria-pressed=\"false\">الهوا</button>\n  </div>\n  <p class=\"note\" id=\"wx-mapWhere\"></p>\n  <div class=\"mapbox\"><iframe id=\"wx-map\" title=\"خريطة المطر والغيوم\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen></iframe></div>\n  \n</section>\n<div class=\"picker\" id=\"wx-picker\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wx-pickTitle\" hidden>\n<div class=\"pk-head\">\n  <h2 id=\"wx-pickTitle\">اختار مكان الكشتة</h2>\n  <button type=\"button\" class=\"pk-close\" id=\"wx-pickClose\" aria-label=\"سكّر الخريطة\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button>\n</div>\n<div class=\"pk-map\" id=\"wx-pickMap\" dir=\"ltr\"></div>\n<div class=\"pk-foot\"><button type=\"button\" class=\"pk-ok\" id=\"wx-pickOk\" disabled>اعتمد هالمكان</button></div>\n</div>\n<div id=\"wx-toast\" class=\"toast\" role=\"status\" aria-live=\"polite\" hidden></div>\n";
   var LOADING = "<div class=\"card loading\" role=\"status\"><svg class=\"gear\" viewBox=\"0 0 100 100\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linejoin=\"round\" fill-rule=\"evenodd\" d=\"M41.9 14.92L43.88 6.43A44 44 0 0 1 56.12 6.43L58.1 14.92A36 36 0 0 1 69.08 19.47L76.48 14.86A44 44 0 0 1 85.14 23.52L80.53 30.92A36 36 0 0 1 85.08 41.9L93.57 43.88A44 44 0 0 1 93.57 56.12L85.08 58.1A36 36 0 0 1 80.53 69.08L85.14 76.48A44 44 0 0 1 76.48 85.14L69.08 80.53A36 36 0 0 1 58.1 85.08L56.12 93.57A44 44 0 0 1 43.88 93.57L41.9 85.08A36 36 0 0 1 30.92 80.53L23.52 85.14A44 44 0 0 1 14.86 76.48L19.47 69.08A36 36 0 0 1 14.92 58.1L6.43 56.12A44 44 0 0 1 6.43 43.88L14.92 41.9A36 36 0 0 1 19.47 30.92L14.86 23.52A44 44 0 0 1 23.52 14.86L30.92 19.47A36 36 0 0 1 41.9 14.92ZM65 50 A15 15 0 1 0 35 50 A15 15 0 1 0 65 50 Z\"/></svg><span>نجيب حالة الجو…</span></div>";
 
   function mount(root) {
@@ -314,6 +314,29 @@
       if (h.dust !== null) p.push("الغبار " + dustShort(h.dust));
       return WX.timeLabel(h.time, true, dayWordIso) + ": " + WX.LABELS[r.level] + ". " + p.join("، ") + ".";
     }
+    /* The sky in pictures (weather/sky.js), when it is loaded. */
+    function dayOf(h) { return WX.isDayHour(+h.time.slice(11, 13)); }
+    function skyIcon(kind) { return window.Sky ? window.Sky.ICONS[kind] || "" : ""; }
+    function rowMark(label, o) {
+      var Sk = window.Sky;
+      if (!Sk) return "";
+      if (label === "الحرارة") return Sk.MARKS.temp;
+      if (label === "الهوا") {
+        var x = 0, y = 0;
+        o.slice.forEach(function (h) { if (h.wind !== null && h.dir !== null) { x += h.wind * Math.sin(h.dir * Math.PI / 180); y += h.wind * Math.cos(h.dir * Math.PI / 180); } });
+        var d = x || y ? Math.atan2(x, y) * 180 / Math.PI : null;
+        /* Like the wind tile on the main page: the arrow goes the way the wind blows. */
+        return d === null ? Sk.MARKS.wind : Sk.MARKS.wind.replace("<svg ", '<svg style="transform:rotate(' + Math.round(d + 180) + 'deg)" ');
+      }
+      if (label === "الغيوم") {
+        var calm = o.slice.map(function (h) { return { cloud: h.cloud, time: h.time, code: null, rain: null, dust: null, vis: null, wind: null, gust: null }; });
+        return Sk.ICONS[Sk.over(calm, dayOf)[0]];
+      }
+      if (label === "المطر") return Sk.MARKS.rain;
+      if (label === "الغبار") return Sk.ICONS.dust;
+      if (label === "الرطوبة") return Sk.MARKS.damp;
+      return "";
+    }
     function cells(o) {
       /* A day name sits over the first hour of each day; it is dropped when the next one is too
          close to fit (a stretch that starts at 11 بالليل). */
@@ -326,7 +349,7 @@
         var top = show[i] ? dayWordIso(WX.ownDay(h.time)) : "";
         return '<button type="button" class="cell" data-i="' + i + '" data-l="' + lv + '" aria-pressed="false" aria-label="' +
           esc(WX.timeLabel(h.time, true, dayWordIso) + "، " + WX.LABELS[lv]) + '"><span class="cday" aria-hidden="true">' + esc(top) +
-          '</span><b aria-hidden="true">' + rnd(h.wind) + '</b><span class="chr" aria-hidden="true">' + (hr % 12 || 12) + "</span></button>";
+          '</span><span class="cic" aria-hidden="true">' + (window.Sky ? skyIcon(window.Sky.of(h, dayOf(h))[0]) : "") + '</span><b aria-hidden="true">' + rnd(h.wind) + '</b><span class="chr" aria-hidden="true">' + (hr % 12 || 12) + "</span></button>";
       }).join("");
     }
     function render() {
@@ -361,15 +384,20 @@
       tint(o.level);
       out.innerHTML =
         '<div class="card verdict">' +
+          '<div class="vtop"><div class="vmain">' +
           '<p class="vwhere">' + esc(name) + "، " + esc(spanText(false)) + "</p>" +
           '<div class="vhead"><strong class="vlabel">' + WX.LABELS[o.level] + '</strong><span class="vscore">' + o.score + " <small>من 10</small></span></div>" +
+          "</div>" + (window.Sky ? '<span class="vicon" title="' + esc(window.Sky.over(o.slice, dayOf)[1]) + '">' + skyIcon(window.Sky.over(o.slice, dayOf)[0]) + "</span>" : "") + "</div>" +
           '<ul class="reasons">' + o.reasons.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
           o.det.tips.map(function (t) { return '<p class="tip">' + esc(t) + "</p>"; }).join("") +
           confHTML(o) +
         "</div>" +
         (o.nights ? nightsHTML(o) : "") +
         '<div class="card"><h2>التفاصيل</h2><dl class="rows">' +
-          o.det.rows.map(function (r) { return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>"; }).join("") +
+          o.det.rows.map(function (r) {
+            var m = rowMark(r[0], o);
+            return m ? '<dt class="ic">' + m + '<span class="vh">' + esc(r[0]) + "</span></dt><dd>" + esc(r[1]) + "</dd>" : "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>";
+          }).join("") +
         "</dl></div>" +
         '<div class="card"><h2>ساعة بساعة</h2><div class="strip" id="wx-strip" role="group" aria-label="ساعة بساعة">' + cells(o) + "</div>" +
           '<p class="note hourinfo" id="wx-hourInfo">' + HOUR_HINT + "</p></div>";
@@ -432,11 +460,19 @@
 
     /* ---------- places ---------- */
     var MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 4h10v16l-5-4-5 4z"/></svg>';
+    /* One list for all places, by country, then his own; the point he is on (his location, a
+       pick on the map, a search) sits on top while it is chosen. */
     function buildPlaces() {
-      $("places").innerHTML = allPlaces().filter(function (p) { return countryOf(p) === S.country; }).map(function (p) {
-        return '<button type="button" data-id="' + esc(p.id) + '"' + (p.mine ? ' class="mine"' : "") + ">" +
-          (p.mine ? MARK : "") + "<span>" + esc(p.name) + "</span></button>";
-      }).join("");
+      var group = function (label, list) {
+        return list.length ? '<optgroup label="' + esc(label) + '">' + list.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + "</option>"; }).join("") + "</optgroup>" : "";
+      };
+      var top = "";
+      if (S.compare) top = '<option value="cmp">قارن الكل</option>';
+      else if (S.place === "pt" && S.pt) top = '<option value="pt">' + esc(S.pt.name || "موقعي") + "</option>";
+      $("place").innerHTML = top +
+        group(COUNTRY.kw, PLACES.filter(function (p) { return p.country === "kw"; })) +
+        group(COUNTRY.sa, PLACES.filter(function (p) { return p.country === "sa"; })) +
+        group("أماكني", SAVED);
       syncPlaces();
     }
     /* Under the places: save the point he is on, or rename or remove one of his places. */
@@ -461,16 +497,20 @@
     }
     function syncPlaces() {
       var pt = !S.compare && S.place === "pt" ? S.pt : null;
-      each($("places").children, function (b) { b.setAttribute("aria-pressed", String(!S.compare && S.place === b.getAttribute("data-id"))); });
+      var want = S.compare ? "cmp" : S.place === "pt" ? "pt" : S.place;
+      if (!$("place").querySelector('option[value="' + want + '"]')) { buildPlaces(); return; }
+      if ($("place").value !== want) $("place").value = want;
+      if (want !== "cmp" && $("place").querySelector('option[value="cmp"]')) { buildPlaces(); return; }
+      if (want !== "pt" && $("place").querySelector('option[value="pt"]')) { buildPlaces(); return; }
       $("meBtn").setAttribute("aria-pressed", String(!!pt && pt.kind === "me"));
       $("pickBtn").setAttribute("aria-pressed", String(!!pt && pt.kind === "map"));
       $("compareBtn").setAttribute("aria-pressed", String(S.compare));
-      each($("ctry").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-c") === S.country)); });
+
     }
     function choosePlace(id) {
       S.editing = null;
       var cp = countryOf(findPlace(id));
-      if (cp !== S.country) { S.country = cp; buildPlaces(); }
+      S.country = cp;
       S.compare = false;
       S.place = id;
       lsSet("wxPlace", id);
@@ -695,22 +735,17 @@
         mapUpdate();
       }
     });
-    $("places").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) choosePlace(b.getAttribute("data-id")); });
     $("meBtn").addEventListener("click", locate);
     $("pickBtn").addEventListener("click", openPicker);
     $("pickClose").addEventListener("click", closePicker);
     $("pickOk").addEventListener("click", confirmPick);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
     $("compareBtn").addEventListener("click", function () { S.editing = null; S.compare = !S.compare; S.cmp = S.country; render(); mapUpdate(); });
-    $("ctry").addEventListener("click", function (e) {
-      var b = e.target.closest("button");
-      if (!b) return;
-      S.country = b.getAttribute("data-c");
-      if (S.compare) S.cmp = S.country;
-      S.editing = null;
-      buildPlaces();
-      render();
-      mapUpdate();
+    $("place").addEventListener("change", function () {
+      var v = this.value;
+      if (v === "cmp") return;
+      if (v === "pt") { S.compare = false; render(); mapUpdate(); return; }
+      choosePlace(v);
     });
     /* A point pasted from Google Maps: "27.5357537, 36.4295523", "(27.53, 36.42)", or a link with "@27.53,36.42". */
     function parseCoords(text) {

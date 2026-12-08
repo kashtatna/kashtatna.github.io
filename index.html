@@ -2781,10 +2781,10 @@
     if (wxLoad) return wxLoad;
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "weather/app.css?v=3";
+    css.href = "weather/app.css?v=4";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=10", "weather/data.js?v=1", "weather/app.js?v=13"].filter(function (src) {
-      return !(/rate\.js/.test(src) && window.WX) && !(/data\.js/.test(src) && window.WXData);
+    wxLoad = ["weather/rate.js?v=11", "weather/sky.js?v=1", "weather/data.js?v=1", "weather/app.js?v=14"].filter(function (src) {
+      return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
         return new Promise(function (ok, bad) {
@@ -3504,11 +3504,12 @@
 
 </script>
 <script src="ptr.js?v=1" defer></script>
-<script src="weather/rate.js?v=10" defer></script>
+<script src="weather/rate.js?v=11" defer></script>
+<script src="weather/sky.js?v=1" defer></script>
 <script src="weather/data.js?v=1" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=19" defer></script>
+<script src="home/app.js?v=20" defer></script>
 </body>
 </html>
