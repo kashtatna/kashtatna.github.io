@@ -253,7 +253,7 @@
     /* «الحين»: this hour and the two after it. «الليلة»: from 5 المغرب (or now) to 2 الفجر. */
     rateRow($("hmNow"), judge(hours.slice(i, i + 3)));
     var a = hr < 2 ? i : at(0, Math.max(17, hr)), b = hr < 2 ? at(0, 2) : at(1, 2);
-    rateRow($("hmNight"), judge(part(a, b)), true);
+    rateRow($("hmNight"), judge(part(a, b)));
     paintBest(hours, kn);
     paintWind(h);
     drawCompass();
@@ -285,18 +285,16 @@
     try { hj = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(now).replace(/\s*هـ\s*$/, ""); } catch (e) {}
     $("hmDate").textContent = g && hj ? g + "، " + hj : g || hj;
   }
-  function rateRow(btn, o, why) {
-    var v = btn.querySelector(".v"), small = btn.querySelector("small");
+  function rateRow(btn, o) {
+    var v = btn.querySelector(".v");
     if (!o) {
       btn.removeAttribute("data-l");
       v.textContent = S.wxErr && !S.wx ? "" : "…";
-      if (small) small.textContent = "";
       return;
     }
     btn.setAttribute("data-l", String(o.level));
     v.textContent = WX.LABELS[o.level] + " ";
     v.appendChild(el("b", null, String(o.score)));
-    if (small) small.textContent = why ? o.reasons[0] || "" : "";
   }
   function paintWind(h) {
     if (!h || h.wind === null) {
