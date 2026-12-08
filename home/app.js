@@ -483,9 +483,16 @@
     } else if (DO) listen();
     else { C.state = "none"; drawCompass(); }
   }
-  function openCompass() {
+  /* One compass each: the qibla, the wind or the sun, from the tile he tapped. */
+  var TITLES = { qibla: "القبلة", wind: "الهوا", sun: "الشمس" };
+  function openCompass(e) {
+    var b = e && e.currentTarget;
+    C.mode = b && b.id === "hmWindT" ? "wind" : b && b.id === "hmSunT" ? "sun" : "qibla";
     C.state = "";
     C.built = null;
+    C.text = {};
+    $("cmpTitle").textContent = TITLES[C.mode];
+    ["qibla", "wind", "sun"].forEach(function (m) { $("cmpRow-" + m).hidden = m !== C.mode; });
     K.show("compass");
     startCompass();
     drawCompass();
@@ -499,6 +506,8 @@
   function pos(b, r) { var t = b * Math.PI / 180; return [Math.round(r * Math.sin(t) * 10) / 10, Math.round(-r * Math.cos(t) * 10) / 10]; }
   /* The dial is drawn once for the place and the hour, then only turned. */
   function buildDial(q, w, sun) {
+    if (C.mode !== "wind") w = null;
+    if (C.mode !== "sun") sun = null;
     var o = [], up = [];
     o.push('<circle r="150" class="cd-face"/>');
     for (var d = 0; d < 360; d += 10) {
@@ -520,9 +529,9 @@
       o.push('<circle cx="' + s[0] + '" cy="' + s[1] + '" r="11" class="' + (sun.up ? "cd-sun" : "cd-sun cd-sunoff") + '"/>');
     }
     var k = pos(q, 74), k0 = pos(q, 20);
-    o.push('<line x1="' + k0[0] + '" y1="' + k0[1] + '" x2="' + k[0] + '" y2="' + k[1] + '" class="cd-qline"/>');
-    up.push(k);
-    o.push('<g class="cd-up" transform="translate(' + k[0] + " " + k[1] + ')"><rect x="-13" y="-13" width="26" height="26" rx="2.5" class="kaaba"/><line x1="-13" y1="-5" x2="13" y2="-5" stroke="#C9A227" stroke-width="3"/></g>');
+    if (C.mode === "qibla") o.push('<line x1="' + k0[0] + '" y1="' + k0[1] + '" x2="' + k[0] + '" y2="' + k[1] + '" class="cd-qline"/>');
+    if (C.mode === "qibla") up.push(k);
+    if (C.mode === "qibla") o.push('<g class="cd-up" transform="translate(' + k[0] + " " + k[1] + ')"><rect x="-13" y="-13" width="26" height="26" rx="2.5" class="kaaba"/><line x1="-13" y1="-5" x2="13" y2="-5" stroke="#C9A227" stroke-width="3"/></g>');
     var svg = $("cmpDial");
     svg.innerHTML = '<g id="cmpRot">' + o.join("") + '</g><path d="M0 -158 L-9 -172 L9 -172 Z" class="cd-me"/><circle r="5" class="cd-hub"/>';
     C.rot = $("cmpRot");
@@ -537,14 +546,23 @@
     var next = !up ? (t.rise && now < t.rise ? t.rise : t.rise1) : t.set;
     var sun = up ? { az: sp.azimuth, up: true } : next ? { az: SC.getPosition(next, loc.lat, loc.lon).azimuth, up: false } : null;
     var w = h && h.dir !== null && h.wind !== null && h.wind >= 2 ? { dir: h.dir } : null;
-    var key = [loc.lat, loc.lon, w ? Math.round(w.dir) : "-", sun ? Math.round(sun.az) + (sun.up ? "u" : "d") : "-"].join(",");
+    var key = [C.mode, loc.lat, loc.lon, w ? Math.round(w.dir) : "-", sun ? Math.round(sun.az) + (sun.up ? "u" : "d") : "-"].join(",");
     if (C.built !== key) { C.built = key; buildDial(q, w, sun); }
     var hd = C.smooth === null ? 0 : C.smooth;
     C.rot.setAttribute("transform", "rotate(" + (-hd).toFixed(1) + ")");
     C.up.forEach(function (x) { x[0].setAttribute("transform", "translate(" + x[1][0] + " " + x[1][1] + ") rotate(" + hd.toFixed(1) + ")"); });
     var on = C.smooth !== null, dq = turn(q - hd);
-    var st = $("cmpStatus");
-    if (on) {
+    var st = $("cmpStatus"), calm = !h || h.wind === null || h.wind < 2 || h.dir === null;
+    if (C.mode === "sun" && !up) {
+      st.className = "cmp-status";
+      setText("cmpStatus", "الشمس غايبة");
+    } else if (on && C.mode === "wind") {
+      st.className = "cmp-status";
+      setText("cmpStatus", !h || h.wind === null ? "" : calm ? "الهوا ساكن" : "الهوا جاي " + from(turn(h.dir - hd)));
+    } else if (on && C.mode === "sun") {
+      st.className = "cmp-status";
+      setText("cmpStatus", "الشمس " + where(turn(sp.azimuth - hd)));
+    } else if (on) {
       st.className = "cmp-status" + (Math.abs(dq) <= 5 ? " good" : "");
       setText("cmpStatus", Math.abs(dq) <= 5 ? "القبلة قدامك" : "لف " + (dq > 0 ? "يمين " : "يسار ") + Math.round(Math.abs(dq)) + " درجة");
     } else {
@@ -552,18 +570,18 @@
       setText("cmpStatus", C.state === "none" ? "جهازك ما فيه بوصلة، الشمال فوق" : C.state === "off" ? "البوصلة مقفولة عن المتصفح" : "");
     }
     $("cmpStart").hidden = !(C.state === "tap" || C.state === "off");
-    setText("cmpQiblaS", Math.round(q) + " درجة، " + dir8(q));
+    setText("cmpQiblaT", Math.round(q) + " درجة");
+    setText("cmpQiblaS", dir8(q));
     if (h && h.wind !== null) {
-      var calm = h.wind < 2 || h.dir === null;
-      setText("cmpWindT", calm ? "الهوا ساكن" : on ? "الهوا جاي " + from(turn(h.dir - hd)) : "الهوا " + WX.dirName(h.dir));
-      setText("cmpWindS", calm ? "" : WX.dirName(h.dir) + " " + Math.round(h.wind) + " كيلو" + (h.gust !== null ? "، والهبات لين " + Math.round(h.gust) : ""));
-    } else { setText("cmpWindT", "الهوا"); setText("cmpWindS", "…"); }
+      setText("cmpWindT", calm ? "ساكن" : WX.dirName(h.dir) + " " + Math.round(h.wind) + " كيلو");
+      setText("cmpWindS", calm || h.gust === null ? "" : "الهبات لين " + Math.round(h.gust));
+    } else { setText("cmpWindT", "…"); setText("cmpWindS", ""); }
     if (up) {
-      setText("cmpSunT", on ? "الشمس " + where(turn(sp.azimuth - hd)) : "الشمس");
-      setText("cmpSunS", t.set ? "تغرب " + hm(nearestMin(t.set)) + "، " + dir8(SC.getPosition(t.set, loc.lat, loc.lon).azimuth) : "");
+      setText("cmpSunT", t.set ? "تغرب " + hm(nearestMin(t.set)) : "");
+      setText("cmpSunS", t.set ? dir8(SC.getPosition(t.set, loc.lat, loc.lon).azimuth) : "");
     } else {
-      setText("cmpSunT", "الشمس غايبة");
-      setText("cmpSunS", next ? "تشرق " + hm(nearestMin(next)) + "، " + dir8(sun.az) : "");
+      setText("cmpSunT", next ? "تشرق " + hm(nearestMin(next)) : "");
+      setText("cmpSunS", next ? dir8(sun.az) : "");
     }
   }
 

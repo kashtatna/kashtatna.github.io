@@ -122,7 +122,6 @@ button.hm-last.new { border: 1.5px solid var(--accent); }
 #cmpStart { flex: none; align-self: center; }
 .cmp-rows { padding: 4px 16px; gap: 0; }
 .cmp-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; }
-.cmp-row + .cmp-row { border-top: 1px solid var(--line); }
 .cmp-row svg { width: 30px; height: 30px; flex: none; }
 .cmp-row .t { margin: 0; font-weight: 600; }
 .cmp-row .s { margin: 0; color: var(--muted); font-size: 14.5px; }
