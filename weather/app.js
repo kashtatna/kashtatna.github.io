@@ -160,6 +160,10 @@
         else { S.day = 0; S.from = Math.max(16, h); S.toDay = 1; S.to = 8; }
       } else if (q === "tomorrow") {
         S.day = 1; S.from = 16; S.toDay = 1; S.to = 8;
+      } else if (typeof q === "object") {
+        /* A night picked on the main page: from 4 العصر (or now, tonight) to 8 الصبح. */
+        S.day = q.day; S.from = q.day === 0 ? Math.max(16, h) : 16; S.toDay = 1; S.to = 8;
+        q = null;
       } else if (q === "weekend") {
         /* Thursday 4 العصر لين Saturday 12 الظهر; when we are already in it, from now. */
         var inside = (dow === 4 && h >= 16) || dow === 5 || (dow === 6 && h < 12);

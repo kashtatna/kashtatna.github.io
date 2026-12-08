@@ -52,6 +52,8 @@ button.hm-rate { flex: none; display: flex; align-items: center; justify-content
 /* ---------- tiles ---------- */
 .hm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .hm-grid > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.dash .tile.hm-wide { min-height: 0; }
+.hm-date { margin: -4px 2px 0; color: var(--muted); font-size: 14.5px; }
 .dash .tile { position: relative; display: flex; flex-direction: column; align-items: stretch; min-height: 126px; padding: 13px 14px 12px; }
 .tile .k { padding-inline-end: 36px; color: var(--muted); font-size: 13.5px; font-weight: 500; line-height: 1.5; }
 .tile .v { margin-top: 4px; font-size: 21px; font-weight: 700; line-height: 1.35; }

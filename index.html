@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="home/app.css?v=6">
+<link rel="stylesheet" href="home/app.css?v=7">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -747,6 +747,7 @@
   </header>
 
   <section id="viewMain" class="dash" data-view="main" hidden aria-label="الرئيسية">
+    <p class="hm-date" id="hmDate"></p>
     <section class="card hero" aria-label="الجو الحين">
       <div class="hm-top">
         <button type="button" id="hmPlace" class="hm-where"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b id="hmPlaceName"></b><span id="hmPlaceNote"></span></span><span class="hm-old" id="hmPlaceOld" hidden>حدّث موقعك</span></button>
@@ -769,9 +770,9 @@
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c2.5 2 4 3.8 4 6H8c0-2.2 1.5-4 4-6z"/><path d="M6 21V11h12v10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/><path d="M3 21h18"/></svg>
         <span class="k" id="hmPrayerK">الصلاة الياية</span><span class="v" id="hmPrayerV">…</span><span class="s" id="hmPrayerS"></span>
       </section>
-      <button type="button" class="card tile" id="hmAdhkar" hidden>
-        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
-        <span class="k">الأذكار</span><span class="v" id="hmAdhkarV"></span><span class="s" id="hmAdhkarS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+      <button type="button" class="card tile" id="hmBest">
+        <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 12.6l1.1 2.2 2.4.35-1.75 1.7.4 2.4L12 18.1l-2.15 1.15.4-2.4-1.75-1.7 2.4-.35z" fill="currentColor" stroke="none"/></svg>
+        <span class="k">أحسن ليلة هالأسبوع</span><span class="v" id="hmBestV">…</span><span class="s" id="hmBestS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
       <button type="button" class="card tile cmp-open" id="hmQiblaT">
         <svg class="ic" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="7" y="8" width="18" height="18" rx="2" class="kaaba"/><path d="M7 13.5h18" stroke="#C9A227" stroke-width="2"/></svg>
@@ -790,6 +791,10 @@
         <span class="k" id="hmMoonK">القمر</span><span class="v" id="hmMoonV">…</span><span class="s" id="hmMoonS"></span>
       </section>
     </div>
+    <button type="button" class="card tile hm-wide" id="hmAdhkar" hidden>
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
+      <span class="k">الأذكار</span><span class="v" id="hmAdhkarV"></span><span class="s" id="hmAdhkarS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
     <button type="button" class="card hm-last" id="hmLast">
       <span><span class="k" id="hmLastK">آخر كشتة فتحتها</span><span class="n" id="hmLastN"></span><span class="m" id="hmLastM"></span></span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
@@ -2741,7 +2746,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=3";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=8", "weather/data.js?v=1", "weather/app.js?v=10"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=8", "weather/data.js?v=1", "weather/app.js?v=11"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -3467,6 +3472,6 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=7" defer></script>
+<script src="home/app.js?v=8" defer></script>
 </body>
 </html>

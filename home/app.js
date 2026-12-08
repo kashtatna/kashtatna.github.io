@@ -254,8 +254,36 @@
     rateRow($("hmNow"), judge(hours.slice(i, i + 3)));
     var a = hr < 6 ? i : at(0, Math.max(16, hr)), b = hr < 6 ? at(0, 8) : at(1, 8);
     rateRow($("hmNight"), judge(part(a, b)), true);
+    paintBest(hours, kn);
     paintWind(h);
     drawCompass();
+  }
+  /* «أحسن ليلة هالأسبوع»: tonight and the six nights after it, each from 4 العصر (or now) to 8
+     الصبح, rated like the weather page; the best, and the earliest of equals. */
+  var best = null;
+  function paintBest(hours, kn) {
+    best = null;
+    var v = $("hmBestV"), sm = $("hmBestS");
+    if (!hours || !S.wx || !S.wx.full) { v.textContent = "…"; sm.textContent = ""; return; }
+    var hr = kn.getUTCHours();
+    function at(d, hour) { return indexOf(hours, hourKey(new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + d, hour)))); }
+    for (var d = 0; d < 7; d++) {
+      var a = at(d, d === 0 ? Math.max(16, hr) : 16), b = at(d + 1, 8);
+      if (a < 0 || b < a) continue;
+      var o = judge(hours.slice(a, b + 1));
+      if (o && (!best || o.score > best.o.score)) best = { d: d, o: o };
+    }
+    if (!best) { v.textContent = "…"; sm.textContent = ""; return; }
+    var iso = new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + best.d)).toISOString().slice(0, 10);
+    v.textContent = best.d === 0 ? "الليلة" : best.d === 1 ? "باجر" : WX.dayName(iso);
+    sm.textContent = WX.LABELS[best.o.level] + " " + best.o.score;
+  }
+  /* Today, by the calendar and by Umm al-Qura's. */
+  function paintDate(now) {
+    var g = "", hj = "";
+    try { g = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }).format(now).replace("،", ""); } catch (e) {}
+    try { hj = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(now).replace(/\s*هـ\s*$/, ""); } catch (e) {}
+    $("hmDate").textContent = g && hj ? g + "، " + hj : g || hj;
   }
   function rateRow(btn, o, why) {
     var v = btn.querySelector(".v"), small = btn.querySelector("small");
@@ -322,6 +350,7 @@
   function paintSky() {
     if (!S.loc) return;
     var now = new Date(), t = dayInfo(now);
+    paintDate(now);
     /* The next prayer; after العشاء, tomorrow's الفجر. */
     var next = null;
     t.pr.forEach(function (p) { if (!next && p.at > now) next = p; });
@@ -858,6 +887,9 @@
       });
     });
     $("hmAdhkar").addEventListener("click", openAdhkar);
+    $("hmBest").addEventListener("click", function () {
+      K.weather({ lat: S.loc.lat, lon: S.loc.lon, name: S.loc.none ? "" : S.loc.name, data: S.wx && S.wx.full ? S.wx.full : null }, best ? { day: best.d } : "tonight");
+    });
     Array.prototype.forEach.call(document.querySelectorAll(".cmp-open"), function (b) { b.addEventListener("click", openCompass); });
     $("cmpBack").addEventListener("click", closeCompass);
     $("cmpStart").addEventListener("click", startCompass);
