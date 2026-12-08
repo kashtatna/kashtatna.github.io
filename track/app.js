@@ -5,7 +5,7 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var R = 6371000, RAD = Math.PI / 180;
-  var K_TRACKS = "trackme-tracks", K_MARKS = "trackme-marks", K_LIVE = "trackme-live";
+  var K_TRACKS = "trackme-tracks", K_MARKS = "trackme-marks", K_LIVE = "trackme-live", K_GO = "trackme-go";
   var MIN_STEP = 8;        /* metres between kept points */
   var MAX_ACC = 50;        /* worse fixes are not kept */
   var OFF_PATH = 50;       /* metres from the path before saying he left it */
@@ -250,7 +250,8 @@
     M.map.invalidateSize();
     M.lines.forEach(function (l) { l.remove(); }); M.dots.forEach(function (l) { l.remove(); });
     M.lines = d.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) {
-      return L.polyline(p.pts, p.cls === "line" ? { color: "#E0A526", weight: 3, opacity: 0.95, dashArray: "8 8" } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
+      return L.polyline(p.pts, p.cls === "line" ? { color: "#E0A526", weight: 3, opacity: 0.95, dashArray: "8 8" } :
+        p.cls === "route" ? { color: "#E0A526", weight: 5, opacity: 0.95 } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
     });
     M.dots = d.dots.map(function (x) {
       var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : "#E0A526";
@@ -325,6 +326,7 @@
     $("vHome").hidden = v !== "home"; $("vRec").hidden = v !== "rec"; $("vGo").hidden = v !== "go";
     document.body.classList.toggle("full-on", v !== "home");
     $("recBtn").hidden = !!LIVE; $("recOpen").hidden = !LIVE;
+    paintGoBars();
     var a = v === "rec" ? $("recArea") : v === "go" ? $("goArea") : null;
     if (a) {
       if (a._map) a._map.map.invalidateSize();
@@ -343,6 +345,9 @@
     if ($("recArea")._map) $("recArea")._map.fitted = $("recArea")._map.follow = false;
     if (ORIENT === "head" && !resume) startHeading();
     show("rec", !(resume && history.state && history.state.v === "rec"));
+    liveOn();
+  }
+  function liveOn() {
     watchOn(onRecFix);
     wakeOn();
     clearInterval(liveTimer);
@@ -366,6 +371,7 @@
     }
     if (Date.now() - liveSaved > 4000) { liveSaved = Date.now(); save(K_LIVE, LIVE); }
     paintRec();
+    if (GO && VIEW === "go") paintGo(f.p);
   }
   function paintRec() {
     if (!LIVE) return;
@@ -374,7 +380,8 @@
     var area = $("recArea");
     if (!area._last || area._last !== LIVE.pts.length || (G.fix && area._me !== G.fix.t)) {
       area._last = LIVE.pts.length; area._me = G.fix && G.fix.t;
-      paint(area, { paths: [{ pts: LIVE.pts, cls: "path" }], dots: LIVE.pts.length ? [{ p: LIVE.pts[0], cls: "start" }] : [], me: G.fix ? G.fix.p : null, follow: true, zoom: 17 });
+      var me = G.fix ? G.fix.p : null, o = goLayers(me);
+      paint(area, { paths: o.paths.concat([{ pts: LIVE.pts, cls: "path" }]), dots: (LIVE.pts.length ? [{ p: LIVE.pts[0], cls: "start" }] : []).concat(o.dots), me: me, follow: true, zoom: 17 });
     }
   }
   function stopRec() {
@@ -388,18 +395,21 @@
     }
     sheet({ title: "احفظ المسار", meta: distWord(pathLen(pts)) + "، " + timeWord(Date.now() - LIVE.start), input: "", placeholder: def,
       acts: [{ t: "احفظ", main: true, fn: function (name) {
-        var clean = simplify(pts, 3);
-        var tr = load(K_TRACKS, []);
-        tr.unshift({ id: LIVE.id, name: (name || "").trim() || def, at: LIVE.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) });
-        if (!save(K_TRACKS, tr)) return false;
-        /* The saved path starts there, so its start mark is no longer needed. */
-        if (typeof LIVE.marked === "string") save(K_MARKS, load(K_MARKS, []).filter(function (m) { return m.id !== LIVE.marked; }));
+        if (!saveLive(name)) return false;
         endRec();
-        toast("انحفظ المسار");
       } }, { t: "كمّل التسجيل" }, { t: "لا تحفظ", danger: true, fn: function () {
         sheet({ title: "أكيد ما تبي تحفظه؟", acts: [{ t: "لا تحفظ", danger: true, main: true, fn: endRec }, { t: "ارجع" }] });
         return false;
       } }] });
+  }
+  function saveLive(name) {
+    var clean = simplify(LIVE.pts, 3), def = dateName(LIVE.start), tr = load(K_TRACKS, []);
+    tr.unshift({ id: LIVE.id, name: (name || "").trim() || def, at: LIVE.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) });
+    if (!save(K_TRACKS, tr)) return false;
+    /* The saved path starts there, so its start mark is no longer needed. */
+    if (typeof LIVE.marked === "string") save(K_MARKS, load(K_MARKS, []).filter(function (m) { return m.id !== LIVE.marked; }));
+    toast("انحفظ المسار");
+    return true;
   }
   function endRec() {
     LIVE = null;
@@ -409,6 +419,7 @@
     watchOff(onRecFix);
     if (!busy()) wakeOff();
     if (VIEW === "rec") back(); else show(VIEW);
+    $("goRec").hidden = true;
   }
 
   /* ---------- marks ---------- */
@@ -542,52 +553,69 @@
     if (!LIVE || LIVE.pts.length < 2) { toast("ما مشيت شي بعد"); return; }
     goTrack({ name: "أول التسجيل", pts: LIVE.pts.slice() }, "start");
   }
-  function goMark(m) { startGo({ kind: "mark", name: m.name, title: "ودّني له", goal: [m.lat, m.lon], brg: null, trail: LIVE ? null : { start: Date.now(), pts: [] } }); }
-  function startGo(g) {
-    audioOn();
-    startHeading();       /* first, while the tap still counts: Safari asks for the compass only then */
+  function goMark(m) { startGo({ kind: "mark", name: m.name, title: "ودّني له", goal: [m.lat, m.lon], brg: null }); }
+  /* A destination stays until he cancels it or gets there, whichever screen he is on, and over
+     a reload. If he is not recording, it starts a recording of the way he goes (no start mark),
+     and at the end he is asked whether to keep it. Both show on both screens. */
+  function startGo(g, restoring) {
+    if (!restoring) { audioOn(); startHeading(); }   /* while the tap still counts: Safari asks for the compass only then */
     GO = g;
+    if (!LIVE) { LIVE = { id: uid(), start: Date.now(), pts: [], auto: true, marked: true }; save(K_LIVE, LIVE); liveOn(); }
+    saveGo();
     $("goTitle").textContent = g.name;
     $("goDist").textContent = "…"; $("goSub").textContent = "ندوّر على موقعك…";
     if ($("goArea")._map) $("goArea")._map.fitted = $("goArea")._map.follow = false;
     $("goArea")._d = null;
-    $("goRec").hidden = !(g.trail || LIVE);
-    show("go", true);
+    $("goRec").hidden = !LIVE;
+    show("go", !(restoring && history.state && history.state.v === "go"));
+    var watching = G.watch !== null;
     watchOn(onGoFix);
     wakeOn();
-    if (G.fix && Date.now() - G.fix.t < 15000) onGoFix(G.fix);
+    if (watching && G.fix && Date.now() - G.fix.t < 15000) onGoFix(G.fix);
     else paintGo(null);
   }
-  /* Going to a mark or a coordinate, the way he walks is kept quietly (unless he is already
-     recording), and at the end he is asked whether to save it. */
-  function trailStep(f) {
-    var t = GO && GO.trail;
-    if (!t || f.acc > (t.pts.length ? MAX_ACC : 100)) return;
-    var last = t.pts[t.pts.length - 1];
-    if (last && dist(last, f.p) < Math.max(MIN_STEP, f.acc * 0.5)) return;
-    t.pts.push([r5(f.p[0]), r5(f.p[1]), Math.round(f.t / 1000)]);
+  function saveGo() {
+    if (!GO) { try { localStorage.removeItem(K_GO); } catch (e) {} return; }
+    save(K_GO, { kind: GO.kind, name: GO.name, title: GO.title, goal: GO.goal, route: GO.route });
   }
-  function askTrail(t, title, after) {
-    if (!t || t.asked || t.pts.length < 2) { if (after) after(); return; }
-    var def = dateName(t.start), done = function () { t.asked = true; if (after) after(); };
-    sheet({ title: title, meta: distWord(pathLen(t.pts)) + "، " + timeWord(Date.now() - t.start), input: "", placeholder: def, acts: [
-      { t: "احفظ المسار", main: true, fn: function (name) {
-        var clean = simplify(t.pts, 3), tr = load(K_TRACKS, []);
-        tr.unshift({ id: uid(), name: (name || "").trim() || def, at: t.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) });
-        if (!save(K_TRACKS, tr)) return false;
-        toast("انحفظ المسار"); done(); paintLists();
-      } },
-      { t: "لا تحفظ", fn: done }].concat(after ? [{ t: "كمّل" }] : []) });
+  /* Done with the destination: arrived, or cancelled. A recording it started is offered for saving. */
+  function finishGo(arrived) {
+    if (!GO) return;
+    var auto = LIVE && LIVE.auto;
+    if (auto && LIVE.pts.length >= 2) {
+      var def = dateName(LIVE.start);
+      sheet({ title: arrived ? "وصلت، تحفظ المسار؟" : "تحفظ المسار اللي مشيته؟", meta: distWord(pathLen(LIVE.pts)) + "، " + timeWord(Date.now() - LIVE.start),
+        input: "", placeholder: def, acts: [
+          { t: "احفظ المسار", main: true, fn: function (name) { if (!saveLive(name)) return false; endRec(); stopGo(); paintLists(); } },
+          { t: "لا تحفظ", fn: function () { endRec(); stopGo(); } },
+          { t: arrived ? "كمّل" : "ارجع" }] });
+      return;
+    }
+    if (auto) endRec();
+    stopGo();
   }
   function stopGo() {
     if (!GO) return;
-    var trail = GO.trail;
     GO = null;
+    saveGo();
     watchOff(onGoFix);
     if (!(LIVE && ORIENT === "head")) stopHeading();
     if (!busy()) wakeOff();
-    if (VIEW === "go") show(LIVE ? "rec" : "home");
-    askTrail(trail, "تحفظ المسار اللي مشيته؟");
+    if (VIEW === "go") { if (history.state && history.state.v === "go") history.back(); else show(LIVE ? "rec" : "home"); }
+    else show(VIEW);
+  }
+  /* What the destination adds to a map: the straight line to a coordinate, or the path to follow. */
+  function goLayers(me) {
+    if (!GO) return { paths: [], dots: [] };
+    if (GO.kind === "mark") return { paths: [{ pts: me ? [me, GO.goal] : [], cls: "line" }], dots: [{ p: GO.goal, cls: "mark" }] };
+    var r = GO.route, k = Math.max(0, GO.idx) + 1;
+    return { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "route" }], dots: [{ p: r[r.length - 1], cls: "end" }] };
+  }
+  /* The destination, in a line, on the recording screen and the main list. */
+  function paintGoBars() {
+    var t = GO ? GO.name + "، " + (GO.summary || "…") : "";
+    $("goChip").hidden = !GO; $("goChip").textContent = t;
+    $("goOpen").hidden = !GO || VIEW !== "home"; $("goOpen").textContent = GO ? "رايح " + t : "";
   }
   /* Where along the route he is: the nearest bit of it, near where he was last. */
   function nearest(route, me, from, to) {
@@ -609,7 +637,6 @@
   }
   function onGoFix(f) {
     if (!GO) return;
-    trailStep(f);
     var me = f.p, card = document.querySelector(".go"), sub, left, off = false, here = false;
     if (GO.kind === "mark") {
       left = dist(me, GO.goal);
@@ -637,26 +664,21 @@
     if (here && !GO.arrived) { beep("here"); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
     if (off && !here && (!GO.offAt || Date.now() - GO.offAt > 45000)) { GO.offAt = Date.now(); beep("off"); if (navigator.vibrate) navigator.vibrate([400]); }
     if (!off) GO.offAt = 0;
-    if (here && !GO.arrived && GO.trail && GO.trail.pts.length >= 2 && !GO.trail.asked) askTrail(GO.trail, "وصلت، تحفظ المسار؟", back);
+    if (here && !GO.arrived && LIVE && LIVE.auto && !GO.asked && LIVE.pts.length >= 2) { GO.asked = true; finishGo(true); }
     GO.arrived = here;
     card.classList.toggle("off", off && !here);
     card.classList.toggle("here", here);
     $("goDist").textContent = here ? "وصلت" : "باقي " + distWord(left);
+    GO.summary = here ? "وصلت" : "باقي " + distWord(left) + (GO.brg !== null ? "، " + dir8(GO.brg) : "");
+    paintGoBars();
     $("goSub").textContent = here ? "" : sub;
     drawArrow();
     paintGo(me);
   }
   function paintGo(me) {
     if (!GO) return;
-    var d;
-    if (GO.kind === "mark") d = { paths: [{ pts: GO.trail ? GO.trail.pts : [], cls: "done" }, { pts: me ? [me, GO.goal] : [], cls: "line" }],
-      dots: [{ p: GO.goal, cls: "mark" }], me: me, follow: true, zoom: 16 };
-    else {
-      var r = GO.route, k = Math.max(0, GO.idx) + 1;
-      d = { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "path" }],
-        dots: [{ p: r[r.length - 1], cls: "end" }], me: me, follow: true, zoom: 16 };
-    }
-    paint($("goArea"), d);
+    var o = goLayers(me), walk = LIVE ? LIVE.pts : [];
+    paint($("goArea"), { paths: o.paths.concat([{ pts: walk, cls: "walk" }]), dots: (walk.length ? [{ p: walk[0], cls: "start" }] : []).concat(o.dots), me: me, follow: true, zoom: 16 });
   }
 
   /* ---------- going to a coordinate he was sent ---------- */
@@ -1058,6 +1080,10 @@
     rd.readAsText(f);
   });
   $("goBack").addEventListener("click", back);
+  $("goCancel").addEventListener("click", function () { finishGo(false); });
+  $("goChip").addEventListener("click", function () { show("go", true); if (G.fix) onGoFix(G.fix); });
+  $("goOpen").addEventListener("click", function () { show("go", true); if (G.fix) onGoFix(G.fix); });
+  $("dial").addEventListener("click", function () { audioOn(); startHeading(); });
   $("recMenu").addEventListener("click", back);
   $("recOpen").addEventListener("click", function () { show("rec", true); });
   $("markBtn2").addEventListener("click", addMark);
@@ -1065,9 +1091,8 @@
   $("smsBtn2").addEventListener("click", function () { sendMine("sms"); });
   window.addEventListener("popstate", function (e) {
     var v = e.state && e.state.v;
-    if (GO && v !== "go") stopGo();
     if (!v || (v === "rec" && !LIVE) || (v === "go" && !GO)) { if (VIEW !== "home") show("home"); }
-    else if (v === "rec" && VIEW !== "rec") show("rec");
+    else if (v !== VIEW) show(v);
   });
   window.addEventListener("resize", function () { repaint(); });
   document.addEventListener("visibilitychange", function () {
@@ -1088,8 +1113,13 @@
   }
   paintLists();
   quietFix();
-  var live = load(K_LIVE, null);
-  if (live && live.pts) { LIVE = live; startRec(true); }
+  var live = load(K_LIVE, null), go = load(K_GO, null);
+  if (live && live.pts) { LIVE = live; if (go) liveOn(); else startRec(true); }
+  if (go && (go.goal || (go.route && go.route.length > 1))) {
+    if (go.kind === "track") { go.cum = [0]; for (var gi = 1; gi < go.route.length; gi++) go.cum.push(go.cum[gi - 1] + dist(go.route[gi - 1], go.route[gi])); go.idx = -1; }
+    go.brg = null;
+    startGo(go, true);
+  } else if (go) saveGo();
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
   window.TrackMe = { waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };

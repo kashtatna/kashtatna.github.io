@@ -92,6 +92,11 @@ body.full-on { overflow: hidden; }
   padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, .75); color: #333; font: 11px sans-serif; }
 .live.small { margin: 2px 0 0; font-size: 14px; }
 .live.small .dot { width: 8px; height: 8px; }
+.draw .route { fill: none; stroke: #E0A526; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.draw .walk { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+button.gochip { min-height: 44px; justify-content: space-between; text-align: right; background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-size: 15px; }
+button.gochip::after { content: "←"; color: var(--accent); }
+button.gocancel { align-self: flex-start; min-height: 34px; margin-top: 4px; padding: 2px 12px; font-size: 14px; color: var(--red); }
 .draw .line { fill: none; stroke: #E0A526; stroke-width: 3; stroke-dasharray: 8 8; stroke-linecap: round; }
 .area .map { position: absolute; inset: 0; }
 .draw .path { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
