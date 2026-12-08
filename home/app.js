@@ -300,6 +300,7 @@
   }
   function paintWind(h) {
     if (!h || h.wind === null) {
+      $("hmWindT").removeAttribute("data-l");
       $("hmWindV").textContent = "…";
       $("hmWindS").textContent = "";
       return;
@@ -312,6 +313,9 @@
       v.appendChild(el("span", "nw", w + " كيلو"));
     }
     $("hmWindS").textContent = h.gust !== null ? "الهبات لين " + Math.round(h.gust) : "";
+    /* Green, yellow or red, by the weather page's own lines for wind and gusts. */
+    var T = WX.T, g = h.gust === null ? 0 : h.gust;
+    $("hmWindT").setAttribute("data-l", h.wind >= T.windRed || g >= T.gustRed ? "3" : h.wind > T.windYellow || g > T.gustYellow ? "2" : "0");
     $("hmWindIc").style.transform = h.dir === null ? "" : "rotate(" + Math.round(h.dir + 180) + "deg)";
   }
 
