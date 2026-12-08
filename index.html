@@ -21,7 +21,7 @@
 </script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="دليل الكشتة">
+<meta name="apple-mobile-web-app-title" content="Kashta">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="دليل الكشتة">
 <meta property="og:title" content="دليل الكشتة">
@@ -100,6 +100,7 @@
     line-height: 1.3;
     text-wrap: balance;
   }
+  h1.blank { visibility: hidden; }
   .lede { margin: 0; color: var(--muted); font-size: 15px; }
 
   /* Sticky strip: count, bar, controls */
@@ -734,7 +735,7 @@
   <header>
     <button type="button" id="themeBtn" class="themebtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
     <button type="button" id="backHome" class="topback" hidden><span aria-hidden="true">→</span> كشتاتي</button>
-    <h1 id="title">دليل الكشتة</h1>
+    <h1 id="title" class="blank">&nbsp;</h1>
     <p id="kBy" class="kby" hidden></p>
     <button type="button" id="shareBtn" class="sharebtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg>شارك لنك الكشتة</button>
     <section id="infoBox" class="infobox" hidden>
@@ -2907,10 +2908,19 @@
     } else copyLink(url);
   });
 
+  function greeting() {
+    var h = new Date().getHours(), first = (ME || "").split(/\s+/)[0];
+    return (h >= 4 && h < 12 ? "صباح الخير" : "مساء الخير") + (first ? " " + first : "");
+  }
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) showKashtaHead(); });
   function showKashtaHead() {
     var away = /^(main|adhkar|compass|prayers|moon)$/.test(document.body.getAttribute("data-view") || "");
     var k = away ? null : KASHTA;
-    titleEl.textContent = k ? k.name : "دليل الكشتة";
+    /* On the main page a greeting by the time of day and his name; on the other pages no title
+       (Abdullah, 8 Dec 2026). */
+    var head = k ? k.name : document.body.getAttribute("data-view") === "main" ? greeting() : "";
+    titleEl.textContent = head || "\u00a0";
+    titleEl.classList.toggle("blank", !head);
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
     kBy.textContent = k && k.by ? "سواها " + k.by : "";
     kBy.hidden = !(CODE && k && k.by);
