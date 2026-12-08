@@ -604,6 +604,24 @@
     if (VIEW === "go") { if (history.state && history.state.v === "go") history.back(); else show(LIVE ? "rec" : "home"); }
     else show(VIEW);
   }
+  /* His average speed on the way, from the last quarter of an hour of the recording (or all of
+     it if shorter), stops included; and from it, the time left. Nothing until he has gone a
+     minute and fifty metres. */
+  function speedNow() {
+    if (!LIVE || LIVE.pts.length < 2) return null;
+    var now = Date.now() / 1000, pts = LIVE.pts, i = pts.length - 1;
+    while (i > 0 && pts[i - 1][2] && now - pts[i - 1][2] <= 900) i--;
+    var part = pts.slice(i), d = pathLen(part), t = now - (part[0][2] || now);
+    if (part.length < 2 || t < 60 || d < 50) return null;
+    return d / t;   /* metres a second */
+  }
+  function minsWord(n) { return n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : n <= 10 ? n + " دقايق" : n + " دقيقة"; }
+  function etaWord(sec) {
+    var m = Math.max(1, Math.round(sec / 60)), h = Math.floor(m / 60), r = m % 60;
+    if (!h) return minsWord(m);
+    var hw = h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h <= 10 ? h + " ساعات" : h + " ساعة";
+    return r ? hw + " و" + minsWord(r) : hw;
+  }
   /* What the destination adds to a map: the straight line to a coordinate, or the path to follow. */
   function goLayers(me) {
     if (!GO) return { paths: [], dots: [] };
@@ -669,7 +687,10 @@
     card.classList.toggle("off", off && !here);
     card.classList.toggle("here", here);
     $("goDist").textContent = here ? "وصلت" : "باقي " + distWord(left);
-    GO.summary = here ? "وصلت" : "باقي " + distWord(left) + (GO.brg !== null ? "، " + dir8(GO.brg) : "");
+    var v = here ? null : speedNow(), eta = v ? left / v : null;
+    $("goEta").hidden = !eta;
+    $("goEta").textContent = eta ? "توصل بعد " + etaWord(eta) + " تقريباً، سرعتك " + Math.round(v * 3.6) + " كيلو بالساعة" : "";
+    GO.summary = here ? "وصلت" : "باقي " + distWord(left) + (eta ? "، توصل بعد " + etaWord(eta) : GO.brg !== null ? "، " + dir8(GO.brg) : "");
     paintGoBars();
     $("goSub").textContent = here ? "" : sub;
     drawArrow();
