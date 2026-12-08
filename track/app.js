@@ -704,9 +704,9 @@
 
   /* ---------- marks ---------- */
   /* Saving a place: what it is (one tap), and its name, which starts as the kind's own name. */
-  function placeSheet(title, meta, p, after) {
-    var kind = "camp";
-    sheet({ title: title, meta: meta, input: kindOf(kind).t, placeholder: kindOf(kind).t, chips: { value: kind, on: function (k) {
+  function placeSheet(title, meta, p, after, name) {
+    var kind = name ? "pin" : "camp";   /* a place found by its name keeps that name, as «غيره» */
+    sheet({ title: title, meta: meta, input: name || kindOf(kind).t, placeholder: name ? "اكتب اسمه" : kindOf(kind).t, chips: { value: kind, on: function (k) {
       var inp = $("sheetInput"), was = KINDS.some(function (x) { return x.k !== "pin" && x.t === inp.value.trim(); }) || !inp.value.trim();
       kind = k;
       if (was) inp.value = k === "pin" ? "" : kindOf(k).t;
@@ -1183,23 +1183,101 @@
         return p;
       });
   }
+  /* A place by its name, when there is net (Abdullah, 9 Dec 2026): Google's own finder through the
+     kashta backend (best for areas and towns), and OpenStreetMap's (it also knows places such as
+     «مخفر شرطة العبدلي»), both nearest to where he is. Google's first, then OpenStreetMap's that
+     are not the same spot; up to six, each with its name, the area it is in, and its point. */
+  function findPlace(q) {
+    var me = G.fix ? G.fix.p : null;
+    var google = fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, credentials: "omit",
+      body: JSON.stringify({ fn: "findPlace", args: [q, me ? me[0] : null, me ? me[1] : null] }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) { if (!res || !res.ok || !res.data || !Array.isArray(res.data.list)) throw new Error("no"); return res.data.list; });
+    var u = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=ar&q=" + encodeURIComponent(q);
+    if (me) u += "&viewbox=" + [me[1] - 1.5, me[0] + 1.5, me[1] + 1.5, me[0] - 1.5].map(function (x) { return x.toFixed(3); }).join(",");
+    var osm = fetch(u, { credentials: "omit" }).then(function (r) { return r.json(); }).then(function (a) {
+      return (Array.isArray(a) ? a : []).map(function (x) {
+        var dn = String(x.display_name || "");
+        return { name: x.name || dn.split(/[،,]/)[0], addr: dn, lat: +x.lat, lon: +x.lon };
+      });
+    });
+    var good = function (x) { return x && isFinite(x.lat) && isFinite(x.lon) && Math.abs(x.lat) <= 90 && Math.abs(x.lon) <= 180; };
+    var none = function () { return null; };
+    return Promise.all([google.catch(none), osm.catch(none)]).then(function (r) {
+      if (!r[0] && !r[1]) throw new Error("no answer");   /* neither answered (the net, or both down) */
+      var out = (r[0] || []).filter(good);
+      (r[1] || []).filter(good).forEach(function (x) {
+        if (!out.some(function (y) { return dist([y.lat, y.lon], [x.lat, x.lon]) < 300; })) out.push(x);
+      });
+      return out.slice(0, 6);
+    });
+  }
+  /* Where he is, roughly and quickly (at most two seconds), so a search looks near him first and
+     the places found say how far they are. */
+  function roughFix() {
+    if (G.fix && Date.now() - G.at < 120000) return Promise.resolve(G.fix);
+    return new Promise(function (ok) {
+      var done = false, end = function () { if (!done) { done = true; ok(G.fix); } };
+      setTimeout(end, 2000);
+      try { navigator.geolocation.getCurrentPosition(function (p) { setFix(p); G.at = Date.now(); end(); }, end, { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 }); }
+      catch (e) { end(); }
+    });
+  }
   function coordSheet() {
-    var got = null, asked = "", waiting = false;
+    var got = null, asked = "", waiting = false, gotName = "", timer = 0, waitWord = "", near = roughFix();
+    var found = $("sheetFound");
     var show = function (p) {
       var mt = $("sheetMeta");
       mt.className = "sheet-meta";
       mt.textContent = p[0].toFixed(5) + "، " + p[1].toFixed(5) + (G.fix ? " · " + distWord(dist(G.fix.p, p)) + " " + dir8(bearing(G.fix.p, p)) : "");
     };
+    /* The places found: tap one to choose it (the first is chosen to begin with). */
+    var pick = function (x, b) {
+      got = [x.lat, x.lon]; gotName = x.name;
+      Array.prototype.forEach.call(found.children, function (c) { c.setAttribute("aria-pressed", String(c === b)); });
+      show(got);
+    };
+    var list = function (a) {
+      found.textContent = "";
+      found.hidden = !a.length;
+      a.forEach(function (x) {
+        var b = el("button");
+        b.type = "button";
+        b.appendChild(el("span", "n", x.name));
+        var where = x.addr && x.addr !== x.name ? x.addr : "";
+        if (G.fix) where = distWord(dist(G.fix.p, [x.lat, x.lon])) + " " + dir8(bearing(G.fix.p, [x.lat, x.lon])) + (where ? " · " + where : "");
+        if (where) b.appendChild(el("span", "m", where));
+        b.addEventListener("click", function () { pick(x, b); });
+        found.appendChild(b);
+      });
+      if (a.length) pick(a[0], found.firstChild);
+    };
+    var search = function (t) {
+      timer = 0;
+      near.then(function () { return findPlace(t); }).then(function (a) {
+        if (asked !== t) return;
+        waiting = false;
+        if (!a.length) { $("sheetMeta").textContent = "ما لقينا مكان بهالاسم"; $("sheetMeta").className = "sheet-meta bad"; return; }
+        list(a);
+      }, function () {
+        if (asked !== t) return;
+        waiting = false;
+        $("sheetMeta").textContent = "ما قدرنا ندوّر الحين، جرّب بعد شوي"; $("sheetMeta").className = "sheet-meta bad";
+      });
+    };
     var meta = function (v) {
       var mt = $("sheetMeta"), t = v.trim();
       got = parseCoord(v);
-      waiting = false;
+      waiting = false; gotName = "";
+      clearTimeout(timer); timer = 0;
+      found.hidden = true; found.textContent = "";
       if (!t) { mt.textContent = ""; mt.className = "sheet-meta"; return; }
       if (got) { show(got); return; }
       var link = (t.match(/https?:\/\/\S+/) || [t])[0];
-      if (isShort(link)) {
+      /* A short link, or a full Google Maps link with no numbers in it (a place by name): opened by the backend. */
+      if (isShort(link) || /^https:\/\/(www\.)?google\.[a-z.]+\/maps/i.test(link)) {
         if (navigator.onLine === false) { mt.textContent = "الرابط المختصر يحتاج نت، أو انسخ الأرقام نفسها"; mt.className = "sheet-meta bad"; return; }
-        waiting = true; asked = link;
+        waiting = true; asked = link; waitWord = "لحظة، نفتح الرابط…";
         mt.textContent = "نفتح الرابط…"; mt.className = "sheet-meta";
         resolveShort(link).then(function (p) {
           if (asked !== link) return;
@@ -1211,14 +1289,29 @@
         });
         return;
       }
+      if (/^https?:\/\//i.test(link)) { mt.textContent = "ما فهمت الرابط. افتحه في قوقل ماب وانسخ الأرقام"; mt.className = "sheet-meta bad"; return; }
+      /* Words, not numbers: a place's name, looked for when he stops typing. */
+      if (/[A-Za-z\u0621-\u064A]{2}/.test(t)) {
+        if (navigator.onLine === false) { mt.textContent = "البحث بالاسم يحتاج نت، أو اكتب الإحداثية"; mt.className = "sheet-meta bad"; return; }
+        waiting = true; asked = t; waitWord = "لحظة، ندوّر على المكان…";
+        mt.textContent = "ندوّر…"; mt.className = "sheet-meta";
+        timer = setTimeout(function () { search(t); }, 700);
+        return;
+      }
       mt.textContent = "ما فهمت الإحداثية"; mt.className = "sheet-meta bad";
     };
-    var need = function () { if (waiting) { toast("لحظة، نفتح الرابط…"); return false; } if (!got) { toast("ما فهمت الإحداثية"); return false; } return true; };
-    sheet({ title: "روح لإحداثية", input: "", placeholder: "29.12345, 47.12345", ltr: true, onInput: meta, acts: [
-      { t: "روح", main: true, fn: function (v) { if (!got && !waiting) meta(v); if (!need()) return false; goMark({ name: got[0].toFixed(5) + "، " + got[1].toFixed(5), lat: got[0], lon: got[1] }); } },
+    var need = function () {
+      if (timer) { clearTimeout(timer); search(asked); }   /* «روح» before the pause: look now */
+      if (waiting) { toast(waitWord); return false; }
+      if (!got) { toast(/[A-Za-z\u0621-\u064A]{2}/.test(asked) ? "اختار مكان من القائمة" : "ما فهمت الإحداثية"); return false; }
+      return true;
+    };
+    var named = function () { return gotName || got[0].toFixed(5) + "، " + got[1].toFixed(5); };
+    sheet({ title: "روح لإحداثية", input: "", placeholder: "إحداثية، رابط، أو اسم مكان", onInput: meta, acts: [
+      { t: "روح", main: true, fn: function (v) { if (!got && !waiting) meta(v); if (!need()) return false; goMark({ name: named(), lat: got[0], lon: got[1] }); } },
       { t: "احفظها في مواقعي", fn: function (v) {
         if (!got && !waiting) meta(v); if (!need()) return false;
-        placeSheet("احفظ الإحداثية", got[0].toFixed(5) + "، " + got[1].toFixed(5), got);
+        placeSheet(gotName ? "احفظ المكان" : "احفظ الإحداثية", got[0].toFixed(5) + "، " + got[1].toFixed(5), got, null, gotName);
         return false;
       } },
       { t: "إلغاء" }] });
@@ -1405,6 +1498,7 @@
     $("sheetMeta").className = "sheet-meta";
     var chips = $("sheetChips");
     chips.hidden = !o.chips; chips.textContent = "";
+    $("sheetFound").hidden = true; $("sheetFound").textContent = "";
     if (o.chips) KINDS.forEach(function (x) {
       var b = el("button");
       b.type = "button";
