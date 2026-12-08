@@ -1071,6 +1071,10 @@
     $("adhkarSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) showAdhkar(b.getAttribute("data-k")); });
     setInterval(tick, 15000);
     document.addEventListener("visibilitychange", function () {
+      /* Leaving the app closes the camera, so it is never left on in the background. */
+      if (document.hidden && !$("sunCam").hidden) {
+        if (window.history.state && window.history.state.cam) window.history.back(); else stopCam();
+      }
       if (document.hidden || !S.shown) return;
       S.minute = -1;
       tick();
