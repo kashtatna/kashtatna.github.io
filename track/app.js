@@ -407,7 +407,7 @@
     for (var i = 1; i < route.length; i++) cum.push(cum[i - 1] + dist(route[i - 1], route[i]));
     startGo({ kind: "track", name: tr.name, title: to === "start" ? "ردّني لأوله" : "ودّني لآخره", route: route, cum: cum, idx: -1, done: 0, brg: null });
   }
-  function goMark(m) { startGo({ kind: "mark", name: m.name, title: "ودّني له", goal: [m.lat, m.lon], brg: null }); }
+  function goMark(m) { startGo({ kind: "mark", name: m.name, title: "ودّني له", goal: [m.lat, m.lon], brg: null, trail: LIVE ? null : { start: Date.now(), pts: [] } }); }
   function startGo(g) {
     startHeading();       /* first, while the tap still counts: Safari asks for the compass only then */
     GO = g;
@@ -421,13 +421,36 @@
     if (G.fix && Date.now() - G.fix.t < 15000) onGoFix(G.fix);
     else paintGo(null);
   }
+  /* Going to a mark or a coordinate, the way he walks is kept quietly (unless he is already
+     recording), and at the end he is asked whether to save it. */
+  function trailStep(f) {
+    var t = GO && GO.trail;
+    if (!t || f.acc > (t.pts.length ? MAX_ACC : 100)) return;
+    var last = t.pts[t.pts.length - 1];
+    if (last && dist(last, f.p) < Math.max(MIN_STEP, f.acc * 0.5)) return;
+    t.pts.push([r5(f.p[0]), r5(f.p[1]), Math.round(f.t / 1000)]);
+  }
+  function askTrail(t, title, after) {
+    if (!t || t.asked || t.pts.length < 2) { if (after) after(); return; }
+    var def = dateName(t.start), done = function () { t.asked = true; if (after) after(); };
+    sheet({ title: title, meta: distWord(pathLen(t.pts)) + "، " + timeWord(Date.now() - t.start), input: "", placeholder: def, acts: [
+      { t: "احفظ المسار", main: true, fn: function (name) {
+        var clean = simplify(t.pts, 3), tr = load(K_TRACKS, []);
+        tr.unshift({ id: uid(), name: (name || "").trim() || def, at: t.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) });
+        if (!save(K_TRACKS, tr)) return false;
+        toast("انحفظ المسار"); done(); paintLists();
+      } },
+      { t: "لا تحفظ", fn: done }].concat(after ? [{ t: "كمّل" }] : []) });
+  }
   function stopGo() {
     if (!GO) return;
+    var trail = GO.trail;
     GO = null;
     watchOff(onGoFix);
     stopHeading();
     if (!busy()) wakeOff();
     if (VIEW === "go") show("home");
+    askTrail(trail, "تحفظ المسار اللي مشيته؟");
   }
   /* Where along the route he is: the nearest bit of it, near where he was last. */
   function nearest(route, me, from, to) {
@@ -449,6 +472,7 @@
   }
   function onGoFix(f) {
     if (!GO) return;
+    trailStep(f);
     var me = f.p, card = document.querySelector(".go"), sub, left, off = false, here = false;
     if (GO.kind === "mark") {
       left = dist(me, GO.goal);
@@ -474,6 +498,7 @@
       }
     }
     if (here && !GO.arrived && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (here && !GO.arrived && GO.trail && GO.trail.pts.length >= 2 && !GO.trail.asked) askTrail(GO.trail, "وصلت، تحفظ المسار؟", back);
     GO.arrived = here;
     card.classList.toggle("off", off && !here);
     card.classList.toggle("here", here);
