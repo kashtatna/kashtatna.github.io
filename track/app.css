@@ -54,10 +54,12 @@ button.small { min-height: 34px; padding: 4px 12px; font-size: 14px; color: var(
 .leaflet-tooltip.mklabel { padding: 1px 8px; border-radius: 8px; font: 600 13px var(--font-body); direction: rtl; }
 .draw .mark { stroke: #fff; stroke-width: 2.5; cursor: pointer; }
 .draw .k-camp { fill: #E07A3F; } .draw .k-entry { fill: #7E57C2; } .draw .k-well { fill: #1E88E5; } .draw .k-pin { fill: #E0A526; }
-.draw .scale path { fill: none; stroke: var(--ink); stroke-width: 2; }
-.draw .scale text { fill: var(--ink); font: 600 12px var(--font-body); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
-/* Turned with the way he faces, the picture's squares showed thin lines between them. */
-.area .map .leaflet-tile-container img { width: 256.6px !important; height: 256.6px !important; }
+/* The map without the satellite picture: the same map on the page's own colour. */
+.area.plain .map.leaflet-container { background: var(--bg); }
+.area.plain .gapln { stroke: #9AA59F; }
+/* Turned with the way he faces, the picture's squares showed thin lines between them: there each
+   square is drawn a pixel larger, over its neighbour (north up, the map's own blending does it). */
+.area.turned .map img.leaflet-tile { mix-blend-mode: normal; width: 257px !important; height: 257px !important; }
 .draw .lbl { fill: var(--ink); font: 600 13px var(--font-body); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
 .live { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #C62828; }
 :root[data-theme="dark"] .live { color: #F2A096; }
@@ -123,8 +125,10 @@ body { touch-action: manipulation; }
 .ctl.orient svg { width: 34px; height: 34px; transition: transform .15s linear; }
 .nd-n { fill: #C62828; }
 .nd-t { fill: var(--ink); font: 700 7px var(--font-body); }
-.ctl.orient.on, .ctl.sat[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.ctl.sat[aria-pressed="false"] { color: var(--muted); }
+.ctl.orient.on, .ctl.sat[aria-pressed="true"], .ctl.trk[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.ctl.sat[aria-pressed="false"], .ctl.trk[aria-pressed="false"] { color: var(--muted); }
+.draw .saved { fill: none; stroke: #8E6CEF; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.draw .savedend { fill: #8E6CEF; stroke: #fff; stroke-width: 2.5; }
 .attr { position: absolute; z-index: 1000; top: calc(max(12px, env(safe-area-inset-top)) + 58px); right: max(12px, env(safe-area-inset-right));
   padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, .75); color: #333; font: 11px sans-serif; }
 .live.small { margin: 2px 0 0; font-size: 14px; }

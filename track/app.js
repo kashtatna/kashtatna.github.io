@@ -75,13 +75,13 @@
       p.pts.forEach(function (q, i) {
         if (i && q[3] === 1 && seg.length) {
           var a = p.pts[i - 1];
-          out.push({ pts: seg, cls: p.cls }, { pts: [a, q], cls: "gap" });
+          out.push({ pts: seg, cls: p.cls, tid: p.tid }, { pts: [a, q], cls: "gap" });
           seg = [];
-          if (p.cls !== "done") dots.push({ p: [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], cls: "gapdot", label: "انقطع التسجيل " + gapWord((q[2] || 0) - (a[2] || 0)) });
+          if (p.cls !== "done" && p.cls !== "saved") dots.push({ p: [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], cls: "gapdot", label: "انقطع التسجيل " + gapWord((q[2] || 0) - (a[2] || 0)) });
         }
         seg.push(q);
       });
-      out.push({ pts: seg, cls: p.cls });
+      out.push({ pts: seg, cls: p.cls, tid: p.tid });
     });
     return { paths: out, dots: dots };
   }
@@ -211,6 +211,7 @@
     if (nd) nd.style.transform = "rotate(" + (-h).toFixed(1) + "deg)";
     view.querySelector(".orient").classList.toggle("on", ORIENT === "head");
     var box = area.querySelector(".map"), svg = area.querySelector(".draw");
+    area.classList.toggle("turned", ORIENT === "head");
     if (area._map && !box.hidden) box.style.transform = ORIENT === "head" ? "rotate(" + (-h).toFixed(1) + "deg)" : "";
     var g = svg.querySelector(".rotg");
     if (g && svg._rc) g.setAttribute("transform", h ? "rotate(" + (-h).toFixed(1) + " " + svg._rc[0] + " " + svg._rc[1] + ")" : "");
@@ -234,17 +235,51 @@
     });
     toast(o === "head" ? "الخريطة على اتجاهك" : "الخريطة على الشمال");
   }
-  /* The satellite picture, on or off (his choice, kept on the phone): off, the plain drawing,
-     which also spares the net and the battery. */
+  /* The satellite picture, on or off (his choice, kept on the phone). Off, it is the very same
+     map with the picture taken from under it (Abdullah, 8 Dec 2026): it moves, zooms and follows
+     him the same way, on the page's own colour, and spares the net and the battery. */
   var SAT = load("trackme-sat", "on") !== "off";
+  function satLayer(area) {
+    var M = area._map;
+    if (!M) return;
+    var on = SAT && NET.ok && navigator.onLine !== false && !M.tilesBad;
+    if (on && !M.map.hasLayer(M.tiles)) M.tiles.addTo(M.map);
+    if (!on && M.map.hasLayer(M.tiles)) M.tiles.remove();
+    area.classList.toggle("plain", !on);
+    area.parentNode.querySelector(".attr").hidden = !on;
+  }
+  /* All his saved paths on the map, when he wants them (his choice, kept on the phone): under
+     everything else, each with a dot at its end; a tap on either opens the path. */
+  var TRK = load("trackme-showtracks", "off") === "on";
+  function withSaved(area, d) {
+    if (!TRK) return d;
+    var skip = GO && GO.kind === "track" ? GO.tid : null, names = area.id === "allArea", paths = [], dots = [];
+    load(K_TRACKS, []).forEach(function (t) {
+      if (!t.pts || t.pts.length < 2 || t.id === skip) return;
+      paths.push({ pts: t.pts, cls: "saved", tid: t.id });
+      dots.push({ p: t.pts[t.pts.length - 1], cls: "savedend", tid: t.id, label: names ? t.name : "" });
+    });
+    return { paths: paths.concat(d.paths), dots: dots.concat(d.dots), me: d.me, follow: d.follow, zoom: d.zoom };
+  }
+  function allTitle() { $("vAll").querySelector(".pill").textContent = TRK ? "مواقعي ومساراتي" : "مواقعي المحفوظة"; }
+  function setTrk(on, quiet) {
+    TRK = on; save("trackme-showtracks", on ? "on" : "off");
+    Array.prototype.forEach.call(document.querySelectorAll(".ctl.trk"), function (b) { b.setAttribute("aria-pressed", String(on)); });
+    allTitle();
+    AREAS.forEach(function (id) {
+      var a = $(id);
+      if (id === "allArea" && a._map) a._map.fitted = false;   /* the map of everything fits them in, or out */
+      if (a._d && !a.closest("[hidden]")) paint(a, a._d);
+    });
+    if (!quiet) toast(on ? "مساراتك المحفوظة ظاهرة" : "مساراتك المحفوظة مخفية");
+  }
   function setSat(on) {
     SAT = on; save("trackme-sat", on ? "on" : "off");
     Array.prototype.forEach.call(document.querySelectorAll(".ctl.sat"), function (b) { b.setAttribute("aria-pressed", String(on)); });
     AREAS.forEach(function (id) {
       var a = $(id);
-      if (!on && a._map) { a.querySelector(".map").hidden = true; a.querySelector(".draw").style.visibility = ""; }
-      if (on && a._map) a._map.follow = false;
-      if (a._d && !a.closest("[hidden]")) paint(a, a._d);
+      if (a._map) { a._map.tilesBad = false; a._map.errs = 0; satLayer(a); }
+      else if (a._d && !a.closest("[hidden]")) paint(a, a._d);
     });
     toast(on ? "صور الأقمار الصناعية شغالة" : "صور الأقمار الصناعية طافية");
   }
@@ -264,13 +299,15 @@
   function paint(area, d) {
     area._d = d;
     if (area.closest("[hidden]")) return;
-    var useMap = SAT && NET.ok && navigator.onLine !== false && !area._mapBad;
     var svg = area.querySelector(".draw"), box = area.querySelector(".map");
-    if (!useMap) area.parentNode.querySelector(".attr").hidden = true;
-    if (useMap) {
-      loadLeaflet().then(function (L) { if (area._d === d && SAT) paintMap(area, box, svg, L, d); }, function () { area._mapBad = true; paint(area, d); });
-      if (area._map) return;
+    /* Always the map (kept on the phone with the page); the simple drawing is only for a phone
+       that could not load it at all. */
+    if (!area._mapBad) {
+      if (!area._map) svg.style.visibility = "hidden";
+      loadLeaflet().then(function (L) { if (area._d === d) paintMap(area, box, svg, L, d); }, function () { area._mapBad = true; paint(area, d); });
+      return;
     }
+    area.parentNode.querySelector(".attr").hidden = true;
     box.hidden = true; svg.style.visibility = "";
     paintSvg(svg, d);
   }
@@ -278,36 +315,39 @@
     var M = area._map;
     if (!M) {
       box.hidden = false;
-      M = area._map = { map: L.map(box, { zoomControl: false, attributionControl: false }), lines: [], dots: [], me: null, fitted: false, loads: 0, errs: 0 };
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Esri" })
+      M = area._map = { map: L.map(box, { zoomControl: false, attributionControl: false, maxZoom: 19 }), lines: [], dots: [], me: null, fitted: false, loads: 0, errs: 0 };
+      /* The picture is a layer under the map; when it will not load, the map goes on without it. */
+      M.tiles = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Esri" })
         .on("tileload", function () { M.loads++; })
-        .on("tileerror", function () { M.errs++; if (M.errs >= 4 && !M.loads) { area._mapBad = true; box.hidden = true; svg.style.visibility = ""; paintSvg(svg, area._d); } })
-        .addTo(M.map);
+        .on("tileerror", function () { M.errs++; if (M.errs >= 4 && !M.loads) { M.tilesBad = true; satLayer(area); } });
       M.map.on("dragstart", function () { M.held = Date.now(); });
     }
     box.hidden = false; svg.style.visibility = "hidden";
-    area.parentNode.querySelector(".attr").hidden = false;
+    satLayer(area);
+    d = withSaved(area, d);
     orientBox(area);
     area_rotate(area);
     M.map.invalidateSize();
     M.lines.forEach(function (l) { l.remove(); }); M.dots.forEach(function (l) { l.remove(); });
     /* Leaflet takes [lat, lon] (or with a height); a point that carries a gap mark has four. */
     var ll = function (q) { return [q[0], q[1]]; }, gx = withGaps(d.paths);
-    gx.paths = gx.paths.map(function (p) { return { pts: p.pts.map(ll), cls: p.cls }; });
+    gx.paths = gx.paths.map(function (p) { return { pts: p.pts.map(ll), cls: p.cls, tid: p.tid }; });
     M.lines = gx.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) {
+      if (p.cls === "saved") return L.polyline(p.pts, { color: "#8E6CEF", weight: 4, opacity: 0.9 }).on("click", function () { trackSheet(p.tid); }).addTo(M.map);
       return L.polyline(p.pts, p.cls === "line" ? { color: "#E53935", weight: 3.5, opacity: 0.95, dashArray: "9 8" } :
-        p.cls === "gap" ? { color: "#C9CFCB", weight: 4, opacity: 0.95, dashArray: "1 9", lineCap: "round" } :
+        p.cls === "gap" ? { color: "#C9CFCB", weight: 4, opacity: 0.95, dashArray: "1 9", lineCap: "round", className: "gapln" } :
         p.cls === "route" ? { color: "#E0A526", weight: 5, opacity: 0.95 } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
     });
     M.dots = d.dots.concat(gx.dots).map(function (x) {
       var mk;
       if (x.kind) mk = L.marker(x.p, { icon: L.divIcon({ className: "mkr", html: kic(x.kind), iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false });
       else {
-        var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : x.cls === "gapdot" ? "#9AA59F" : "#E0A526";
-        mk = L.circleMarker(x.p, { radius: x.cls === "gapdot" ? 4 : 7, color: "#fff", weight: x.cls === "gapdot" ? 1.5 : 2.5, fillColor: c, fillOpacity: 1 });
+        var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : x.cls === "gapdot" ? "#9AA59F" : x.cls === "savedend" ? "#8E6CEF" : "#E0A526";
+        mk = L.circleMarker(x.p, { radius: x.cls === "gapdot" ? 4 : x.cls === "savedend" ? 6 : 7, color: "#fff", weight: x.cls === "gapdot" ? 1.5 : 2.5, fillColor: c, fillOpacity: 1 });
       }
       if (x.label) mk.bindTooltip(x.label, { permanent: true, direction: "top", offset: [0, -14], className: "mklabel" });
       if (x.id) mk.on("click", function () { markSheet(x.id); });
+      if (x.tid) mk.on("click", function () { trackSheet(x.tid); });
       return mk.addTo(M.map);
     });
     if (M.me) { M.me.remove(); M.me = null; }
@@ -335,6 +375,7 @@
     }
   }
   function paintSvg(svg, d) {
+    d = withSaved(svg.parentNode, d);
     var W = Math.round(svg.clientWidth) || 300, H = Math.round(svg.clientHeight) || 300, pad = 26, P = pads(svg.parentNode);
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
     var all = [];
@@ -365,18 +406,10 @@
     d.dots.concat(gx.dots).forEach(function (x) {
       var a = at(x.p);
       o.push('<circle class="' + (x.kind ? "mark k-" + x.kind : x.cls) + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : "") + ' cx="' + a[0] + '" cy="' + a[1] + '" r="' + (x.kind ? 9 : x.cls === "gapdot" ? 4 : 7) + '"/>');
-      /* On the plain map the names are the only landmarks, so saved places always carry theirs. */
-      var lb = x.label || x.name;
-      if (lb) o.push('<text class="lbl" x="' + a[0] + '" y="' + (+a[1] - 14) + '" text-anchor="middle">' + esc(lb) + "</text>");
+      if (x.label) o.push('<text class="lbl" x="' + a[0] + '" y="' + (+a[1] - 14) + '" text-anchor="middle">' + esc(x.label) + "</text>");
     });
     if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
     o.push("</g></g>");
-    /* How far a stretch of the plain map is, at the bottom corner. */
-    var L = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000].filter(function (m) { return m * k <= 110; }).pop();
-    if (L) {
-      var sx = 20, sy = Math.round(H - P.b - 4), sl = (L * k).toFixed(1);
-      o.push('<g class="scale"><path d="M' + sx + " " + (sy - 6) + "V" + sy + "h" + sl + "v-6" + '"/><text x="' + (sx + L * k / 2).toFixed(1) + '" y="' + (sy - 10) + '" text-anchor="middle">' + distWord(L) + "</text></g>");
-    }
     svg.innerHTML = o.join("");
     area_rotate(svg.parentNode);
   }
@@ -440,7 +473,8 @@
   function repaint() {
     AREAS.forEach(function (id) {
       var a = $(id);
-      if (!NET.ok && a._map) { a.querySelector(".map").hidden = true; a.querySelector(".draw").style.visibility = ""; }
+      if (a._map) { if (NET.ok) { a._map.tilesBad = false; a._map.errs = 0; } satLayer(a); return; }
+      if (NET.ok) a._mapBad = false;   /* the map could not load before; try again now there is net */
       if (a._d && !a.closest("[hidden]")) paint(a, a._d);
     });
   }
@@ -686,7 +720,7 @@
     var route = to === "start" ? tr.pts.slice().reverse() : tr.pts.slice();
     var cum = [0];
     for (var i = 1; i < route.length; i++) cum.push(cum[i - 1] + dist(route[i - 1], route[i]));
-    startGo({ kind: "track", name: tr.name, title: to === "start" ? "ردّني لأوله" : "ودّني لآخره", route: route, cum: cum, idx: -1, done: 0, brg: null });
+    startGo({ kind: "track", tid: tr.id || null, name: tr.name, title: to === "start" ? "ردّني لأوله" : "ودّني لآخره", route: route, cum: cum, idx: -1, done: 0, brg: null });
   }
   function backNow() {
     if (!LIVE || LIVE.pts.length < 2) { toast("ما مشيت شي بعد"); return; }
@@ -780,7 +814,7 @@
   }
   /* What the destination adds to a map: the straight line to a coordinate, or the path to follow. */
   function markDots(labels) {
-    return load(K_MARKS, []).map(function (m) { return { p: [m.lat, m.lon], kind: m.kind || "pin", id: m.id, label: labels ? m.name : "", name: m.name }; });
+    return load(K_MARKS, []).map(function (m) { return { p: [m.lat, m.lon], kind: m.kind || "pin", id: m.id, label: labels ? m.name : "" }; });
   }
   function goLayers(me) {
     if (!GO) return { paths: [], dots: markDots(false) };
@@ -1181,6 +1215,7 @@
     a = fn ? a.map(function (x) { return x.id === id ? fn(x) : x; }) : a.filter(function (x) { return x.id !== id; });
     save(k, a); paintLists();
     if (VIEW === "all" && k === K_MARKS) { var al = $("allArea"); al._d.dots = markDots(true); paint(al, al._d); }
+    if (VIEW === "all" && k === K_TRACKS && TRK) paint($("allArea"), $("allArea")._d);
   }
   function renameSheet(k, item) {
     sheet({ title: "غيّر الاسم", input: item.name, placeholder: item.name, acts: [{ t: "احفظ", main: true, fn: function (v) {
@@ -1276,7 +1311,11 @@
     c.querySelector('[data-act="orient"]').addEventListener("click", function () { setOrient(ORIENT === "head" ? "north" : "head"); });
     c.querySelector('[data-act="sat"]').addEventListener("click", function () { setSat(!SAT); });
     c.querySelector('[data-act="sat"]').setAttribute("aria-pressed", String(SAT));
+    c.querySelector('[data-act="tracks"]').addEventListener("click", function () { setTrk(!TRK); });
+    c.querySelector('[data-act="tracks"]').setAttribute("aria-pressed", String(TRK));
   });
+  $("allTrkBtn").addEventListener("click", function () { setTrk(true, true); openAll(); });
+  allTitle();
   $("waBtn").addEventListener("click", function () { sendMine("wa"); });
   $("smsBtn").addEventListener("click", function () { sendMine("sms"); });
   $("importBtn").addEventListener("click", function () { $("importFile").click(); });

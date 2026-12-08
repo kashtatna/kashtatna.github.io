@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="app.css?v=20">
 </head>
 <body>
 <main class="page">
@@ -70,7 +70,7 @@
     </div>
 
     <section class="saved" id="tracksBox" hidden>
-      <h2>مساراتي</h2>
+      <div class="h2row"><h2>مساراتي</h2><button type="button" class="small" id="allTrkBtn">شوفهم على الخريطة</button></div>
       <ul id="trackList"></ul>
     </section>
 
@@ -86,7 +86,7 @@
         <button type="button" class="quiet" id="importBtn">افتح ملف</button>
       </div>
     </section>
-    <p class="ver">نسخة 26</p>
+    <p class="ver">نسخة 27</p>
     <input type="file" id="importFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
   </section>
 
@@ -97,6 +97,7 @@
       <button type="button" class="ctl" data-act="me" aria-label="ارجع لموقعي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       <button type="button" class="ctl orient" data-act="orient" aria-label="الخريطة على الشمال أو على اتجاهك"><svg class="needle" viewBox="-12 -12 24 24" aria-hidden="true" focusable="false"><path d="M0 -9 L4.5 3 L0 0.5 L-4.5 3 Z" class="nd-n"/><text y="9.5" text-anchor="middle" class="nd-t">ش</text></svg></button>
       <button type="button" class="ctl sat" data-act="sat" aria-label="صور الأقمار الصناعية" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></button>
+      <button type="button" class="ctl trk" data-act="tracks" aria-label="مساراتي المحفوظة على الخريطة" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg></button>
     </div>
     <span class="attr" hidden>Esri</span>
     <div class="top">
@@ -122,6 +123,7 @@
       <button type="button" class="ctl" data-act="me" aria-label="ارجع لموقعي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       <button type="button" class="ctl orient" data-act="orient" aria-label="الخريطة على الشمال أو على اتجاهك"><svg class="needle" viewBox="-12 -12 24 24" aria-hidden="true" focusable="false"><path d="M0 -9 L4.5 3 L0 0.5 L-4.5 3 Z" class="nd-n"/><text y="9.5" text-anchor="middle" class="nd-t">ش</text></svg></button>
       <button type="button" class="ctl sat" data-act="sat" aria-label="صور الأقمار الصناعية" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></button>
+      <button type="button" class="ctl trk" data-act="tracks" aria-label="مساراتي المحفوظة على الخريطة" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg></button>
     </div>
     <span class="attr" hidden>Esri</span>
     <div class="top">
@@ -152,6 +154,7 @@
       <button type="button" class="ctl" data-act="me" aria-label="ارجع لموقعي"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       <button type="button" class="ctl orient" data-act="orient" aria-label="الخريطة على الشمال أو على اتجاهك"><svg class="needle" viewBox="-12 -12 24 24" aria-hidden="true" focusable="false"><path d="M0 -9 L4.5 3 L0 0.5 L-4.5 3 Z" class="nd-n"/><text y="9.5" text-anchor="middle" class="nd-t">ش</text></svg></button>
       <button type="button" class="ctl sat" data-act="sat" aria-label="صور الأقمار الصناعية" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg></button>
+      <button type="button" class="ctl trk" data-act="tracks" aria-label="مساراتي المحفوظة على الخريطة" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg></button>
     </div>
     <span class="attr" hidden>Esri</span>
     <div class="top">
@@ -173,6 +176,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </main>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
