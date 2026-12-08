@@ -77,7 +77,18 @@ body.full-on { overflow: hidden; }
 .full .bottom .gps:empty { display: none; }
 .full .row { display: flex; gap: 8px; }
 .full .row button { flex: 1; min-width: 0; padding: 6px 8px; font-size: 15px; }
-.full .leaflet-top { top: calc(max(12px, env(safe-area-inset-top)) + 52px); }
+.mapctl { position: absolute; z-index: 1000; top: calc(max(12px, env(safe-area-inset-top)) + 58px); left: max(12px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 10px; }
+.ctl { width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 10px rgba(0, 0, 0, .22); }
+.ctl svg { width: 24px; height: 24px; }
+.ctl.orient svg { width: 34px; height: 34px; transition: transform .15s linear; }
+.nd-n { fill: #C62828; }
+.nd-t { fill: var(--ink); font: 700 7px var(--font-body); }
+.ctl.orient.on { border-color: var(--accent); background: var(--accent-soft); }
+.attr { position: absolute; z-index: 1000; top: calc(max(12px, env(safe-area-inset-top)) + 58px); right: max(12px, env(safe-area-inset-right));
+  padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, .75); color: #333; font: 11px sans-serif; }
+.live.small { margin: 2px 0 0; font-size: 14px; }
+.live.small .dot { width: 8px; height: 8px; }
+.draw .line { fill: none; stroke: #E0A526; stroke-width: 3; stroke-dasharray: 8 8; stroke-linecap: round; }
 .area .map { position: absolute; inset: 0; }
 .draw .path { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .draw .done { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }

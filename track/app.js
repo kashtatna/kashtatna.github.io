@@ -91,6 +91,7 @@
       head: c.heading !== null && !isNaN(c.heading) && c.speed !== null && c.speed >= 2.5 ? c.heading : null };
     showGps();
     G.cbs.slice().forEach(function (f) { f(G.fix); });
+    if (G.fix.head !== null) turnMaps();
   }
   function watchOn(cb) {
     if (cb) G.cbs.push(cb);
@@ -138,6 +139,64 @@
     return leaflet;
   }
   /* d: { paths: [{pts, cls}], me: [lat, lon] | null, dots: [{p, cls, name}], follow: bool } */
+  /* North up, or the way he faces up. Turned, the map is a square big enough to cover the
+     screen at any angle, centred where he is shown, and spun under him. */
+  var ORIENT = load("trackme-orient", "north") === "head" ? "head" : "north";
+  function headNow() { var h = heading(); return h === null ? 0 : h; }
+  function orientBox(area) {
+    var M = area._map, box = area.querySelector(".map");
+    if (!M) return;
+    if (ORIENT === "head") {
+      var r = area.getBoundingClientRect(), P = pads(area), cx = r.width / 2, cy = P.t + (r.height - P.t - P.b) / 2;
+      var D = 2 * Math.ceil(Math.max(Math.hypot(cx, cy), Math.hypot(cx, r.height - cy)));
+      if (box._D !== D || box._cy !== cy) {
+        box.style.left = cx - D / 2 + "px"; box.style.top = cy - D / 2 + "px"; box.style.width = box.style.height = D + "px";
+        box.style.right = box.style.bottom = "auto";
+        box._D = D; box._cy = cy; M.map.invalidateSize();
+      }
+      M.map.dragging.disable();
+    } else {
+      if (box._D) { box.style.left = box.style.top = box.style.width = box.style.height = box.style.right = box.style.bottom = ""; box._D = 0; M.map.invalidateSize(); }
+      box.style.transform = "";
+      M.map.dragging.enable();
+    }
+  }
+  function area_rotate(area) {
+    var h = ORIENT === "head" ? headNow() : 0, view = area.parentNode;
+    var nd = view.querySelector(".orient svg");
+    if (nd) nd.style.transform = "rotate(" + (-h).toFixed(1) + "deg)";
+    view.querySelector(".orient").classList.toggle("on", ORIENT === "head");
+    var box = area.querySelector(".map"), svg = area.querySelector(".draw");
+    if (area._map && !box.hidden) box.style.transform = ORIENT === "head" ? "rotate(" + (-h).toFixed(1) + "deg)" : "";
+    var g = svg.querySelector(".rotg");
+    if (g && svg._rc) g.setAttribute("transform", h ? "rotate(" + (-h).toFixed(1) + " " + svg._rc[0] + " " + svg._rc[1] + ")" : "");
+  }
+  var turnRaf = 0;
+  function turnMaps() {
+    if (turnRaf || ORIENT !== "head") return;
+    turnRaf = requestAnimationFrame(function () {
+      turnRaf = 0;
+      ["recArea", "goArea"].forEach(function (id) { var a = $(id); if (!a.closest("[hidden]")) area_rotate(a); });
+    });
+  }
+  function setOrient(o) {
+    ORIENT = o; save("trackme-orient", o);
+    if (o === "head") startHeading();
+    else if (!GO) stopHeading();
+    ["recArea", "goArea"].forEach(function (id) {
+      var a = $(id);
+      if (a._map) a._map.follow = false;
+      if (a._d && !a.closest("[hidden]")) paint(a, a._d); else area_rotate(a);
+    });
+    toast(o === "head" ? "الخريطة على اتجاهك" : "الخريطة على الشمال");
+  }
+  function toMe(area) {
+    var M = area._map;
+    if (!G.fix) { toast("ندوّر على موقعك…"); return; }
+    if (M) { M.held = 0; M.follow = false; }
+    if (area._d) { area._d.me = G.fix.p; area._d.follow = true; paint(area, area._d); }
+  }
+
   /* How much of the screen the bar on top and the panel at the bottom cover. */
   function pads(area) {
     var v = area.parentNode, top = v.querySelector(".top"), bot = v.querySelector(".bottom"), r = area.getBoundingClientRect();
@@ -160,7 +219,6 @@
     if (!M) {
       box.hidden = false;
       M = area._map = { map: L.map(box, { zoomControl: false, attributionControl: false }), lines: [], dots: [], me: null, fitted: false, loads: 0, errs: 0 };
-      L.control.attribution({ position: "topleft", prefix: false }).addTo(M.map);
       L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Esri" })
         .on("tileload", function () { M.loads++; })
         .on("tileerror", function () { M.errs++; if (M.errs >= 4 && !M.loads) { area._mapBad = true; box.hidden = true; svg.style.visibility = ""; paintSvg(svg, area._d); } })
@@ -168,10 +226,13 @@
       M.map.on("dragstart", function () { M.held = Date.now(); });
     }
     box.hidden = false; svg.style.visibility = "hidden";
+    area.parentNode.querySelector(".attr").hidden = false;
+    orientBox(area);
+    area_rotate(area);
     M.map.invalidateSize();
     M.lines.forEach(function (l) { l.remove(); }); M.dots.forEach(function (l) { l.remove(); });
     M.lines = d.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) {
-      return L.polyline(p.pts, { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
+      return L.polyline(p.pts, p.cls === "line" ? { color: "#E0A526", weight: 3, opacity: 0.95, dashArray: "8 8" } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
     });
     M.dots = d.dots.map(function (x) {
       var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : "#E0A526";
@@ -186,10 +247,13 @@
     if (!all.length) return;
     var P = pads(area);
     /* Keep him in the middle of what the bar and the panel leave uncovered. */
-    var centerOn = function (p, z) { var pt = M.map.project(p, z).add([0, (P.b - P.t) / 2]); M.map.setView(M.map.unproject(pt, z), z, { animate: false }); };
+    var centerOn = function (p, z) {
+      if (ORIENT === "head") { M.map.setView(p, z, { animate: false }); return; }   /* the turned map is already centred there */
+      var pt = M.map.project(p, z).add([0, (P.b - P.t) / 2]); M.map.setView(M.map.unproject(pt, z), z, { animate: false });
+    };
     if (d.follow && d.me) {
       if (!M.follow) { centerOn(d.me, d.zoom || 17); M.follow = M.fitted = true; }
-      else if (!M.held || Date.now() - M.held > 15000) centerOn(d.me, M.map.getZoom());
+      else if (ORIENT === "head" || !M.held || Date.now() - M.held > 15000) centerOn(d.me, M.map.getZoom());
       return;
     }
     if (!M.fitted) {
@@ -210,18 +274,21 @@
     var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     Q.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
     var bw = W - 2 * pad, bh = Math.max(60, H - P.t - P.b), midY = P.t + bh / 2;
-    var s = Math.min(bw / Math.max(x1 - x0, 1e-6), bh / Math.max(y1 - y0, 1e-6), Math.min(bw, bh) / 150);
+    var s = Math.min(bw / Math.max(x1 - x0, 1e-6), bh / Math.max(y1 - y0, 1e-6), Math.min(bw, bh) / 150) * (ORIENT === "head" ? 0.7 : 1);
     var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     function at(p) { var q = xy(ref, p); return [(W / 2 + (q[0] - cx) * s).toFixed(1), (midY - (q[1] - cy) * s).toFixed(1)]; }
     var o = [];
+    svg._rc = [W / 2, midY];
+    o.push('<g class="rotg">');
     d.paths.forEach(function (p) {
       if (p.pts.length < 2) return;
       o.push('<polyline class="' + (p.cls || "path") + '" points="' + p.pts.map(function (q) { return at(q).join(","); }).join(" ") + '"/>');
     });
     d.dots.forEach(function (x) { var a = at(x.p); o.push('<circle class="' + x.cls + '" cx="' + a[0] + '" cy="' + a[1] + '" r="7"/>'); });
     if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
-    o.push('<text class="nn" x="26" y="' + (P.t + 8) + '" text-anchor="middle">ش</text><path d="M26 ' + (P.t + 12) + 'l-5 9h10z" class="nn"/>');
+    o.push("</g>");
     svg.innerHTML = o.join("");
+    area_rotate(svg.parentNode);
   }
   window.addEventListener("online", function () { NET.ok = true; repaint(); });
   window.addEventListener("offline", function () { NET.ok = false; repaint(); });
@@ -256,6 +323,7 @@
     if (!resume) LIVE = { id: uid(), start: Date.now(), pts: [] };
     save(K_LIVE, LIVE);
     if ($("recArea")._map) $("recArea")._map.fitted = $("recArea")._map.follow = false;
+    if (ORIENT === "head" && !resume) startHeading();
     show("rec", !(resume && history.state && history.state.v === "rec"));
     watchOn(onRecFix);
     wakeOn();
@@ -315,6 +383,7 @@
   }
   function endRec() {
     LIVE = null;
+    if (!GO) stopHeading();
     try { localStorage.removeItem(K_LIVE); } catch (e) {}
     clearInterval(liveTimer);
     watchOff(onRecFix);
@@ -384,6 +453,7 @@
     else { var d = ((h - H.smooth + 540) % 360) - 180; H.smooth = (H.smooth + d * 0.25 + 360) % 360; }
     H.compass = H.smooth;
     drawArrow();
+    turnMaps();
   }
   /* Driving, the compass inside a car is not to be trusted: the way the car moves is. */
   function heading() { return G.fix && G.fix.head !== null && Date.now() - G.fix.t < 5000 ? G.fix.head : H.compass; }
@@ -415,6 +485,7 @@
     $("goDist").textContent = "…"; $("goSub").textContent = "ندوّر على موقعك…";
     if ($("goArea")._map) $("goArea")._map.fitted = $("goArea")._map.follow = false;
     $("goArea")._d = null;
+    $("goRec").hidden = !(g.trail || LIVE);
     show("go", true);
     watchOn(onGoFix);
     wakeOn();
@@ -447,7 +518,7 @@
     var trail = GO.trail;
     GO = null;
     watchOff(onGoFix);
-    stopHeading();
+    if (!(LIVE && ORIENT === "head")) stopHeading();
     if (!busy()) wakeOff();
     if (VIEW === "go") show("home");
     askTrail(trail, "تحفظ المسار اللي مشيته؟");
@@ -510,7 +581,8 @@
   function paintGo(me) {
     if (!GO) return;
     var d;
-    if (GO.kind === "mark") d = { paths: [], dots: [{ p: GO.goal, cls: "mark" }], me: me, follow: false };
+    if (GO.kind === "mark") d = { paths: [{ pts: GO.trail ? GO.trail.pts : [], cls: "done" }, { pts: me ? [me, GO.goal] : [], cls: "line" }],
+      dots: [{ p: GO.goal, cls: "mark" }], me: me, follow: true, zoom: 16 };
     else {
       var r = GO.route, k = Math.max(0, GO.idx) + 1;
       d = { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "path" }],
@@ -731,6 +803,11 @@
   $("stopBtn").addEventListener("click", stopRec);
   $("markBtn").addEventListener("click", addMark);
   $("coordBtn").addEventListener("click", coordSheet);
+  Array.prototype.forEach.call(document.querySelectorAll(".mapctl"), function (c) {
+    var area = c.parentNode.querySelector(".area");
+    c.querySelector('[data-act="me"]').addEventListener("click", function () { toMe(area); });
+    c.querySelector('[data-act="orient"]').addEventListener("click", function () { setOrient(ORIENT === "head" ? "north" : "head"); });
+  });
   $("waBtn").addEventListener("click", function () { sendMine("wa"); });
   $("smsBtn").addEventListener("click", function () { sendMine("sms"); });
   $("importBtn").addEventListener("click", function () { $("importFile").click(); });
