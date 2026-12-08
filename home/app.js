@@ -130,6 +130,7 @@
     var old = !S.locating && stale();
     $("hmPlaceNote").textContent = S.locating && loc.none ? "" : loc.none ? "، اضغط وحدد موقعك" : old ? "" : loc.name ? "، موقعك" : "";
     $("hmPlaceOld").hidden = !old;
+    b.classList.toggle("old", old);
     b.setAttribute("aria-label", loc.none ? "حدد موقعك" : "حدّث موقعك");
   }
 
