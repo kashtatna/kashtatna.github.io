@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="home/app.css?v=3">
+<link rel="stylesheet" href="home/app.css?v=4">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -807,6 +807,7 @@
       <div class="cmp-row" id="cmpRow-wind"><svg viewBox="0 0 32 32" fill="none" stroke="#2F6FB0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 5v22M10 21l6 6 6-6"/></svg><div><p class="t" id="cmpWindT">الهوا</p><p class="s" id="cmpWindS"></p></div></div>
       <div class="cmp-row" id="cmpRow-sun"><svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="7" fill="#F4B740"/></svg><div><p class="t" id="cmpSunT">الشمس</p><p class="s" id="cmpSunS"></p></div></div>
     </section>
+    <button type="button" id="cmpCam" class="cmp-cam" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>مسار الشمس بالكاميرا</button>
   </section>
 
   <section id="viewAdhkar" class="adhkar" data-view="adhkar" hidden aria-labelledby="adhkarTitle">
@@ -1152,6 +1153,12 @@
       </a>
     </div>
   </section>
+</div>
+<div id="sunCam" class="suncam" hidden>
+  <video id="scVideo" playsinline muted autoplay></video>
+  <canvas id="scCanvas" aria-hidden="true"></canvas>
+  <button type="button" id="scClose" class="topback"><span aria-hidden="true">→</span> رجوع</button>
+  <p id="scMsg" class="sc-msg" hidden></p>
 </div>
 <nav class="tabbar" aria-label="أقسام الموقع">
   <button type="button" class="tab" data-tab="main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</button>
@@ -3460,6 +3467,6 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=4" defer></script>
+<script src="home/app.js?v=5" defer></script>
 </body>
 </html>

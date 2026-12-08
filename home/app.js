@@ -493,6 +493,7 @@
     C.text = {};
     $("cmpTitle").textContent = TITLES[C.mode];
     ["qibla", "wind", "sun"].forEach(function (m) { $("cmpRow-" + m).hidden = m !== C.mode; });
+    $("cmpCam").hidden = C.mode !== "sun";
     K.show("compass");
     startCompass();
     drawCompass();
@@ -583,6 +584,172 @@
       setText("cmpSunT", next ? "تشرق " + hm(nearestMin(next)) : "");
       setText("cmpSunS", next ? dir8(sun.az) : "");
     }
+  }
+
+  /* ---------- the sun's path over the camera ---------- */
+  /* The camera's view, with today's path of the sun drawn on it (tomorrow's after sunset): the
+     hours along it, where it rises and sets, and the sun now. Where the phone points comes from
+     its orientation: alpha, beta and gamma give the phone in the world (east, north, up); Safari's
+     alpha is not tied to north, so it is turned by the difference from its compass heading. */
+  var CAM = { stream: null, o: null, off: null, raf: 0, path: null, f: 0 };
+  function camOrient(e) {
+    if (e.alpha === null || e.beta === null) return;
+    var a = e.alpha;
+    if (typeof e.webkitCompassHeading === "number" && e.webkitCompassHeading >= 0) {
+      var off = turn(360 - e.webkitCompassHeading - e.alpha);
+      CAM.off = CAM.off === null ? off : norm(CAM.off + turn(off - CAM.off) * 0.05);
+      a = e.alpha + CAM.off;
+    } else if (!e.absolute && CAM.ev === "deviceorientation") return;
+    CAM.o = [a, e.beta, e.gamma || 0];
+  }
+  /* The phone's axes in the world, from alpha, beta, gamma (the W3C order: z, then x, then y). */
+  function axes(o) {
+    var r = Math.PI / 180, a = o[0] * r, b = o[1] * r, g = o[2] * r;
+    var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+    var m = [ca * cg - sa * sb * sg, -cb * sa, ca * sg + cg * sa * sb,
+             cg * sa + ca * sb * sg, ca * cb, sa * sg - ca * cg * sb,
+             -cb * sg, sb, cb * cg];
+    var right = [m[0], m[3], m[6]], up = [m[1], m[4], m[7]], back = [m[2], m[5], m[8]];
+    var turnS = ((window.screen.orientation && window.screen.orientation.angle) || window.orientation || 0) * r;
+    var c = Math.cos(turnS), s = Math.sin(turnS);
+    return { right: [right[0] * c - up[0] * s, right[1] * c - up[1] * s, right[2] * c - up[2] * s],
+             up: [right[0] * s + up[0] * c, right[1] * s + up[1] * c, right[2] * s + up[2] * c],
+             fwd: [-back[0], -back[1], -back[2]] };
+  }
+  function dirOf(az, alt) {
+    var r = Math.PI / 180;
+    return [Math.cos(alt * r) * Math.sin(az * r), Math.cos(alt * r) * Math.cos(az * r), Math.sin(alt * r)];
+  }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function sunPath() {
+    var loc = S.loc, now = new Date(), t = dayInfo(now);
+    var day = t.set && now < t.set ? [t.rise, t.set] : [t.rise1, t.set1];
+    if (!day[0] || !day[1]) return null;
+    var pts = [], hours = [];
+    for (var m = day[0].getTime(); m <= day[1].getTime(); m += 5 * 6e4) {
+      var p = SC.getPosition(new Date(m), loc.lat, loc.lon);
+      pts.push(dirOf(p.azimuth, p.altitude));
+    }
+    var h0 = new Date(day[0].getTime()); h0.setMinutes(0, 0, 0);
+    for (var hm2 = h0.getTime() + 36e5; hm2 < day[1].getTime(); hm2 += 36e5) {
+      var q = SC.getPosition(new Date(hm2), loc.lat, loc.lon), hh = new Date(hm2).getHours();
+      hours.push([dirOf(q.azimuth, q.altitude), String(hh % 12 || 12)]);
+    }
+    var rz = SC.getPosition(day[0], loc.lat, loc.lon), st = SC.getPosition(day[1], loc.lat, loc.lon);
+    return { pts: pts, hours: hours,
+      rise: [dirOf(rz.azimuth, 0), "تشرق " + hm(nearestMin(day[0]))],
+      set: [dirOf(st.azimuth, 0), "تغرب " + hm(nearestMin(day[1]))] };
+  }
+  function camFrame() {
+    CAM.raf = window.requestAnimationFrame(camFrame);
+    var cv = $("scCanvas"), v = $("scVideo"), dpr = window.devicePixelRatio || 1;
+    var W = cv.clientWidth, H = cv.clientHeight;
+    if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    var c = cv.getContext("2d");
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, W, H);
+    if (!CAM.o || !CAM.path) return;
+    /* The camera's long side sees about 65 degrees; the video fills the screen and is cut to it. */
+    var vw = v.videoWidth || 3, vh = v.videoHeight || 4, k = Math.max(W / vw, H / vh);
+    var f = (Math.max(vw, vh) * k / 2) / Math.tan(32.5 * Math.PI / 180);
+    var A = axes(CAM.o);
+    if (CAM.A) ["right", "up", "fwd"].forEach(function (n) { for (var i = 0; i < 3; i++) A[n][i] = CAM.A[n][i] + (A[n][i] - CAM.A[n][i]) * 0.3; });
+    CAM.A = A;
+    function at(d) {
+      var z = dot(d, A.fwd);
+      if (z < 0.05) return null;
+      return [W / 2 + f * dot(d, A.right) / z, H / 2 - f * dot(d, A.up) / z];
+    }
+    function line(list, style, width, dash) {
+      c.strokeStyle = style; c.lineWidth = width; c.setLineDash(dash || []);
+      c.beginPath();
+      var on = false;
+      list.forEach(function (d) { var p = at(d); if (!p) { on = false; return; } if (on) c.lineTo(p[0], p[1]); else c.moveTo(p[0], p[1]); on = true; });
+      c.stroke();
+      c.setLineDash([]);
+    }
+    function label(p, text, color, size) {
+      c.font = "700 " + size + "px " + getComputedStyle(document.body).fontFamily;
+      c.textAlign = "center"; c.textBaseline = "middle";
+      c.lineWidth = 4; c.strokeStyle = "rgba(0,0,0,.55)"; c.strokeText(text, p[0], p[1]);
+      c.fillStyle = color; c.fillText(text, p[0], p[1]);
+    }
+    /* The horizon, and the four directions on it. */
+    var hz = [];
+    for (var az = 0; az <= 360; az += 3) hz.push(dirOf(az, 0));
+    line(hz, "rgba(255,255,255,.55)", 1.5, [6, 6]);
+    [["ش", 0], ["ق", 90], ["ج", 180], ["غ", 270]].forEach(function (x) { var p = at(dirOf(x[1], 0)); if (p) label([p[0], p[1] + 18], x[0], x[1] ? "#fff" : "#FF8A80", 20); });
+    /* The path, its hours, sunrise and sunset. */
+    line(CAM.path.pts, "rgba(244,183,64,.95)", 4);
+    CAM.path.hours.forEach(function (x) {
+      var p = at(x[0]);
+      if (!p) return;
+      c.fillStyle = "#F4B740"; c.beginPath(); c.arc(p[0], p[1], 5, 0, 7); c.fill();
+      label([p[0], p[1] - 18], x[1], "#fff", 16);
+    });
+    [CAM.path.rise, CAM.path.set].forEach(function (x) {
+      var p = at(x[0]);
+      if (!p) return;
+      c.fillStyle = "#F4B740"; c.beginPath(); c.arc(p[0], p[1], 7, 0, 7); c.fill();
+      label([p[0], p[1] + 40], x[1], "#FFE08A", 17);
+    });
+    /* The sun now, if it is up. */
+    var sp = SC.getPosition(new Date(), S.loc.lat, S.loc.lon);
+    if (sp.altitude > -1) {
+      var p = at(dirOf(sp.azimuth, sp.altitude));
+      if (p) {
+        c.fillStyle = "rgba(244,183,64,.35)"; c.beginPath(); c.arc(p[0], p[1], 26, 0, 7); c.fill();
+        c.fillStyle = "#F4B740"; c.beginPath(); c.arc(p[0], p[1], 15, 0, 7); c.fill();
+      }
+    }
+  }
+  function camMsg(t) { $("scMsg").textContent = t; $("scMsg").hidden = !t; }
+  function openCam() {
+    var box = $("sunCam");
+    box.hidden = false;
+    document.body.classList.add("cam-open");
+    camMsg("");
+    CAM.o = null; CAM.off = null; CAM.A = null;
+    CAM.path = sunPath();
+    try { window.history.pushState({ k: K.code(), compass: 1, cam: 1 }, "", window.location.href); } catch (e) {}
+    /* Both permissions are asked for from this tap. */
+    var DO = window.DeviceOrientationEvent, perm;
+    if (DO && typeof DO.requestPermission === "function") {
+      try { perm = DO.requestPermission(); } catch (e) { perm = Promise.resolve("denied"); }
+    } else perm = Promise.resolve("granted");
+    var md = navigator.mediaDevices;
+    var video = md && md.getUserMedia ? md.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false }) : Promise.reject(new Error("none"));
+    video.then(function (st) {
+      if (box.hidden) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
+      CAM.stream = st;
+      var v = $("scVideo");
+      v.srcObject = st;
+      var pl = v.play();
+      if (pl && pl.catch) pl.catch(function () {});
+    }, function (e) {
+      camMsg(e && e.name === "NotAllowedError" ? "الكاميرا مقفولة عن المتصفح" : "ما قدرنا نفتح الكاميرا");
+    });
+    perm.then(function (r) {
+      if (r !== "granted") { camMsg("البوصلة مقفولة عن المتصفح"); return; }
+      CAM.ev = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+      window.addEventListener(CAM.ev, camOrient);
+    }, function () { camMsg("البوصلة مقفولة عن المتصفح"); });
+    if (!CAM.raf) CAM.raf = window.requestAnimationFrame(camFrame);
+  }
+  function stopCam() {
+    if (CAM.ev) window.removeEventListener(CAM.ev, camOrient);
+    CAM.ev = null;
+    if (CAM.stream) CAM.stream.getTracks().forEach(function (t) { t.stop(); });
+    CAM.stream = null;
+    $("scVideo").srcObject = null;
+    if (CAM.raf) window.cancelAnimationFrame(CAM.raf);
+    CAM.raf = 0;
+    $("sunCam").hidden = true;
+    document.body.classList.remove("cam-open");
+  }
+  function closeCam() {
+    if (window.history.state && window.history.state.cam) window.history.back();
+    else stopCam();
   }
 
   /* ---------- his last kashta, or making the first one ---------- */
@@ -688,12 +855,15 @@
     Array.prototype.forEach.call(document.querySelectorAll(".cmp-open"), function (b) { b.addEventListener("click", openCompass); });
     $("cmpBack").addEventListener("click", closeCompass);
     $("cmpStart").addEventListener("click", startCompass);
+    $("cmpCam").addEventListener("click", openCam);
+    $("scClose").addEventListener("click", closeCam);
+    window.addEventListener("popstate", function (e) { if (!$("sunCam").hidden && !(e.state && e.state.cam)) stopCam(); });
     window.addEventListener("popstate", function (e) {
       if (document.body.getAttribute("data-view") === "compass" && !(e.state && e.state.compass)) K.show("main");
     });
     /* Off the compass page the phone stops reporting its heading. */
     new MutationObserver(function () {
-      if (document.body.getAttribute("data-view") !== "compass") stopCompass();
+      if (document.body.getAttribute("data-view") !== "compass") { stopCompass(); if (!$("sunCam").hidden) stopCam(); }
     }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
     $("adhkarBack").addEventListener("click", closeAdhkar);
     $("adhkarSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) showAdhkar(b.getAttribute("data-k")); });
