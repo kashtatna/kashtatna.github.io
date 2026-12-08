@@ -250,16 +250,16 @@
     var wet = soon.slice(1).some(function (x) { return x.rain !== null && x.rain >= 0.1; });
     $("hmRainT").textContent = h.rain !== null && h.rain >= 0.1 ? "تمطر الحين" :
       chance < 10 && !wet ? "ما فيه مطر خلال الساعتين الياية" : "احتمال المطر خلال الساعتين الياية " + Math.max(chance, 10) + " بالمية";
-    /* «الحين»: this hour and the two after it. «الليلة»: from 4 العصر (or now) to 8 الصبح. */
+    /* «الحين»: this hour and the two after it. «الليلة»: from 5 المغرب (or now) to 2 الفجر. */
     rateRow($("hmNow"), judge(hours.slice(i, i + 3)));
-    var a = hr < 6 ? i : at(0, Math.max(16, hr)), b = hr < 6 ? at(0, 8) : at(1, 8);
+    var a = hr < 2 ? i : at(0, Math.max(17, hr)), b = hr < 2 ? at(0, 2) : at(1, 2);
     rateRow($("hmNight"), judge(part(a, b)), true);
     paintBest(hours, kn);
     paintWind(h);
     drawCompass();
   }
-  /* «أحسن ليلة هالأسبوع»: tonight and the six nights after it, each from 4 العصر (or now) to 8
-     الصبح, rated like the weather page; the best, and the earliest of equals. */
+  /* «أحسن ليلة هالأسبوع»: tonight and the six nights after it, each from 5 المغرب (or now) to 2
+     الفجر, rated like the weather page; the best, and the earliest of equals. */
   var best = null;
   function paintBest(hours, kn) {
     best = null;
@@ -268,7 +268,7 @@
     var hr = kn.getUTCHours();
     function at(d, hour) { return indexOf(hours, hourKey(new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + d, hour)))); }
     for (var d = 0; d < 7; d++) {
-      var a = at(d, d === 0 ? Math.max(16, hr) : 16), b = at(d + 1, 8);
+      var a = at(d, d === 0 ? Math.max(17, hr) : 17), b = at(d + 1, 2);
       if (a < 0 || b < a) continue;
       var o = judge(hours.slice(a, b + 1));
       if (o && (!best || o.score > best.o.score)) best = { d: d, o: o };
@@ -454,7 +454,7 @@
   /* Leaving by the bar takes the adhkar's own step out of Back. */
   document.querySelector(".tabbar").addEventListener("click", function () {
     var v = document.body.getAttribute("data-view"), st = window.history.state;
-    if (st && ((v === "adhkar" && st.adhkar) || (v === "compass" && st.compass))) window.history.back();
+    if (st && ((v === "adhkar" && st.adhkar) || (v === "compass" && st.compass) || (v === "prayers" && st.prayers))) window.history.back();
   }, true);
 
   /* ---------- the compass: the qibla, the wind and the sun around him ---------- */
@@ -790,6 +790,35 @@
     else stopCam();
   }
 
+  /* ---------- the day's prayers, with their sunan rawatib ---------- */
+  /* Umm Habiba's hadith (Muslim 728, at-Tirmidhi 415): four before Dhuhr and two after, two after
+     Maghrib, two after Isha, two before Fajr; Ibn Umar's (al-Bukhari 1180) has two before Dhuhr. */
+  var RAWATIB = ["ركعتين قبلها", "أربع قبلها أو ركعتين، وركعتين بعدها", "ما لها راتبة", "ركعتين بعدها", "ركعتين بعدها"];
+  function paintPrayers() {
+    if (document.body.getAttribute("data-view") !== "prayers") return;
+    var now = new Date(), t = dayInfo(now), done = t.pr[4].at <= now, list = done ? t.pr1 : t.pr;
+    var next = null;
+    list.forEach(function (p) { if (!next && p.at > now) next = p; });
+    $("prWhere").textContent = (S.loc.none ? "الكويت" : S.loc.name || "موقعك") + "، " + (done ? "باجر" : "اليوم");
+    var ol = $("prList");
+    ol.textContent = "";
+    list.forEach(function (p, i) {
+      var li = el("li", p === next ? "next" : p.at <= now ? "past" : "");
+      var d = el("div");
+      d.appendChild(el("p", "n", p.name));
+      d.appendChild(el("p", "r", RAWATIB[i]));
+      li.appendChild(d);
+      li.appendChild(el("span", "t", hm(p.at)));
+      ol.appendChild(li);
+    });
+  }
+  function openPrayers() {
+    K.show("prayers");
+    paintPrayers();
+    try { window.history.pushState({ k: K.code(), prayers: 1 }, "", window.location.href); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+
   /* ---------- his last kashta, or making the first one ---------- */
   function gapsWord(n) {
     return n === 0 ? "كل الأغراض لها أحد" : n === 1 ? "ناقص غرض واحد محد قال عليه" : n === 2 ? "ناقص غرضين محد قال عليهم" :
@@ -852,6 +881,7 @@
   function tick() {
     if (document.hidden) return;
     if (document.body.getAttribute("data-view") === "compass") { drawCompass(); return; }
+    if (document.body.getAttribute("data-view") === "prayers") { paintPrayers(); return; }
     if (!S.shown) return;
     var now = new Date();
     if (now.getMinutes() === S.minute) return;
@@ -891,6 +921,13 @@
       });
     });
     $("hmAdhkar").addEventListener("click", openAdhkar);
+    $("hmPrayerT").addEventListener("click", openPrayers);
+    $("prBack").addEventListener("click", function () {
+      if (window.history.state && window.history.state.prayers) window.history.back(); else K.show("main");
+    });
+    window.addEventListener("popstate", function (e) {
+      if (document.body.getAttribute("data-view") === "prayers" && !(e.state && e.state.prayers)) K.show("main");
+    });
     $("hmBest").addEventListener("click", function () {
       K.weather({ lat: S.loc.lat, lon: S.loc.lon, name: S.loc.none ? "" : S.loc.name, data: S.wx && S.wx.full ? S.wx.full : null }, best ? { day: best.d } : "tonight");
     });

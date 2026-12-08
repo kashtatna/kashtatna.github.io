@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="home/app.css?v=8">
+<link rel="stylesheet" href="home/app.css?v=9">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -448,7 +448,7 @@
   .tabbar .tab:focus-visible { outline-offset: -3px; }
   .namecard { margin-top: 18px; }
   /* Opening a kashta's link the first time: its name, and the box for one's own name. Nothing else. */
-  body[data-view="main"] #infoBox, body[data-view="adhkar"] #infoBox, body[data-view="compass"] #infoBox,
+  body[data-view="main"] #infoBox, body[data-view="adhkar"] #infoBox, body[data-view="compass"] #infoBox, body[data-view="prayers"] #infoBox,
   body.joining .tabbar, body.joining #backHome, body.joining #themeBtn, body.joining #shareBtn,
   body.joining #infoBox { display: none !important; }
   .namecard h2 { margin: 0 0 14px; }
@@ -663,7 +663,7 @@
   body.loading .loader { opacity: 1; visibility: visible; transition: opacity .2s ease; }
   body.loading[data-view="calculator"] .loader, body.loading[data-view="links"] .loader,
   body.loading[data-view="weather"] .loader, body.loading[data-view="main"] .loader,
-  body.loading[data-view="adhkar"] .loader, body.loading[data-view="compass"] .loader { opacity: 0; visibility: hidden; }
+  body.loading[data-view="adhkar"] .loader, body.loading[data-view="compass"] .loader, body.loading[data-view="prayers"] .loader { opacity: 0; visibility: hidden; }
   .loader .gear { display: block; width: 60px; height: 60px; color: var(--accent); animation: gear-turn 1.6s linear infinite; }
   @keyframes gear-turn { to { transform: rotate(360deg); } }
   body.loading #viewHome, body.loading #viewItems, body.loading #nameCard { visibility: hidden; }
@@ -766,10 +766,10 @@
       <button type="button" class="hm-rate" id="hmNight" data-q="tonight"><span class="lbl">الليلة<small></small></span><span class="v">…</span></button>
     </section>
     <div class="hm-grid">
-      <section class="card tile" aria-labelledby="hmPrayerK">
+      <button type="button" class="card tile" id="hmPrayerT">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c2.5 2 4 3.8 4 6H8c0-2.2 1.5-4 4-6z"/><path d="M6 21V11h12v10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/><path d="M3 21h18"/></svg>
-        <span class="k" id="hmPrayerK">الصلاة الياية</span><span class="v" id="hmPrayerV">…</span><span class="s" id="hmPrayerS"></span>
-      </section>
+        <span class="k">الصلاة الياية</span><span class="v" id="hmPrayerV">…</span><span class="s" id="hmPrayerS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
       <button type="button" class="card tile cmp-open" id="hmQiblaT">
         <svg class="ic" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="7" y="8" width="18" height="18" rx="2" class="kaaba"/><path d="M7 13.5h18" stroke="#C9A227" stroke-width="2"/></svg>
         <span class="k">القبلة</span><span class="v" dir="ltr" id="hmQiblaV">…</span><span class="s" id="hmQiblaS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
@@ -799,6 +799,14 @@
       <span><span class="k" id="hmLastK">آخر كشتة فتحتها</span><span class="n" id="hmLastN"></span><span class="m" id="hmLastM"></span></span>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
     </button>
+  </section>
+
+  <section id="viewPrayers" class="prayers" data-view="prayers" hidden aria-labelledby="prTitle">
+    <div><button type="button" id="prBack" class="topback"><span aria-hidden="true">→</span> الرئيسية</button></div>
+    <h2 id="prTitle">مواقيت الصلاة</h2>
+    <p class="pr-where" id="prWhere"></p>
+    <ol class="card pr-list" id="prList"></ol>
+    <p class="pr-ref">الرواتب: مسلم 728، والترمذي 415، والبخاري 1180</p>
   </section>
 
   <section id="viewCompass" class="compass" data-view="compass" hidden aria-labelledby="cmpTitle">
@@ -2719,15 +2727,16 @@
     viewMain.hidden = key !== "main";
     $("viewAdhkar").hidden = key !== "adhkar";
     $("viewCompass").hidden = key !== "compass";
+    $("viewPrayers").hidden = key !== "prayers";
     viewCalc.hidden = key !== "calculator";
     viewLinks.hidden = key !== "links";
     viewWeather.hidden = key !== "weather";
-    var tab = key === "adhkar" || key === "compass" ? "main" : key;
+    var tab = /^(adhkar|compass|prayers)$/.test(key) ? "main" : key;
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
       t.setAttribute("aria-current", t.getAttribute("data-tab") === tab ? "page" : "false");
     });
     /* With no kashta open, Back to this page comes back to «كشتاتي» if that is where he was. */
-    if (!GAS && !CODE && key !== "adhkar" && key !== "compass") {
+    if (!GAS && !CODE && !/^(adhkar|compass|prayers)$/.test(key)) {
       var st = window.history.state || {}, list = key === "items";
       if (!!st.list !== list) { try { window.history.replaceState(list ? { k: "", list: 1 } : { k: "" }, "", window.location.href); } catch (e) {} }
     }
@@ -2746,7 +2755,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=3";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=8", "weather/data.js?v=1", "weather/app.js?v=11"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=8", "weather/data.js?v=1", "weather/app.js?v=12"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -2871,7 +2880,7 @@
   });
 
   function showKashtaHead() {
-    var away = /^(main|adhkar|compass)$/.test(document.body.getAttribute("data-view") || "");
+    var away = /^(main|adhkar|compass|prayers)$/.test(document.body.getAttribute("data-view") || "");
     var k = away ? null : KASHTA;
     titleEl.textContent = k ? k.name : "دليل الكشتة";
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
@@ -3472,6 +3481,6 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=9" defer></script>
+<script src="home/app.js?v=10" defer></script>
 </body>
 </html>

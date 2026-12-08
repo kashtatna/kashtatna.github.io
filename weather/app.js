@@ -156,13 +156,14 @@
         S.day = 0; S.from = h;
         if (h <= 21) { S.toDay = 0; S.to = h + 2; } else { S.toDay = 1; S.to = h - 22; }
       } else if (q === "tonight") {
-        if (h < 6) { S.day = 0; S.from = h; S.toDay = 0; S.to = 8; }
-        else { S.day = 0; S.from = Math.max(16, h); S.toDay = 1; S.to = 8; }
+        /* The night: from 5 المغرب (or now) to 2 الفجر. */
+        if (h < 2) { S.day = 0; S.from = h; S.toDay = 0; S.to = 2; }
+        else { S.day = 0; S.from = Math.max(17, h); S.toDay = 1; S.to = 2; }
       } else if (q === "tomorrow") {
-        S.day = 1; S.from = 16; S.toDay = 1; S.to = 8;
+        S.day = 1; S.from = 17; S.toDay = 1; S.to = 2;
       } else if (typeof q === "object") {
-        /* A night picked on the main page: from 4 العصر (or now, tonight) to 8 الصبح. */
-        S.day = q.day; S.from = q.day === 0 ? Math.max(16, h) : 16; S.toDay = 1; S.to = 8;
+        /* A night picked on the main page: from 5 المغرب (or now, tonight) to 2 الفجر. */
+        S.day = q.day; S.from = q.day === 0 ? Math.max(17, h) : 17; S.toDay = 1; S.to = 2;
         q = null;
       } else if (q === "weekend") {
         /* Thursday 4 العصر لين Saturday 12 الظهر; when we are already in it, from now. */
