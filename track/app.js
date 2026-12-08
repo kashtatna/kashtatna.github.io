@@ -1204,6 +1204,17 @@
     startGo(go, true);
   } else if (go) saveGo();
 
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+  /* Kept on the phone for no net. When a new version arrives, the page reloads itself once to
+     show it (a recording carries on after the reload). */
+  if ("serviceWorker" in navigator) {
+    var hadSW = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+      if (!hadSW || reloaded) return;
+      reloaded = true;
+      if (LIVE) save(K_LIVE, LIVE);
+      location.reload();
+    });
+    navigator.serviceWorker.register("sw.js").then(function (reg) { reg.update().catch(function () {}); }, function () {});
+  }
   window.TrackMe = { waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
 })();

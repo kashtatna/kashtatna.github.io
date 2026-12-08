@@ -1,8 +1,8 @@
 /* Track me works without the net: its page and files are kept on the phone and served from
    here first; with net, a newer page is fetched in the background for next time. The satellite
    map tiles are never kept. Change V when any of FILES changes. */
-var V = "trackme-18";
-var FILES = ["./", "app.css?v=13", "app.js?v=16", "manifest.webmanifest",
+var V = "trackme-19";
+var FILES = ["./", "app.css?v=13", "app.js?v=17", "manifest.webmanifest",
   "../weather/vendor/leaflet.js?v=1.9.4", "../weather/vendor/leaflet.css?v=1.9.4",
   "../icon-32.png", "../icon-192.png", "../apple-touch-icon.png"];
 var FONTS = "trackme-fonts";
@@ -18,13 +18,20 @@ self.addEventListener("activate", function (e) {
 self.addEventListener("fetch", function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== "GET") return;
-  /* The page itself: from the phone at once, refreshed in the background when there is net. */
+  /* The page itself: from the net when there is net (so a new version shows at once), from the
+     phone when there is none or the net takes more than three seconds. */
   if (r.mode === "navigate" && u.origin === location.origin) {
     e.respondWith(caches.open(V).then(function (c) {
-      return c.match("./").then(function (hit) {
-        var net = fetch(r).then(function (res) { if (res && res.ok) c.put("./", res.clone()); return res; });
-        if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
-        return net;
+      var net = fetch(r).then(function (res) { if (res && res.ok) c.put("./", res.clone()); return res; });
+      e.waitUntil(net.catch(function () {}));
+      return new Promise(function (ok) {
+        var done = false;
+        var give = function (res) { if (!done && res) { done = true; ok(res); } };
+        var t = setTimeout(function () { c.match("./").then(give); }, 3000);
+        net.then(function (res) { clearTimeout(t); give(res); }, function () {
+          clearTimeout(t);
+          c.match("./").then(function (hit) { give(hit || Response.error()); });
+        });
       });
     }));
     return;
