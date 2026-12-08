@@ -269,6 +269,15 @@
     if (f.acc > (LIVE.pts.length ? MAX_ACC : 100)) return;
     if (last && dist(last, f.p) < Math.max(MIN_STEP, f.acc * 0.5)) return;
     LIVE.pts.push([r5(f.p[0]), r5(f.p[1]), Math.round(f.t / 1000)]);
+    /* Where it started is kept as a mark at once, so the camp or the car is there even if
+       the path is never saved. */
+    if (LIVE.pts.length === 1 && !LIVE.marked) {
+      LIVE.marked = true;
+      var mk = load(K_MARKS, []);
+      mk.unshift({ id: uid(), name: "بداية " + dateName(LIVE.start), lat: LIVE.pts[0][0], lon: LIVE.pts[0][1], at: LIVE.start });
+      save(K_MARKS, mk);
+      save(K_LIVE, LIVE);
+    }
     if (Date.now() - liveSaved > 4000) { liveSaved = Date.now(); save(K_LIVE, LIVE); }
     paintRec();
   }
@@ -485,6 +494,74 @@
     paint($("goArea"), d);
   }
 
+  /* ---------- going to a coordinate he was sent ---------- */
+  /* Numbers as people paste them: "29.1, 47.5", Arabic digits, degrees-minutes-seconds with
+     N/E, or a Google or Apple Maps link that has the numbers in it. */
+  function parseCoord(text) {
+    var s = String(text || "").replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 0x660; })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 0x6F0; })
+      .replace(/\u066B/g, ".").replace(/[\u060C\u066C]/g, ",").trim();
+    try { s = decodeURIComponent(s); } catch (e) {}
+    var num = "(-?\\d+(?:\\.\\d+)?)", m;
+    var ok = function (a, b) { return isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && (a || b) ? [a, b] : null; };
+    if ((m = s.match(new RegExp("!3d" + num + "!4d" + num)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("[?&](?:q|query|ll|sll|daddr|destination|coordinate|center)=(?:loc:)?\\s*" + num + "\\s*,\\s*" + num)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("@" + num + "," + num)))) return ok(+m[1], +m[2]);
+    if (/https?:|www\./i.test(s)) return null;
+    /* N/S/E/W before or after the numbers of each half. */
+    var toks = s.toUpperCase().replace(/[A-Z]{2,}/g, " ").match(/[NSEW]|\d+(?:\.\d+)?|-/g) || [], hem = toks.filter(function (t) { return /^[NSEW]$/.test(t); });
+    var deg = function (ns, neg) { var v = (ns[0] || 0) + (ns[1] || 0) / 60 + (ns[2] || 0) / 3600; return neg ? -v : v; };
+    if (hem.length === 2) {
+      var pre = /^[NSEW]$/.test(toks[0]), groups = [], cur = null;
+      toks.forEach(function (t) {
+        if (/^[NSEW]$/.test(t)) {
+          if (pre) { cur = { h: t, n: [] }; groups.push(cur); } else if (cur) { cur.h = t; cur = null; }
+        } else if (t !== "-") {
+          if (!pre && !cur) { cur = { h: null, n: [] }; groups.push(cur); }
+          if (cur && cur.n.length < 3) cur.n.push(+t);
+        }
+      });
+      if (groups.length !== 2 || !groups[0].h || !groups[1].h) return null;
+      var la = null, lo = null;
+      groups.forEach(function (g) { if (/[NS]/.test(g.h)) la = deg(g.n, g.h === "S"); else lo = deg(g.n, g.h === "W"); });
+      return la === null || lo === null ? null : ok(la, lo);
+    }
+    if (hem.length) return null;
+    var n = s.match(/-?\d+(?:\.\d+)?/g) || [];
+    if (n.length === 2) return ok(+n[0], +n[1]);
+    if (n.length === 4 || n.length === 6) {
+      var k = n.length / 2, a = n.slice(0, k).map(Number), b = n.slice(k).map(Number);
+      return ok(deg(a.map(Math.abs), a[0] < 0), deg(b.map(Math.abs), b[0] < 0));
+    }
+    return null;
+  }
+  function coordSheet() {
+    var got = null;
+    var meta = function (v) {
+      got = parseCoord(v);
+      var mt = $("sheetMeta");
+      if (!v.trim()) { mt.textContent = ""; mt.className = "sheet-meta"; return; }
+      if (!got) { mt.textContent = /goo\.gl|maps\.app/i.test(v) ? "الرابط المختصر ما ينقرى، انسخ الأرقام نفسها" : "ما فهمت الإحداثية"; mt.className = "sheet-meta bad"; return; }
+      mt.className = "sheet-meta";
+      mt.textContent = got[0].toFixed(5) + "، " + got[1].toFixed(5) + (G.fix ? " · " + distWord(dist(G.fix.p, got)) + " " + dir8(bearing(G.fix.p, got)) : "");
+    };
+    var need = function () { if (!got) { toast("ما فهمت الإحداثية"); return false; } return true; };
+    sheet({ title: "روح لإحداثية", input: "", placeholder: "29.12345, 47.12345", ltr: true, onInput: meta, acts: [
+      { t: "روح", main: true, fn: function (v) { meta(v); if (!need()) return false; goMark({ name: got[0].toFixed(5) + "، " + got[1].toFixed(5), lat: got[0], lon: got[1] }); } },
+      { t: "احفظها علامة", fn: function (v) {
+        meta(v); if (!need()) return false;
+        var p = got, def = "إحداثية " + clock(new Date());
+        sheet({ title: "اسم العلامة", input: "", placeholder: def, acts: [{ t: "احفظ", main: true, fn: function (name) {
+          var mk = load(K_MARKS, []);
+          mk.unshift({ id: uid(), name: (name || "").trim() || def, lat: r5(p[0]), lon: r5(p[1]), at: Date.now() });
+          if (!save(K_MARKS, mk)) return false;
+          paintLists(); toast("انحفظت العلامة");
+        } }, { t: "إلغاء" }] });
+        return false;
+      } },
+      { t: "إلغاء" }] });
+  }
+
   /* ---------- the files friends send each other (GPX) ---------- */
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function gpxOf(tr) {
@@ -554,7 +631,7 @@
       tl.appendChild(row(t.name, distWord(t.len || pathLen(t.pts)) + (when ? "، " + when : ""), function () { trackSheet(t.id); }));
     });
     mk.forEach(function (m) {
-      var meta = dateName(m.at);
+      var meta = m.name.indexOf(dateName(m.at)) >= 0 ? "" : dateName(m.at);
       if (G.fix) meta = distWord(dist(G.fix.p, [m.lat, m.lon])) + " عنك";
       ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }));
     });
@@ -605,6 +682,9 @@
     $("sheetMeta").textContent = o.meta || "";
     inp.hidden = o.input === undefined;
     inp.value = o.input || ""; inp.placeholder = o.placeholder || "";
+    inp.oninput = o.onInput ? function () { o.onInput(inp.value); } : null;
+    inp.setAttribute("dir", o.ltr ? "ltr" : "auto");
+    $("sheetMeta").className = "sheet-meta";
     acts.textContent = "";
     o.acts.forEach(function (a) {
       var b = el("button", (a.main ? "main" : "") + (a.danger ? " danger" : ""), a.t);
@@ -625,6 +705,7 @@
   $("recBtn").addEventListener("click", function () { startRec(false); });
   $("stopBtn").addEventListener("click", stopRec);
   $("markBtn").addEventListener("click", addMark);
+  $("coordBtn").addEventListener("click", coordSheet);
   $("waBtn").addEventListener("click", function () { sendMine("wa"); });
   $("smsBtn").addEventListener("click", function () { sendMine("sms"); });
   $("importBtn").addEventListener("click", function () { $("importFile").click(); });
@@ -661,5 +742,5 @@
   if (live && live.pts) { LIVE = live; startRec(true); }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-  window.TrackMe = { importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message };
+  window.TrackMe = { importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
 })();

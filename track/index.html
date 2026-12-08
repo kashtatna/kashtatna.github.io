@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=2">
+<link rel="stylesheet" href="app.css?v=3">
 </head>
 <body>
 <main class="page">
@@ -43,10 +43,16 @@
       <button type="button" class="big stop" id="recOpen" hidden><span class="dot" aria-hidden="true"></span> يسجّل الحين، افتح التسجيل</button>
     </div>
 
-    <button type="button" class="wide" id="markBtn">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-      علّم مكاني
-    </button>
+    <div class="pair">
+      <button type="button" class="wide" id="markBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
+        علّم مكاني
+      </button>
+      <button type="button" class="wide" id="coordBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11l18-8-8 18-2-8z"/></svg>
+        روح لإحداثية
+      </button>
+    </div>
 
     <div class="card send">
       <h2>ارسل إحداثيتي</h2>
@@ -133,6 +139,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </main>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

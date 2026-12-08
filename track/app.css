@@ -35,6 +35,9 @@ button.big.stop { background: #C62828; border-color: #C62828; color: #fff; }
 button.big .dot { width: 10px; height: 10px; border-radius: 50%; background: #fff; animation: blink 1.2s infinite; }
 button.wide { width: 100%; min-height: 52px; }
 button.quiet { font-weight: 500; color: var(--muted); }
+.pair { display: flex; gap: 10px; }
+.pair button { flex: 1; min-width: 0; padding: 6px 8px; }
+.sheet-meta.bad { color: var(--red); }
 .live { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #C62828; }
 :root[data-theme="dark"] .live { color: #F2A096; }
 .live .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; animation: blink 1.2s infinite; }
