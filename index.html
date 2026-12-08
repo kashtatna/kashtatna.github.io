@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="home/app.css?v=11">
+<link rel="stylesheet" href="home/app.css?v=13">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -449,7 +449,7 @@
   .tabbar .tab:focus-visible { outline-offset: -3px; }
   .namecard { margin-top: 18px; }
   /* Opening a kashta's link the first time: its name, and the box for one's own name. Nothing else. */
-  body[data-view="main"] #infoBox, body[data-view="adhkar"] #infoBox, body[data-view="compass"] #infoBox, body[data-view="prayers"] #infoBox,
+  body[data-view="main"] #infoBox, body[data-view="adhkar"] #infoBox, body[data-view="compass"] #infoBox, body[data-view="prayers"] #infoBox, body[data-view="moon"] #infoBox,
   body.joining .tabbar, body.joining #backHome, body.joining #themeBtn, body.joining #shareBtn,
   body.joining #infoBox { display: none !important; }
   .namecard h2 { margin: 0 0 14px; }
@@ -664,7 +664,7 @@
   body.loading .loader { opacity: 1; visibility: visible; transition: opacity .2s ease; }
   body.loading[data-view="calculator"] .loader, body.loading[data-view="links"] .loader,
   body.loading[data-view="weather"] .loader, body.loading[data-view="main"] .loader,
-  body.loading[data-view="adhkar"] .loader, body.loading[data-view="compass"] .loader, body.loading[data-view="prayers"] .loader { opacity: 0; visibility: hidden; }
+  body.loading[data-view="adhkar"] .loader, body.loading[data-view="compass"] .loader, body.loading[data-view="prayers"] .loader, body.loading[data-view="moon"] .loader { opacity: 0; visibility: hidden; }
   .loader .gear { display: block; width: 60px; height: 60px; color: var(--accent); animation: gear-turn 1.6s linear infinite; }
   @keyframes gear-turn { to { transform: rotate(360deg); } }
   body.loading #viewHome, body.loading #viewItems, body.loading #nameCard { visibility: hidden; }
@@ -787,10 +787,10 @@
         <svg class="ic" viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 23a12 12 0 0 1 24 0" stroke="var(--line)" stroke-width="1.8" stroke-dasharray="2 3"/><path d="M3 23h26" stroke="currentColor" stroke-width="1.8"/><circle cx="23.5" cy="15.5" r="3.6" fill="#F4B740"/></svg>
         <span class="k">الشمس</span><span class="v" id="hmSunV">…</span><span class="s" id="hmSunS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
-      <section class="card tile" aria-labelledby="hmMoonK">
+      <button type="button" class="card tile" id="hmMoonT">
         <span class="ic" id="hmMoonIc"></span>
-        <span class="k" id="hmMoonK">القمر</span><span class="v" id="hmMoonV">…</span><span class="s" id="hmMoonS"></span>
-      </section>
+        <span class="k">القمر</span><span class="v" id="hmMoonV">…</span><span class="s" id="hmMoonS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
     </div>
     <button type="button" class="card tile hm-wide" id="hmAdhkar" hidden>
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>
@@ -808,6 +808,27 @@
     <p class="pr-where" id="prWhere"></p>
     <ol class="card pr-list" id="prList"></ol>
     <p class="pr-ref">الرواتب: مسلم 728، والترمذي 415، والبخاري 1180</p>
+  </section>
+
+  <section id="viewMoon" class="prayers moon" data-view="moon" hidden aria-labelledby="moTitle">
+    <div><button type="button" id="moBack" class="topback"><span aria-hidden="true">→</span> الرئيسية</button></div>
+    <h2 id="moTitle">القمر</h2>
+    <p class="pr-where" id="moWhere"></p>
+    <div class="card mo-now">
+      <div class="mo-head"><span class="mo-ic" id="moIc"></span><div><p class="mo-name" id="moName"></p><p class="mo-sub" id="moSub"></p></div></div>
+      <ul class="mo-rows">
+        <li><span class="k">يطلع</span><span id="moRise"></span></li>
+        <li><span class="k">يغيب</span><span id="moSet"></span></li>
+        <li><span class="k">ظلام الليلة</span><span id="moDark"></span></li>
+      </ul>
+    </div>
+    <h3 class="mo-h">الليالي الياية</h3>
+    <ol class="card pr-list mo-list" id="moList"></ol>
+    <ul class="mo-dates">
+      <li><span class="k">البدر الياي</span><span id="moFull"></span></li>
+      <li><span class="k">المحاق الياي</span><span id="moNew"></span></li>
+      <li><span class="k">الأيام البيض</span><span id="moWhite"></span></li>
+    </ul>
   </section>
 
   <section id="viewCompass" class="compass" data-view="compass" hidden aria-labelledby="cmpTitle">
@@ -2730,15 +2751,16 @@
     $("viewAdhkar").hidden = key !== "adhkar";
     $("viewCompass").hidden = key !== "compass";
     $("viewPrayers").hidden = key !== "prayers";
+    $("viewMoon").hidden = key !== "moon";
     viewCalc.hidden = key !== "calculator";
     viewLinks.hidden = key !== "links";
     viewWeather.hidden = key !== "weather";
-    var tab = /^(adhkar|compass|prayers)$/.test(key) ? "main" : key;
+    var tab = /^(adhkar|compass|prayers|moon)$/.test(key) ? "main" : key;
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
       t.setAttribute("aria-current", t.getAttribute("data-tab") === tab ? "page" : "false");
     });
     /* With no kashta open, Back to this page comes back to «كشتاتي» if that is where he was. */
-    if (!GAS && !CODE && !/^(adhkar|compass|prayers)$/.test(key)) {
+    if (!GAS && !CODE && !/^(adhkar|compass|prayers|moon)$/.test(key)) {
       var st = window.history.state || {}, list = key === "items";
       if (!!st.list !== list) { try { window.history.replaceState(list ? { k: "", list: 1 } : { k: "" }, "", window.location.href); } catch (e) {} }
     }
@@ -2757,7 +2779,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=3";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=9", "weather/data.js?v=1", "weather/app.js?v=13"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=10", "weather/data.js?v=1", "weather/app.js?v=13"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -2882,7 +2904,7 @@
   });
 
   function showKashtaHead() {
-    var away = /^(main|adhkar|compass|prayers)$/.test(document.body.getAttribute("data-view") || "");
+    var away = /^(main|adhkar|compass|prayers|moon)$/.test(document.body.getAttribute("data-view") || "");
     var k = away ? null : KASHTA;
     titleEl.textContent = k ? k.name : "دليل الكشتة";
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
@@ -3478,11 +3500,11 @@
 
 </script>
 <script src="ptr.js?v=1" defer></script>
-<script src="weather/rate.js?v=9" defer></script>
+<script src="weather/rate.js?v=10" defer></script>
 <script src="weather/data.js?v=1" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=15" defer></script>
+<script src="home/app.js?v=17" defer></script>
 </body>
 </html>

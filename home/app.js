@@ -32,7 +32,7 @@
   function nearestMin(d) { return new Date(Math.round(d.getTime() / 6e4) * 6e4); }
   function hm(d) { return (d.getHours() % 12 || 12) + ":" + pad(d.getMinutes()); }
   /* "11:40 بالليل", "5:02 الفجر": the clock the way people say it. */
-  function clockWord(d) { d = nearestMin(d); return WX.hourLabel(d.getHours()).replace(/^\d+/, hm(d)); }
+  function clockWord(d) { d = nearestMin(d); return WX.hourLabel(d.getHours(), d.getMinutes()).replace(/^\d+/, hm(d)); }
   function hoursWord(n) { return n === 1 ? "ساعة" : n === 2 ? "ساعتين" : n <= 10 ? n + " ساعات" : n + " ساعة"; }
   function minsWord(n) { return n === 1 ? "دقيقة" : n === 2 ? "دقيقتين" : n <= 10 ? n + " دقايق" : n + " دقيقة"; }
   function inWords(ms) {
@@ -455,7 +455,7 @@
   /* Leaving by the bar takes the adhkar's own step out of Back. */
   document.querySelector(".tabbar").addEventListener("click", function () {
     var v = document.body.getAttribute("data-view"), st = window.history.state;
-    if (st && ((v === "adhkar" && st.adhkar) || (v === "compass" && st.compass) || (v === "prayers" && st.prayers))) window.history.back();
+    if (st && ((v === "adhkar" && st.adhkar) || (v === "compass" && st.compass) || (v === "prayers" && st.prayers) || (v === "moon" && st.moon))) window.history.back();
   }, true);
 
   /* ---------- the compass: the qibla, the wind and the sun around him ---------- */
@@ -837,6 +837,103 @@
     window.scrollTo(0, 0);
   }
 
+  /* ---------- the moon: tonight, the nights ahead, the dates ---------- */
+  /* One night, from the end of dusk to the start of dawn (the sun 12 degrees down), looked at
+     every ten minutes: when is the sky dark, with the moon down or only a thin crescent? */
+  function nightDark(day) {
+    var loc = S.loc, from = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 16), segs = [], cur = null, night = 0, dark = 0, first = null, last = null;
+    for (var k = 0; k <= 16 * 6; k++) {
+      var at = new Date(from.getTime() + k * 6e5);
+      if (SC.getPosition(at, loc.lat, loc.lon).altitude > -12) { if (night) break; continue; }
+      night++; if (!first) first = at; last = at;
+      var lit = SC.getMoonPosition(at, loc.lat, loc.lon).altitude > 0 && SC.getMoonIllumination(at).fraction >= 0.15;
+      if (!lit) { dark++; if (!cur) { cur = [at, at]; segs.push(cur); } else cur[1] = at; } else cur = null;
+    }
+    return { segs: segs, night: night, dark: dark, first: first, last: last };
+  }
+  function darkWord(n) {
+    if (!n.night) return "";
+    if (n.dark >= n.night - 2) return "ظلمة طول الليل";
+    if (n.dark <= 2) return "مضوية طول الليل";
+    return n.segs.filter(function (s) { return (s[1] - s[0]) >= 18e5; }).map(function (s) {
+      var a = s[0] - n.first < 6e5, b = n.last - s[1] < 6e5;
+      return a ? "ظلمة لين " + clockWord(s[1]) : b ? "ظلمة من " + clockWord(s[0]) : "ظلمة من " + clockWord(s[0]) + " لين " + clockWord(s[1]);
+    }).join("، و") || "مضوية أغلب الليل";
+  }
+  function dateWord(d) {
+    try { return new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }).format(d).replace("،", ""); } catch (e) { return d.toDateString(); }
+  }
+  function hijri(d, o) {
+    try { return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", o).format(d).replace(/\s*هـ\s*$/, ""); } catch (e) { return ""; }
+  }
+  /* The next moonrise or moonset after now, said with its day and where on the horizon. */
+  function moonEvent(now, which) {
+    var loc = S.loc, off = -now.getTimezoneOffset();
+    for (var i = 0; i < 3; i++) {
+      var day = addDay(noon(now), i), m = SC.getMoonTimes(day, loc.lat, loc.lon, off)[which];
+      if (m && m > now) {
+        var gap = Math.round((noon(m) - noon(now)) / 864e5), early = m.getHours() < 5;
+        var dw = gap === 0 ? "اليوم" : gap === 1 && early ? "الليلة" : gap === 1 ? "باجر" : "بعد باجر";
+        return dw + " " + clockWord(m) + "، " + dir8(SC.getMoonPosition(m, loc.lat, loc.lon).azimuth);
+      }
+    }
+    return "";
+  }
+  /* The next full and new moon, to the hour, and the white days (13, 14 and 15 of the hijri month). */
+  function moonDates(now) {
+    var full = null, nw = null, prev = SC.getMoonIllumination(now).phase;
+    for (var h = 1; h <= 32 * 24 && !(full && nw); h++) {
+      var at = new Date(now.getTime() + h * 36e5), p = SC.getMoonIllumination(at).phase;
+      if (!full && prev < 0.5 && p >= 0.5) full = at;
+      if (!nw && prev > 0.8 && p < 0.2) nw = at;
+      prev = p;
+    }
+    var white = "";
+    for (var i = 0; i < 35; i++) {
+      var d = addDay(noon(now), i), n = +hijri(d, { day: "numeric" });
+      if (n >= 13 && n <= 15) {
+        var end = addDay(d, 15 - n);
+        var a = dateWord(d), b = dateWord(end), sameMonth = d.getMonth() === end.getMonth();
+        white = i === 0 ? "الحين، لين " + b : "من " + (sameMonth ? a.replace(/ [^ ]+$/, "") : a) + " لين " + b;
+        break;
+      }
+    }
+    return { full: full, nw: nw, white: white };
+  }
+  function paintMoonPage() {
+    if (document.body.getAttribute("data-view") !== "moon" || !S.loc) return;
+    var now = new Date(), t = dayInfo(now), il = SC.getMoonIllumination(now);
+    $("moWhere").textContent = S.loc.none ? "الكويت" : S.loc.name || "موقعك";
+    $("moIc").innerHTML = moonSVG(il.phase);
+    $("moName").textContent = moonName(il.phase);
+    $("moSub").textContent = "منوّر " + Math.round(il.fraction * 100) + " بالمية، عمره " + Math.floor(il.phase * 29.53) + " يوم";
+    $("moRise").textContent = moonEvent(now, "rise");
+    $("moSet").textContent = moonEvent(now, "set");
+    /* Tonight; before sunrise, the night we are still in. */
+    var start = t.rise && now < t.rise ? -1 : 0;
+    var ol = $("moList");
+    ol.textContent = "";
+    for (var i = start; i < start + 14; i++) {
+      var day = addDay(noon(now), i), n = nightDark(day), m = SC.getMoonIllumination(new Date(day.getTime() + 11 * 36e5));
+      if (i === start) $("moDark").textContent = darkWord(n);
+      var li = el("li", n.night && n.dark >= n.night * 0.8 ? "dark" : n.night && n.dark <= n.night * 0.2 ? "bright" : "");
+      var ic = el("span", "ic"); ic.innerHTML = moonSVG(m.phase); li.appendChild(ic);
+      li.appendChild(el("span", "n", i === start ? "الليلة" : i === start + 1 ? "باجر" : dateWord(day).replace(/ [^ ]+$/, "")));
+      li.appendChild(el("span", "d", darkWord(n)));
+      ol.appendChild(li);
+    }
+    var md = moonDates(now);
+    $("moFull").textContent = md.full ? dateWord(md.full) : "";
+    $("moNew").textContent = md.nw ? dateWord(md.nw) : "";
+    $("moWhite").textContent = md.white;
+  }
+  function openMoon() {
+    K.show("moon");
+    paintMoonPage();
+    try { window.history.pushState({ k: K.code(), moon: 1 }, "", window.location.href); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+
   /* ---------- his last kashta, or making the first one ---------- */
   function gapsWord(n) {
     return n === 0 ? "كل الأغراض لها أحد" : n === 1 ? "ناقص غرض واحد محد قال عليه" : n === 2 ? "ناقص غرضين محد قال عليهم" :
@@ -900,6 +997,7 @@
     if (document.hidden) return;
     if (document.body.getAttribute("data-view") === "compass") { drawCompass(); return; }
     if (document.body.getAttribute("data-view") === "prayers") { paintPrayers(); return; }
+    if (document.body.getAttribute("data-view") === "moon") { var mn = new Date().getMinutes(); if (mn % 10 === 0 && S.moonMin !== mn) { S.moonMin = mn; paintMoonPage(); } return; }
     if (!S.shown) return;
     var now = new Date();
     if (now.getMinutes() === S.minute) return;
@@ -940,6 +1038,13 @@
     });
     $("hmAdhkar").addEventListener("click", openAdhkar);
     $("hmPrayerT").addEventListener("click", openPrayers);
+    $("hmMoonT").addEventListener("click", openMoon);
+    $("moBack").addEventListener("click", function () {
+      if (window.history.state && window.history.state.moon) window.history.back(); else K.show("main");
+    });
+    window.addEventListener("popstate", function (e) {
+      if (document.body.getAttribute("data-view") === "moon" && !(e.state && e.state.moon)) K.show("main");
+    });
     $("prBack").addEventListener("click", function () {
       if (window.history.state && window.history.state.prayers) window.history.back(); else K.show("main");
     });

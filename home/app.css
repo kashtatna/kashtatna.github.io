@@ -132,6 +132,28 @@ button.hm-last.new { border: 1.5px solid var(--accent); }
 .pr-list li.rise .n, .pr-list li.rise .t { font-size: 16px; font-weight: 600; color: var(--muted); }
 .pr-ref { margin: 0; color: var(--muted); font-size: 14px; }
 
+/* ---------- the moon ---------- */
+.mo-now { padding: 14px 16px; gap: 12px; }
+.mo-head { display: flex; align-items: center; gap: 14px; }
+.mo-ic { flex: none; width: 56px; height: 56px; }
+.mo-ic svg, .mo-list .ic svg { width: 100%; height: 100%; display: block; }
+.mo-name { margin: 0; font-size: 22px; font-weight: 700; }
+.mo-sub { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.mo-rows { list-style: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.mo-dates { list-style: none; margin: 0; padding: 2px 16px; border-radius: 14px; }
+.mo-rows li, .mo-dates li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; font-size: 16px; }
+.mo-rows li + li, .mo-dates li + li { border-top: 1px solid var(--line); }
+.mo-rows .k, .mo-dates .k { flex: none; color: var(--muted); }
+.mo-rows li > span:last-child, .mo-dates li > span:last-child { text-align: end; font-weight: 600; }
+.mo-h { margin: 6px 0 -4px; font-size: 18px; }
+.mo-list li { justify-content: flex-start; padding: 10px 16px; }
+.mo-list .ic { flex: none; width: 30px; height: 30px; }
+.mo-list .n { flex: 1; font-size: 16px; }
+.mo-list .d { font-size: 15px; font-weight: 600; text-align: end; }
+.mo-list li.dark .d { color: #2E7D32; }
+.mo-list li.bright .d { color: var(--muted); }
+:root[data-theme="dark"] .mo-list li.dark .d { color: #8FD19E; }
+
 /* ---------- the compass ---------- */
 .compass { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
 .compass h2 { margin: 0; font-size: 24px; }

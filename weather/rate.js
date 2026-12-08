@@ -131,9 +131,9 @@
     SUN = { rise: noon - half, set: noon + half };
   }
   /* "7 المغرب", "12 بالليل", "5 الفجر"… An hour goes with the part of the day most of it is in. */
-  function hourLabel(h) {
+  function hourLabel(h, min) {
     if (!SUN) place(29.37, 47.98);
-    var n = h % 12 === 0 ? 12 : h % 12, m = h + 0.5;
+    var n = h % 12 === 0 ? 12 : h % 12, m = min === undefined ? h + 0.5 : h + min / 60;
     var part = m >= SUN.set + 2 ? "بالليل" : m >= SUN.set ? "المغرب" : h >= 15 ? "العصر" : h >= 12 ? "الظهر" :
       m >= SUN.rise ? "الصبح" : h >= SUN.rise - 2 ? "الفجر" : "بالليل";
     return n + " " + part;
