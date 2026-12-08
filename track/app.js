@@ -20,6 +20,7 @@
   function kic(k) { var x = kindOf(k); return '<span class="kic k-' + x.k + '" aria-hidden="true">' + x.svg + "</span>"; }
   var K_TRACKS = "trackme-tracks", K_MARKS = "trackme-marks", K_LIVE = "trackme-live", K_GO = "trackme-go";
   var MIN_STEP = 8;        /* metres between kept points */
+  var GAP_S = 20, GAP_M = 50;   /* no fix this many seconds, then this many metres off: not recorded */
   var MAX_ACC = 50;        /* worse fixes are not kept */
   var OFF_PATH = 50;       /* metres from the path before saying he left it */
   var ARRIVED = 30;        /* metres from the end */
@@ -59,6 +60,31 @@
     var p = function (n) { return n < 10 ? "0" + n : String(n); };
     return h ? h + ":" + p(m) + ":" + p(x) : m + ":" + p(x);
   }
+  function gapWord(s) {
+    var m = Math.round(s / 60), h = Math.round(s / 3600);
+    if (m < 1) return "أقل من دقيقة";
+    if (m < 60) return m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m <= 10 ? m + " دقايق" : m + " دقيقة";
+    return h <= 1 ? "ساعة" : h === 2 ? "ساعتين" : h <= 10 ? h + " ساعات" : h + " ساعة";
+  }
+  /* The stretches that were not recorded: a grey dotted line, with how long it was cut. */
+  function withGaps(paths) {
+    var out = [], dots = [];
+    paths.forEach(function (p) {
+      if (p.cls === "line") { out.push(p); return; }
+      var seg = [];
+      p.pts.forEach(function (q, i) {
+        if (i && q[3] === 1 && seg.length) {
+          var a = p.pts[i - 1];
+          out.push({ pts: seg, cls: p.cls }, { pts: [a, q], cls: "gap" });
+          seg = [];
+          if (p.cls !== "done") dots.push({ p: [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], cls: "gapdot", label: "انقطع التسجيل " + gapWord((q[2] || 0) - (a[2] || 0)) });
+        }
+        seg.push(q);
+      });
+      out.push({ pts: seg, cls: p.cls });
+    });
+    return { paths: out, dots: dots };
+  }
   /* "3:35 PM": AM and PM, so a time is never taken for the wrong half of the day (Abdullah). */
   function clock(d) { var h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + (h < 12 ? " AM" : " PM"); }
   function dateName(t) {
@@ -86,6 +112,7 @@
       }
       if (bi > 0 && best > tol * tol) { keep[bi] = true; stack.push([a, bi], [bi, b]); }
     }
+    for (var g = 1; g < pts.length; g++) if (pts[g][3] === 1) keep[g] = keep[g - 1] = true;   /* a gap keeps both its ends */
     return pts.filter(function (p, i) { return keep[i]; });
   }
 
@@ -263,16 +290,20 @@
     area_rotate(area);
     M.map.invalidateSize();
     M.lines.forEach(function (l) { l.remove(); }); M.dots.forEach(function (l) { l.remove(); });
-    M.lines = d.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) {
+    /* Leaflet takes [lat, lon] (or with a height); a point that carries a gap mark has four. */
+    var ll = function (q) { return [q[0], q[1]]; }, gx = withGaps(d.paths);
+    gx.paths = gx.paths.map(function (p) { return { pts: p.pts.map(ll), cls: p.cls }; });
+    M.lines = gx.paths.filter(function (p) { return p.pts.length > 1; }).map(function (p) {
       return L.polyline(p.pts, p.cls === "line" ? { color: "#E53935", weight: 3.5, opacity: 0.95, dashArray: "9 8" } :
+        p.cls === "gap" ? { color: "#C9CFCB", weight: 4, opacity: 0.95, dashArray: "1 9", lineCap: "round" } :
         p.cls === "route" ? { color: "#E0A526", weight: 5, opacity: 0.95 } : { color: p.cls === "done" ? "#9AA59F" : "#4CC2A6", weight: 5, opacity: 0.95 }).addTo(M.map);
     });
-    M.dots = d.dots.map(function (x) {
+    M.dots = d.dots.concat(gx.dots).map(function (x) {
       var mk;
       if (x.kind) mk = L.marker(x.p, { icon: L.divIcon({ className: "mkr", html: kic(x.kind), iconSize: [30, 30], iconAnchor: [15, 15] }), keyboard: false });
       else {
-        var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : "#E0A526";
-        mk = L.circleMarker(x.p, { radius: 7, color: "#fff", weight: 2.5, fillColor: c, fillOpacity: 1 });
+        var c = x.cls === "start" ? "#2E7D32" : x.cls === "end" ? "#C62828" : x.cls === "gapdot" ? "#9AA59F" : "#E0A526";
+        mk = L.circleMarker(x.p, { radius: x.cls === "gapdot" ? 4 : 7, color: "#fff", weight: x.cls === "gapdot" ? 1.5 : 2.5, fillColor: c, fillOpacity: 1 });
       }
       if (x.label) mk.bindTooltip(x.label, { permanent: true, direction: "top", offset: [0, -14], className: "mklabel" });
       if (x.id) mk.on("click", function () { markSheet(x.id); });
@@ -281,7 +312,7 @@
     if (M.me) { M.me.remove(); M.me = null; }
     if (d.me) M.me = L.circleMarker(d.me, { radius: 8, color: "#fff", weight: 3, fillColor: "#1E88E5", fillOpacity: 1 }).addTo(M.map);
     var all = [];
-    d.paths.forEach(function (p) { all = all.concat(p.pts); });
+    gx.paths.forEach(function (p) { all = all.concat(p.pts); });
     d.dots.forEach(function (x) { all.push(x.p); });
     if (d.me) all.push(d.me);
     if (!all.length) return;
@@ -320,13 +351,14 @@
     var o = [];
     svg._rc = [W / 2, midY];
     o.push('<g class="rotg">');
-    d.paths.forEach(function (p) {
+    var gx = withGaps(d.paths);
+    gx.paths.forEach(function (p) {
       if (p.pts.length < 2) return;
       o.push('<polyline class="' + (p.cls || "path") + '" points="' + p.pts.map(function (q) { return at(q).join(","); }).join(" ") + '"/>');
     });
-    d.dots.forEach(function (x) {
+    d.dots.concat(gx.dots).forEach(function (x) {
       var a = at(x.p);
-      o.push('<circle class="' + (x.kind ? "mark k-" + x.kind : x.cls) + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : "") + ' cx="' + a[0] + '" cy="' + a[1] + '" r="' + (x.kind ? 9 : 7) + '"/>');
+      o.push('<circle class="' + (x.kind ? "mark k-" + x.kind : x.cls) + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : "") + ' cx="' + a[0] + '" cy="' + a[1] + '" r="' + (x.kind ? 9 : x.cls === "gapdot" ? 4 : 7) + '"/>');
       if (x.label) o.push('<text class="lbl" x="' + a[0] + '" y="' + (+a[1] - 14) + '" text-anchor="middle">' + esc(x.label) + "</text>");
     });
     if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
@@ -391,7 +423,11 @@
     var last = LIVE.pts[LIVE.pts.length - 1];
     if (f.acc > (LIVE.pts.length ? MAX_ACC : 100)) return;
     if (last && dist(last, f.p) < Math.max(MIN_STEP, f.acc * 0.5)) return;
-    LIVE.pts.push([r5(f.p[0]), r5(f.p[1]), Math.round(f.t / 1000)]);
+    var np = [r5(f.p[0]), r5(f.p[1]), Math.round(f.t / 1000)];
+    /* No fixes for a while and then far off: the page was away (Safari left, screen locked), so
+       this stretch was not recorded. A fourth 1 marks it; it is drawn as a gap, not as the way. */
+    if (last && last[2] && np[2] - last[2] >= GAP_S && dist(last, np) >= GAP_M) np.push(1);
+    LIVE.pts.push(np);
 
     if (Date.now() - liveSaved > 4000) { liveSaved = Date.now(); save(K_LIVE, LIVE); }
     paintRec();
@@ -936,7 +972,7 @@
   function gpxOf(tr) {
     return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Track me - kashtatna.github.io" xmlns="http://www.topografix.com/GPX/1/1">\n' +
       "<trk><name>" + esc(tr.name) + "</name><trkseg>\n" +
-      tr.pts.map(function (p) { return '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (p[2] ? "<time>" + new Date(p[2] * 1000).toISOString() + "</time>" : "") + "</trkpt>"; }).join("\n") +
+      tr.pts.map(function (p) { return (p[3] === 1 ? "</trkseg><trkseg>\n" : "") + '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (p[2] ? "<time>" + new Date(p[2] * 1000).toISOString() + "</time>" : "") + "</trkpt>"; }).join("\n") +
       "\n</trkseg></trk>\n</gpx>\n";
   }
   /* Everything in one file: the way to keep it safe, or to move it from Safari to the icon on
@@ -948,7 +984,7 @@
     var t = tr.map(function (x) {
       return "<trk><name>" + esc(x.name) + "</name><desc>" + x.at + "</desc>" + (x.imported ? "<type>file</type>" : "") + "<trkseg>\n" + x.pts.map(function (p, i) {
         var ts = p[2] ? p[2] * 1000 : i === 0 ? x.at : 0;
-        return '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (ts ? "<time>" + new Date(ts).toISOString() + "</time>" : "") + "</trkpt>";
+        return (i && p[3] === 1 ? "</trkseg><trkseg>\n" : "") + '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (ts ? "<time>" + new Date(ts).toISOString() + "</time>" : "") + "</trkpt>";
       }).join("\n") + "\n</trkseg></trk>";
     }).join("\n");
     return head + w + (w ? "\n" : "") + t + "\n</gpx>\n";
@@ -988,7 +1024,13 @@
     var base = (fileName || "").replace(/\.[^.]+$/, ""), backupFile = text.indexOf("Track me backup") >= 0;
     var tracks = load(K_TRACKS, []), marks = load(K_MARKS, []), nT = 0, nM = 0;
     pick("trk").concat(pick("rte")).forEach(function (t) {
-      var pts = Array.prototype.slice.call(t.getElementsByTagName(t.tagName === "rte" ? "rtept" : "trkpt")).map(pt).filter(ok);
+      /* Each new segment of a track starts after a stretch that was not recorded. */
+      var segs = t.tagName === "trk" && t.getElementsByTagName("trkseg").length ? Array.prototype.slice.call(t.getElementsByTagName("trkseg")) : [t], pts = [];
+      segs.forEach(function (sg) {
+        var sp = Array.prototype.slice.call(sg.getElementsByTagName(t.tagName === "rte" ? "rtept" : "trkpt")).map(pt).filter(ok);
+        if (sp.length && pts.length) { sp[0][2] = sp[0][2] || 0; sp[0][3] = 1; }
+        pts = pts.concat(sp);
+      });
       if (pts.length < 2) return;
       pts = simplify(pts, 3);
       var nm = nameOf(t) || base || dateName(Date.now()), ty = t.getElementsByTagName("type")[0];
@@ -1177,8 +1219,12 @@
     else if (v !== VIEW) show(v);
   });
   window.addEventListener("resize", function () { repaint(); });
+  var awayAt = 0;
+  function cutNote(s) { if (s >= GAP_S) toast("انقطع التسجيل " + gapWord(s) + " وانت برا الصفحة"); }
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) return;
+    if (document.hidden) { awayAt = LIVE ? Date.now() : 0; return; }
+    if (LIVE && awayAt) cutNote((Date.now() - awayAt) / 1000);
+    awayAt = 0;
     if (busy()) wakeOn();
     if (LIVE) paintRec();
   });
@@ -1202,7 +1248,11 @@
   paintLists();
   quietFix();
   var live = load(K_LIVE, null), go = load(K_GO, null);
-  if (live && live.pts) { LIVE = live; if (go) liveOn(); else startRec(true); }
+  if (live && live.pts) {
+    LIVE = live; if (go) liveOn(); else startRec(true);
+    var lp = live.pts[live.pts.length - 1];
+    if (lp && lp[2]) setTimeout(function () { cutNote(Date.now() / 1000 - lp[2]); }, 1200);
+  }
   if (go && (go.goal || (go.route && go.route.length > 1))) {
     if (go.kind === "track") { go.cum = [0]; for (var gi = 1; gi < go.route.length; gi++) go.cum.push(go.cum[gi - 1] + dist(go.route[gi - 1], go.route[gi])); go.idx = -1; }
     go.brg = null;

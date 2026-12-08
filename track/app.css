@@ -131,6 +131,8 @@ button.gochip::after { content: "←"; color: var(--accent); }
 button.gocancel { align-self: flex-start; min-height: 34px; margin-top: 4px; padding: 2px 12px; font-size: 14px; color: var(--red); }
 .draw .line { fill: none; stroke: #E53935; stroke-width: 3; stroke-dasharray: 8 8; stroke-linecap: round; }
 .area .map { position: absolute; inset: 0; }
+.draw .gap { fill: none; stroke: #9AA59F; stroke-width: 4; stroke-dasharray: 1 9; stroke-linecap: round; }
+.draw .gapdot { fill: #9AA59F; stroke: var(--surface); stroke-width: 1.5; }
 .draw .path { fill: none; stroke: var(--accent); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .draw .done { fill: none; stroke: var(--muted); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: .45; }
 .draw .start { fill: #2E7D32; stroke: var(--surface); stroke-width: 2.5; }
