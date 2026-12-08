@@ -737,13 +737,18 @@
       .concat([la + ", " + lo, dms(p[0], "N", "S") + " " + dms(p[1], "E", "W")])
       .concat(acc ? ["الدقة تقريباً " + Math.round(acc) + " متر"] : []).join("\n");
   }
-  /* Is there net right now? The phone's own flag, then a tiny request that gives up fast. */
+  /* Is there net? Two quick checks (Google's and Apple's), the first to answer wins. Only a clear
+     «no» counts as no net: a slow answer (a phone waking its radio can take over a second) is
+     taken as net, so the Google link is not dropped by mistake (Abdullah, 9 Dec 2026). And the
+     link itself carries the numbers, so even a link alone still says where. */
   function netUp() {
     if (navigator.onLine === false) return Promise.resolve(false);
     return new Promise(function (ok) {
-      var t = setTimeout(function () { ok(false); }, 1200);
-      fetch("https://www.google.com/generate_204", { mode: "no-cors", cache: "no-store" })
-        .then(function () { clearTimeout(t); ok(true); }, function () { clearTimeout(t); ok(false); });
+      var left = 2, done = false, end = function (v) { if (!done) { done = true; clearTimeout(t); ok(v); } };
+      var t = setTimeout(function () { end(true); }, 2500);
+      ["https://www.google.com/generate_204", "https://captive.apple.com/hotspot-detect.html"].forEach(function (u) {
+        fetch(u, { mode: "no-cors", cache: "no-store", credentials: "omit" }).then(function () { end(true); }, function () { if (--left === 0) end(false); });
+      });
     });
   }
   /* Without net, WhatsApp cannot make the preview of a link, and then keeps the link alone and
