@@ -1041,7 +1041,18 @@
     else if (!S.wx || !S.wx.full || Date.now() - S.wx.at > WX_MS) getWeather(true);
   }
 
+  /* Track me keeps its page on the phone (track/sw.js), and an old copy could linger there. The
+     main page, which is never kept, asks for the newest worker each time it opens: once it is in,
+     it clears the old copies itself and Track me opens new. (Nothing is cleared without net.) */
+  function freshTrack() {
+    try {
+      if (navigator.serviceWorker && navigator.onLine !== false) navigator.serviceWorker.getRegistrations().then(function (rs) {
+        rs.forEach(function (r) { if (/\/track\/$/.test(r.scope)) r.update().catch(function () {}); });
+      });
+    } catch (e) {}
+  }
   function start() {
+    freshTrack();
     S.real = savedLoc() || JSON.parse(JSON.stringify(CITY));
     var pk = null;
     try { pk = JSON.parse(lsGet(PICK_KEY) || "null"); } catch (e) {}

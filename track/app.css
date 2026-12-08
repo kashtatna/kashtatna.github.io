@@ -38,6 +38,7 @@ button.quiet { font-weight: 500; color: var(--muted); }
 .pair { display: flex; gap: 10px; }
 .pair button { flex: 1; min-width: 0; padding: 6px 8px; }
 .sheet-meta.bad { color: var(--red); }
+.ver { margin: 6px 0 0; text-align: center; color: var(--muted); font-size: 12px; opacity: .7; }
 .h2row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 button.small { min-height: 34px; padding: 4px 12px; font-size: 14px; color: var(--accent); }
 .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
