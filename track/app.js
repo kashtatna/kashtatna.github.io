@@ -1108,8 +1108,9 @@
   $("recMenu").addEventListener("click", back);
   $("recOpen").addEventListener("click", function () { show("rec", true); });
   $("markBtn2").addEventListener("click", addMark);
-  $("waBtn2").addEventListener("click", function () { sendMine("wa"); });
-  $("smsBtn2").addEventListener("click", function () { sendMine("sms"); });
+  $("sendBtn2").addEventListener("click", function () {
+    sheet({ title: "ارسل موقعي", acts: [{ t: "واتساب", main: true, fn: function () { sendMine("wa"); } }, { t: "رسالة نصية", fn: function () { sendMine("sms"); } }, { t: "إلغاء" }] });
+  });
   window.addEventListener("popstate", function (e) {
     var v = e.state && e.state.v;
     if (!v || (v === "rec" && !LIVE) || (v === "go" && !GO)) { if (VIEW !== "home") show("home"); }

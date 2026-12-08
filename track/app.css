@@ -79,6 +79,21 @@ body.full-on { overflow: hidden; }
 .files .pair button { min-height: 46px; font-size: 15px; }
 .full .bottom .gps:empty { display: none; }
 .full .row { display: flex; gap: 8px; }
+.recpill { font-variant-numeric: tabular-nums; }
+.topbtns { display: flex; gap: 8px; }
+.topback.cancel { color: #C62828; }
+:root[data-theme="dark"] .topback.cancel { color: #F2A096; }
+.pill .dot.live { display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 50%; background: #C62828; vertical-align: 1px; animation: blink 1.2s infinite; }
+#gps2:not(.bad) { display: none; }
+#gps3:not(.bad) { display: none; }
+.acts4 { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr; gap: 8px; }
+.acts4 button { flex-direction: column; gap: 2px; min-height: 60px; padding: 6px 4px; font-size: 13.5px; line-height: 1.2; }
+.acts4 button svg { width: 22px; height: 22px; }
+.acts4 .stop { background: #C62828; border-color: #C62828; color: #fff; font-size: 15px; }
+.full .bottom { padding: 10px; gap: 8px; }
+.bottom.go .dial { width: 104px; height: 104px; }
+.go-dist { font-size: 24px; }
+.go-sub, .go-eta { font-size: 15px; }
 .full .row button { flex: 1; min-width: 0; padding: 6px 8px; font-size: 15px; }
 .mapctl { position: absolute; z-index: 1000; top: calc(max(12px, env(safe-area-inset-top)) + 58px); left: max(12px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 10px; }
 .ctl { width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; background: var(--surface); box-shadow: 0 2px 10px rgba(0, 0, 0, .22); }
