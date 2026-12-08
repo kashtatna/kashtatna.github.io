@@ -85,10 +85,13 @@
     var f = G.fix, t = !f ? "ندوّر على الإشارة…" : "دقة الموقع " + Math.round(f.acc) + " متر";
     ["gps", "gps2", "gps3"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps" + (f && f.acc > MAX_ACC ? " bad" : ""); $(id).textContent = t; });
   }
-  function onFix(p) {
+  function setFix(p) {
     var c = p.coords;
     G.fix = { p: [c.latitude, c.longitude], acc: typeof c.accuracy === "number" && isFinite(c.accuracy) ? c.accuracy : 999, t: p.timestamp || Date.now(),
       head: c.heading !== null && !isNaN(c.heading) && c.speed !== null && c.speed >= 2.5 ? c.heading : null };
+  }
+  function onFix(p) {
+    setFix(p);
     showGps();
     G.cbs.slice().forEach(function (f) { f(G.fix); });
     if (G.fix.head !== null) turnMaps();
@@ -340,9 +343,9 @@
     /* Where it started is kept as a mark at once, so the camp or the car is there even if
        the path is never saved. */
     if (LIVE.pts.length === 1 && !LIVE.marked) {
-      LIVE.marked = true;
+      LIVE.marked = uid();
       var mk = load(K_MARKS, []);
-      mk.unshift({ id: uid(), name: "بداية " + dateName(LIVE.start), lat: LIVE.pts[0][0], lon: LIVE.pts[0][1], at: LIVE.start });
+      mk.unshift({ id: LIVE.marked, name: "بداية " + dateName(LIVE.start), lat: LIVE.pts[0][0], lon: LIVE.pts[0][1], at: LIVE.start });
       save(K_MARKS, mk);
       save(K_LIVE, LIVE);
     }
@@ -374,6 +377,8 @@
         var tr = load(K_TRACKS, []);
         tr.unshift({ id: LIVE.id, name: (name || "").trim() || def, at: LIVE.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) });
         if (!save(K_TRACKS, tr)) return false;
+        /* The saved path starts there, so its start mark is no longer needed. */
+        if (typeof LIVE.marked === "string") save(K_MARKS, load(K_MARKS, []).filter(function (m) { return m.id !== LIVE.marked; }));
         endRec();
         toast("انحفظ المسار");
       } }, { t: "كمّل التسجيل" }, { t: "لا تحفظ", danger: true, fn: function () {
@@ -422,6 +427,28 @@
   function sendSms(text) { window.location.href = "sms:" + (IOS ? "&" : "?") + "body=" + encodeURIComponent(text); }
   function sendMine(how) {
     fixNow().then(function (f) { (how === "sms" ? sendSms : sendWa)(message(f.p, "موقعي الحين", f.acc)); }, function () {});
+  }
+
+  /* ---------- sounds: the iPhone cannot vibrate for a web page, so it beeps ---------- */
+  var AC = null;
+  function audioOn() {      /* must run inside a tap, or Safari keeps it silent */
+    try {
+      if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+      if (AC && AC.state === "suspended") AC.resume();
+    } catch (e) {}
+  }
+  function beep(kind) {
+    if (!AC) return;
+    try {
+      if (AC.state === "suspended") AC.resume();
+      var notes = kind === "here" ? [660, 880, 1100] : [440, 330], t0 = AC.currentTime + 0.02;
+      notes.forEach(function (f, i) {
+        var o = AC.createOscillator(), g = AC.createGain(), t = t0 + i * 0.22;
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + 0.21);
+      });
+    } catch (e) {}
   }
 
   /* ---------- going back: along a path, or straight to a mark ---------- */
@@ -477,8 +504,13 @@
     for (var i = 1; i < route.length; i++) cum.push(cum[i - 1] + dist(route[i - 1], route[i]));
     startGo({ kind: "track", name: tr.name, title: to === "start" ? "ردّني لأوله" : "ودّني لآخره", route: route, cum: cum, idx: -1, done: 0, brg: null });
   }
+  function backNow() {
+    if (!LIVE || LIVE.pts.length < 2) { toast("ما مشيت شي بعد"); return; }
+    goTrack({ name: "أول التسجيل", pts: LIVE.pts.slice() }, "start");
+  }
   function goMark(m) { startGo({ kind: "mark", name: m.name, title: "ودّني له", goal: [m.lat, m.lon], brg: null, trail: LIVE ? null : { start: Date.now(), pts: [] } }); }
   function startGo(g) {
+    audioOn();
     startHeading();       /* first, while the tap still counts: Safari asks for the compass only then */
     GO = g;
     $("goTitle").textContent = g.name;
@@ -520,7 +552,7 @@
     watchOff(onGoFix);
     if (!(LIVE && ORIENT === "head")) stopHeading();
     if (!busy()) wakeOff();
-    if (VIEW === "go") show("home");
+    if (VIEW === "go") show(LIVE ? "rec" : "home");
     askTrail(trail, "تحفظ المسار اللي مشيته؟");
   }
   /* Where along the route he is: the nearest bit of it, near where he was last. */
@@ -568,7 +600,9 @@
         sub = here ? "وصلت" : off ? "طلعت عن المسار " + distWord(on) + "، ارجع له" : "على المسار، " + dir8(GO.brg);
       }
     }
-    if (here && !GO.arrived && navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (here && !GO.arrived) { beep("here"); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+    if (off && !here && (!GO.offAt || Date.now() - GO.offAt > 45000)) { GO.offAt = Date.now(); beep("off"); if (navigator.vibrate) navigator.vibrate([400]); }
+    if (!off) GO.offAt = 0;
     if (here && !GO.arrived && GO.trail && GO.trail.pts.length >= 2 && !GO.trail.asked) askTrail(GO.trail, "وصلت، تحفظ المسار؟", back);
     GO.arrived = here;
     card.classList.toggle("off", off && !here);
@@ -667,9 +701,30 @@
       tr.pts.map(function (p) { return '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (p[2] ? "<time>" + new Date(p[2] * 1000).toISOString() + "</time>" : "") + "</trkpt>"; }).join("\n") +
       "\n</trkseg></trk>\n</gpx>\n";
   }
-  function shareTrack(tr) {
-    var name = (tr.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "track") + ".gpx";
-    var blob = new Blob([gpxOf(tr)], { type: "application/gpx+xml" }), file = null;
+  /* Everything in one file: the way to keep it safe, or to move it from Safari to the icon on
+     the home screen (they do not share what they keep). */
+  function backupGpx() {
+    var tr = load(K_TRACKS, []), mk = load(K_MARKS, []);
+    var head = '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Track me - kashtatna.github.io" xmlns="http://www.topografix.com/GPX/1/1">\n<metadata><desc>Track me backup</desc></metadata>\n';
+    var w = mk.map(function (m) { return '<wpt lat="' + m.lat + '" lon="' + m.lon + '"><name>' + esc(m.name) + "</name><time>" + new Date(m.at).toISOString() + "</time></wpt>"; }).join("\n");
+    var t = tr.map(function (x) {
+      return "<trk><name>" + esc(x.name) + "</name><desc>" + x.at + "</desc>" + (x.imported ? "<type>file</type>" : "") + "<trkseg>\n" + x.pts.map(function (p, i) {
+        var ts = p[2] ? p[2] * 1000 : i === 0 ? x.at : 0;
+        return '<trkpt lat="' + p[0] + '" lon="' + p[1] + '">' + (ts ? "<time>" + new Date(ts).toISOString() + "</time>" : "") + "</trkpt>";
+      }).join("\n") + "\n</trkseg></trk>";
+    }).join("\n");
+    return head + w + (w ? "\n" : "") + t + "\n</gpx>\n";
+  }
+  function backup() {
+    var tr = load(K_TRACKS, []), mk = load(K_MARKS, []);
+    if (!tr.length && !mk.length) { toast("ما فيه شي محفوظ"); return; }
+    var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    shareFile("Track me " + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + ".gpx", backupGpx(), "Track me");
+  }
+  function shareTrack(tr) { shareFile((tr.name.replace(/[\\/:*?"<>|]+/g, " ").trim() || "track") + ".gpx", gpxOf(tr), tr.name); }
+  function shareFile(name, text, title) {
+    var tr = { name: title };
+    var blob = new Blob([text], { type: "application/gpx+xml" }), file = null;
     try { file = new File([blob], name, { type: "application/gpx+xml" }); } catch (e) {}
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], title: tr.name }).catch(function () {});
@@ -683,25 +738,38 @@
     var doc = new DOMParser().parseFromString(text, "application/xml");
     if (doc.getElementsByTagName("parsererror").length) { toast("الملف مو ملف مسار"); return; }
     var pick = function (tag) { return Array.prototype.slice.call(doc.getElementsByTagName(tag)); };
-    var pt = function (n) { return [r5(parseFloat(n.getAttribute("lat"))), r5(parseFloat(n.getAttribute("lon")))]; };
+    var pt = function (n) {
+      var tm = n.getElementsByTagName("time")[0], ts = tm ? Date.parse(tm.textContent) : NaN;
+      var p = [r5(parseFloat(n.getAttribute("lat"))), r5(parseFloat(n.getAttribute("lon")))];
+      if (isFinite(ts)) p.push(Math.round(ts / 1000));
+      return p;
+    };
+    var same = function (a, b) { return Math.abs(a[0] - b[0]) < 2e-5 && Math.abs(a[1] - b[1]) < 2e-5; };
     var ok = function (p) { return isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180; };
     var nameOf = function (n) { var x = n && n.getElementsByTagName("name")[0]; return x ? x.textContent.trim() : ""; };
-    var base = (fileName || "").replace(/\.[^.]+$/, "");
+    var base = (fileName || "").replace(/\.[^.]+$/, ""), backupFile = text.indexOf("Track me backup") >= 0;
     var tracks = load(K_TRACKS, []), marks = load(K_MARKS, []), nT = 0, nM = 0;
     pick("trk").concat(pick("rte")).forEach(function (t) {
       var pts = Array.prototype.slice.call(t.getElementsByTagName(t.tagName === "rte" ? "rtept" : "trkpt")).map(pt).filter(ok);
       if (pts.length < 2) return;
       pts = simplify(pts, 3);
-      tracks.unshift({ id: uid(), name: nameOf(t) || base || dateName(Date.now()), at: Date.now(), pts: pts, len: Math.round(pathLen(pts)), imported: true });
+      var nm = nameOf(t) || base || dateName(Date.now()), ty = t.getElementsByTagName("type")[0];
+      /* Already here (a backup opened twice): skip it. */
+      if (tracks.some(function (x) { return x.name === nm && same(x.pts[0], pts[0]) && same(x.pts[x.pts.length - 1], pts[pts.length - 1]); })) return;
+      var ds = t.getElementsByTagName("desc")[0], at0 = backupFile && ds ? +ds.textContent : NaN;
+      var mine = backupFile && !(ty && ty.textContent === "file");
+      tracks.push({ id: uid(), name: nm, at: !backupFile ? Date.now() : isFinite(at0) && at0 > 0 ? at0 : pts[0][2] ? pts[0][2] * 1000 : Date.now(), pts: pts, len: Math.round(pathLen(pts)), imported: !mine });
       nT++;
     });
     pick("wpt").forEach(function (w) {
-      var p = pt(w);
-      if (!ok(p)) return;
-      marks.unshift({ id: uid(), name: nameOf(w) || "علامة", lat: p[0], lon: p[1], at: Date.now() });
+      var p = pt(w), nm = nameOf(w) || "علامة";
+      if (!ok(p) || marks.some(function (m) { return m.name === nm && same([m.lat, m.lon], p); })) return;
+      marks.push({ id: uid(), name: nm, lat: p[0], lon: p[1], at: p[2] ? p[2] * 1000 : Date.now() });
       nM++;
     });
-    if (!nT && !nM) { toast("ما لقيت مسار في الملف"); return; }
+    if (!nT && !nM) { toast(pick("trk").length + pick("rte").length + pick("wpt").length ? "كل اللي في الملف موجود عندك" : "ما لقيت مسار في الملف"); return; }
+    var newest = function (a, b) { return (b.at || 0) - (a.at || 0); };
+    tracks.sort(newest); marks.sort(newest);
     if (save(K_TRACKS, tracks) && save(K_MARKS, marks)) {
       paintLists();
       toast("انضاف " + (nT ? tracksWord(nT) : "") + (nT && nM ? " و" : "") + (nM ? (nM === 1 ? "علامة وحدة" : nM === 2 ? "علامتين" : nM + " علامات") : ""));
@@ -727,9 +795,10 @@
       var when = t.imported ? "من ملف" : t.name === dateName(t.at) ? "" : dateName(t.at);
       tl.appendChild(row(t.name, distWord(t.len || pathLen(t.pts)) + (when ? "، " + when : ""), function () { trackSheet(t.id); }));
     });
+    var here = G.fix && Date.now() - G.fix.t < 300000 ? G.fix.p : null;
+    if (here) mk = mk.slice().sort(function (a, b) { return dist(here, [a.lat, a.lon]) - dist(here, [b.lat, b.lon]); });
     mk.forEach(function (m) {
-      var meta = m.name.indexOf(dateName(m.at)) >= 0 ? "" : dateName(m.at);
-      if (G.fix) meta = distWord(dist(G.fix.p, [m.lat, m.lon])) + " عنك";
+      var meta = here ? distWord(dist(here, [m.lat, m.lon])) + "، " + dir8(bearing(here, [m.lat, m.lon])) : m.name.indexOf(dateName(m.at)) >= 0 ? "" : dateName(m.at);
       ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }));
     });
     $("tracksBox").hidden = !tr.length; $("marksBox").hidden = !mk.length;
@@ -803,6 +872,9 @@
   $("stopBtn").addEventListener("click", stopRec);
   $("markBtn").addEventListener("click", addMark);
   $("coordBtn").addEventListener("click", coordSheet);
+  $("backNow").addEventListener("click", backNow);
+  $("backupBtn").addEventListener("click", backup);
+  $("recBtn").addEventListener("click", audioOn);
   Array.prototype.forEach.call(document.querySelectorAll(".mapctl"), function (c) {
     var area = c.parentNode.querySelector(".area");
     c.querySelector('[data-act="me"]').addEventListener("click", function () { toMe(area); });
@@ -839,10 +911,19 @@
   /* Before the phone throws the page away, keep the last points. */
   window.addEventListener("pagehide", function () { if (LIVE) save(K_LIVE, LIVE); });
 
+  /* If the phone already lets the page know where he is, ask quietly, to sort the marks. */
+  function quietFix() {
+    if (!navigator.geolocation || !navigator.permissions || !load(K_MARKS, []).length || G.watch !== null) return;
+    navigator.permissions.query({ name: "geolocation" }).then(function (p) {
+      if (p.state !== "granted") return;
+      navigator.geolocation.getCurrentPosition(function (pos) { if (!G.fix || G.fix.t < pos.timestamp) setFix(pos); if (VIEW === "home") paintLists(); }, function () {}, { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
+    }, function () {});
+  }
   paintLists();
+  quietFix();
   var live = load(K_LIVE, null);
   if (live && live.pts) { LIVE = live; startRec(true); }
 
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
-  window.TrackMe = { importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
+  window.TrackMe = { backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
 })();

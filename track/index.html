@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=4">
+<link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 <main class="page">
@@ -78,7 +78,13 @@
       <ul id="markList"></ul>
     </section>
 
-    <button type="button" class="wide quiet" id="importBtn">افتح ملف مسار</button>
+    <section class="saved files">
+      <h2>الملفات</h2>
+      <div class="pair">
+        <button type="button" class="quiet" id="backupBtn">نزّل نسخة من كل شي</button>
+        <button type="button" class="quiet" id="importBtn">افتح ملف</button>
+      </div>
+    </section>
     <input type="file" id="importFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
   </section>
 
@@ -102,7 +108,10 @@
       <p class="gps" id="gps3"></p>
       <button type="button" class="big stop" id="stopBtn">وقّف واحفظ</button>
       <div class="row">
+        <button type="button" id="backNow">ردّني الحين</button>
         <button type="button" id="markBtn2">علّم مكاني</button>
+      </div>
+      <div class="row">
         <button type="button" class="wa" id="waBtn2">واتساب</button>
         <button type="button" id="smsBtn2">رسالة نصية</button>
       </div>
@@ -150,6 +159,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </main>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

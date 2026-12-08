@@ -74,6 +74,9 @@ body.full-on { overflow: hidden; }
 .full .bottom { position: absolute; z-index: 1000; left: max(10px, env(safe-area-inset-left)); right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
   display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 4px 20px rgba(0, 0, 0, .22); }
 .full .bottom .gps { margin: 0; }
+.full .bottom .nums .v { font-size: 21px; }
+.full .bottom .nums p { padding: 6px 12px; }
+.files .pair button { min-height: 46px; font-size: 15px; }
 .full .bottom .gps:empty { display: none; }
 .full .row { display: flex; gap: 8px; }
 .full .row button { flex: 1; min-width: 0; padding: 6px 8px; font-size: 15px; }
