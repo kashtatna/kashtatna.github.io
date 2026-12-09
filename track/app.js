@@ -272,6 +272,23 @@
   /* North up, or the way he faces up. Turned, the map is a square big enough to cover the
      screen at any angle, centred where he is shown, and spun under him. */
   var ORIENT = load("trackme-orient", "north") === "head" ? "head" : "north";
+  /* How he shows on the map (Abdullah, 9 Dec 2026): the blue dot, an arrow, an arrow in a circle,
+     or a black pickup seen from above (no make's badge). All but the dot turn the way he goes.
+     Drawn around 0,0 with north up; «px» is its size on the map. */
+  var ME_SHAPES = [
+    { k: "dot", t: "نقطة", px: 22, svg: '<circle r="9" fill="#1E88E5" stroke="#fff" stroke-width="3.5"/>' },
+    { k: "arrow", t: "سهم", px: 34, svg: '<path d="M0,-24 L17,20 L0,10 L-17,20 Z" fill="#2F7BF6" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' },
+    { k: "ring", t: "سهم بدائرة", px: 36, svg: '<circle r="24" fill="#0E6B5B" stroke="#fff" stroke-width="3"/><path d="M0,-16 L11,12 L0,5 L-11,12 Z" fill="#fff"/>' }
+  ];
+  function meShape() { var k = load("trackme-me", "dot"); for (var i = 0; i < ME_SHAPES.length; i++) if (ME_SHAPES[i].k === k) return ME_SHAPES[i]; return ME_SHAPES[0]; }
+  /* The shape as a picture: «size» px wide, turned «deg» degrees from north. */
+  function meSvg(sh, size, deg) {
+    var box = sh.k === "pickup" ? 104 : sh.k === "dot" ? 26 : 56;
+    return '<svg class="meshape" width="' + size + '" height="' + size + '" viewBox="' + (-box / 2) + " " + (-box / 2) + " " + box + " " + box + '" aria-hidden="true" focusable="false"><g' + (deg ? ' transform="rotate(' + deg.toFixed(1) + ')"' : "") + ">" + sh.svg + "</g></svg>";
+  }
+  /* The way he goes, kept when the phone has none for a moment, so the shape does not jump north. */
+  var ME_DEG = 0;
+  function meDeg() { var h = heading(); if (h !== null) ME_DEG = h; return ME_DEG; }
   function headNow() { var h = heading(); return h === null ? 0 : h; }
   /* The map of everything is for looking around: always north up, so it moves under a finger
      (Abdullah, 9 Dec 2026: turned, it could only zoom). The way being made or followed turns with
@@ -297,6 +314,14 @@
       M.map.options.touchZoom = M.map.options.doubleClickZoom = M.map.options.scrollWheelZoom = true;
     }
   }
+  /* The shape turns with the way he goes; on a map turned to his heading it then points up. */
+  function meTurn(area) {
+    var M = area._map, g = M && M.me && M.me.getElement && M.me.getElement();
+    g = g && g.querySelector(".meshape g");
+    if (g) g.setAttribute("transform", "rotate(" + meDeg().toFixed(1) + ")");
+    var sg = area.querySelector(".draw .meg");
+    if (sg) sg.setAttribute("transform", sg.getAttribute("data-at") + " rotate(" + meDeg().toFixed(1) + ")");
+  }
   function area_rotate(area) {
     var h = turned(area) ? headNow() : 0, view = area.parentNode;
     var nd = view.querySelector(".orient svg");
@@ -304,6 +329,7 @@
     view.querySelector(".orient").classList.toggle("on", ORIENT === "head");
     var box = area.querySelector(".map"), svg = area.querySelector(".draw");
     area.classList.toggle("turned", turned(area));
+    meTurn(area);
     if (area._map && !box.hidden) box.style.transform = turned(area) ? "rotate(" + (-h).toFixed(1) + "deg)" : "";
     var g = svg.querySelector(".rotg");
     if (g && svg._rc) g.setAttribute("transform", h ? "rotate(" + (-h).toFixed(1) + " " + svg._rc[0] + " " + svg._rc[1] + ")" : "");
@@ -462,9 +488,14 @@
     M.lines = dy.lines.map(function (l) { return l.addTo(M.map); });
     M.dots = d.dots.filter(function (x) { return !still(x); }).concat(dy.dots).map(function (x) { return dotOf(x).addTo(M.map); });
     if (d.me) {
+      var sh = meShape();
+      if (M.me && M.meK !== sh.k) { M.me.remove(); M.me = null; }
       if (M.me) M.me.setLatLng(d.me);
-      else M.me = L.circleMarker(d.me, { radius: 8, color: "#fff", weight: 3, fillColor: "#1E88E5", fillOpacity: 1 }).addTo(M.map);
+      else if (sh.k === "dot") M.me = L.circleMarker(d.me, { radius: 8, color: "#fff", weight: 3, fillColor: "#1E88E5", fillOpacity: 1 }).addTo(M.map);
+      else M.me = L.marker(d.me, { icon: L.divIcon({ className: "meic", html: meSvg(sh, sh.px, 0), iconSize: [sh.px, sh.px], iconAnchor: [sh.px / 2, sh.px / 2] }), keyboard: false, interactive: false, zIndexOffset: 1000 }).addTo(M.map);
+      M.meK = sh.k;
       if (M.me._path) M.me.bringToFront();   /* above the way drawn anew (once the map has a view) */
+      meTurn(area);
     } else if (M.me) { M.me.remove(); M.me = null; }
     var P = pads(area);
     /* Keep him in the middle of what the bar and the panel leave uncovered. */
@@ -522,7 +553,11 @@
       o.push('<circle class="' + (x.kind ? "mark k-" + x.kind : x.cls) + '"' + (x.id ? ' data-id="' + esc(x.id) + '"' : "") + ' cx="' + a[0] + '" cy="' + a[1] + '" r="' + (x.kind ? 9 : x.cls === "gapdot" ? 4 : 7) + '"/>');
       if (x.label) o.push('<text class="lbl" x="' + a[0] + '" y="' + (+a[1] - 14) + '" text-anchor="middle">' + esc(x.label) + "</text>");
     });
-    if (d.me) { var m = at(d.me); o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>'); }
+    if (d.me) {
+      var m = at(d.me), ms = meShape(), sc = ms.px / (ms.k === "pickup" ? 104 : ms.k === "dot" ? 26 : 56);
+      if (ms.k === "dot") o.push('<circle class="me" cx="' + m[0] + '" cy="' + m[1] + '" r="8"/>');
+      else o.push('<g class="meg" data-at="translate(' + m[0] + " " + m[1] + ") scale(" + sc.toFixed(3) + ')" transform="translate(' + m[0] + " " + m[1] + ") scale(" + sc.toFixed(3) + ") rotate(" + meDeg().toFixed(1) + ')">' + ms.svg + "</g>");
+    }
     o.push("</g></g>");
     svg.innerHTML = o.join("");
     area_rotate(svg.parentNode);
@@ -1588,6 +1623,22 @@
   $("sheetInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var m = $("sheetActs").querySelector(".main"); if (m) m.click(); } });
 
   /* ---------- wiring ---------- */
+  /* The picker on the main list: each choice shows its shape. */
+  function paintMePick() {
+    var box = $("mePick"), cur = meShape().k;
+    if (!box) return;
+    box.textContent = "";
+    ME_SHAPES.forEach(function (sh) {
+      var b = el("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(sh.k === cur));
+      b.innerHTML = meSvg(sh, sh.k === "pickup" ? 60 : 44, 0);
+      b.appendChild(el("span", null, sh.t));
+      b.addEventListener("click", function () { save("trackme-me", sh.k); paintMePick(); });
+      box.appendChild(b);
+    });
+  }
+  paintMePick();
   $("recBtn").addEventListener("click", function () { startRec(false); });
   $("stopBtn").addEventListener("click", stopRec);
   $("markBtn").addEventListener("click", addMark);
