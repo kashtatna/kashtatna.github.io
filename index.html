@@ -324,6 +324,7 @@
   #viewLinks .lk-main::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
   #viewLinks .lk-code { position: relative; z-index: 1; }
   .lk-text { flex: 1; min-width: 0; }
+  .lk-btn { flex: none; width: 100%; min-height: 0; padding: 0; margin: 0; border: 0; background: none; border-radius: 0; font: inherit; text-align: start; }
   .lk-text strong { display: block; font-size: 17px; }
   .lk-text .note { display: block; margin: 2px 0 0; }
   .lk-go { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px;
@@ -424,7 +425,7 @@
   .tabbar .tab {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     min-width: 0; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 12px; background: none;
-    color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.3;
+    color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.3; text-decoration: none; text-align: center;
   }
   .tabbar .tab svg { width: 25px; height: 25px; flex: none; }
   .tabbar .tab[aria-current="page"] { color: var(--accent); }
@@ -1084,7 +1085,16 @@
 
   <section id="viewLinks" class="calc" hidden aria-labelledby="linksTitle" data-view="links">
     <div>
-      <h2 id="linksTitle">روابط مفيدة</h2>
+      <h2 id="linksTitle">المزيد</h2>
+    </div>
+    <!-- The calculator lives here now; «سجّل مساري» took its place in the bar (Abdullah, 9 Dec 2026). -->
+    <div class="card">
+      <button type="button" class="lk-main lk-btn" id="lkCalc">
+        <span class="lk-text">
+          <strong>حاسبة الماچلة</strong>
+        </span>
+        <span class="lk-go">فتح<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></span>
+      </button>
     </div>
     <div class="card">
       <a class="lk-main" href="plan.html">
@@ -1203,8 +1213,8 @@
   <button type="button" class="tab" data-tab="main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</button>
   <button type="button" class="tab" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="8" width="14" height="13" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>الأغراض</button>
   <button type="button" class="tab" data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.5 3.8 3.8 0 0 1 17.5 18z"/></svg>الجو</button>
-  <button type="button" class="tab" data-tab="calculator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M9 7h6M9 11h.01M12 11h.01M15 11h.01M9 14h.01M12 14h.01M15 14h.01M9 17h.01M12 17h.01M15 17h.01"/></svg>الحاسبة</button>
-  <button type="button" class="tab" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>الروابط</button>
+  <a class="tab" id="tabTrack" href="track/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg>سجّل مساري</a>
+  <button type="button" class="tab" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>المزيد</button>
 </nav>
 <div id="loader" class="loader" role="status">
   <svg class="gear" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round" fill-rule="evenodd" d="M41.9 14.92L43.88 6.43A44 44 0 0 1 56.12 6.43L58.1 14.92A36 36 0 0 1 69.08 19.47L76.48 14.86A44 44 0 0 1 85.14 23.52L80.53 30.92A36 36 0 0 1 85.08 41.9L93.57 43.88A44 44 0 0 1 93.57 56.12L85.08 58.1A36 36 0 0 1 80.53 69.08L85.14 76.48A44 44 0 0 1 76.48 85.14L69.08 80.53A36 36 0 0 1 58.1 85.08L56.12 93.57A44 44 0 0 1 43.88 93.57L41.9 85.08A36 36 0 0 1 30.92 80.53L23.52 85.14A44 44 0 0 1 14.86 76.48L19.47 69.08A36 36 0 0 1 14.92 58.1L6.43 56.12A44 44 0 0 1 6.43 43.88L14.92 41.9A36 36 0 0 1 19.47 30.92L14.86 23.52A44 44 0 0 1 23.52 14.86L30.92 19.47A36 36 0 0 1 41.9 14.92ZM65 50 A15 15 0 1 0 35 50 A15 15 0 1 0 65 50 Z"/></svg>
@@ -2777,12 +2787,12 @@
     viewCalc.hidden = key !== "calculator";
     viewLinks.hidden = key !== "links";
     viewWeather.hidden = key !== "weather";
-    var tab = /^(adhkar|compass|prayers|moon)$/.test(key) ? "main" : key;
+    var tab = /^(adhkar|compass|prayers|moon)$/.test(key) ? "main" : key === "calculator" ? "links" : key;
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
       t.setAttribute("aria-current", t.getAttribute("data-tab") === tab ? "page" : "false");
     });
     /* With no kashta open, Back to this page comes back to «كشتاتي» if that is where he was. */
-    if (!GAS && !CODE && !/^(adhkar|compass|prayers|moon)$/.test(key)) {
+    if (!GAS && !CODE && !/^(adhkar|compass|prayers|moon|calculator)$/.test(key)) {
       var st = window.history.state || {}, list = key === "items";
       if (!!st.list !== list) { try { window.history.replaceState(list ? { k: "", list: 1 } : { k: "" }, "", window.location.href); } catch (e) {} }
     }
@@ -2826,6 +2836,20 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
     t.addEventListener("click", function () { showView(t.getAttribute("data-tab")); });
   });
+  /* The calculator: opened from the links, an inner page with Back to them. */
+  $("lkCalc").addEventListener("click", function () {
+    showView("calculator");
+    if (!GAS && !(window.history.state && window.history.state.calculator)) { try { window.history.pushState({ k: CODE, calculator: 1 }, "", window.location.href); } catch (e) {} }
+    window.scrollTo(0, 0);
+  });
+  window.addEventListener("popstate", function (e) {
+    if (document.body.getAttribute("data-view") === "calculator" && !(e.state && e.state.calculator)) showView("links");
+  });
+  /* Leaving it by the bar takes its own step out of Back. */
+  document.querySelector(".tabbar").addEventListener("click", function () {
+    var st = window.history.state;
+    if (document.body.getAttribute("data-view") === "calculator" && st && st.calculator) window.history.back();
+  }, true);
 
   var PANE_KEY = "kashta-group-pane";
   function showPane(p) {
@@ -2932,9 +2956,9 @@
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) showKashtaHead(); });
   /* The inner pages of the main page, and where their names are. */
-  var INNER = /^(adhkar|compass|prayers|moon)$/;
-  var INNER_TITLE = { adhkar: "adhkarTitle", compass: "cmpTitle", prayers: "prTitle", moon: "moTitle" };
-  var TAB_TITLE = { calculator: "calcTitle", weather: "weatherTitle", links: "linksTitle" };
+  var INNER = /^(adhkar|compass|prayers|moon|calculator)$/;
+  var INNER_TITLE = { adhkar: "adhkarTitle", compass: "cmpTitle", prayers: "prTitle", moon: "moTitle", calculator: "calcTitle" };
+  var TAB_TITLE = { weather: "weatherTitle", links: "linksTitle" };
   function showKashtaHead() {
     var view = document.body.getAttribute("data-view") || "", sub = INNER.test(view);
     /* The kashta's name, its share button and «أنت» show on its own page only, not on the
@@ -3256,7 +3280,7 @@
      page); from a kashta to «كشتاتي». */
   $("backHome").addEventListener("click", function () {
     var view = document.body.getAttribute("data-view") || "", st = window.history.state;
-    if (INNER.test(view)) { if (st && st[view]) window.history.back(); else showView("main"); }
+    if (INNER.test(view)) { if (st && st[view]) window.history.back(); else showView(view === "calculator" ? "links" : "main"); }
     else openList(true);
   });
 
