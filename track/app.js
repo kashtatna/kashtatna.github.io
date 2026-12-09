@@ -690,7 +690,9 @@
       LIVE.packAt = LIVE.pts.length + 1500;
     }
 
-    if (Date.now() - liveSaved > 4000) { liveSaved = Date.now(); save(K_LIVE, LIVE); }
+    /* Every point is kept on the phone as it comes (Abdullah, 9 Dec 2026: in the desert the phone
+       gets hot and throws the page away), so a page that comes back can carry on. */
+    liveSaved = Date.now(); save(K_LIVE, LIVE);
     paintRec();
     if (GO && VIEW === "go") paintGo(f.p);
   }
@@ -725,9 +727,9 @@
         return false;
       } }] });
   }
-  function saveLive(name) {
+  function saveLive(name, end) {
     var clean = simplify(LIVE.pts, 3), def = dateName(LIVE.start), tr = load(K_TRACKS, []);
-    var one = { id: LIVE.id, name: (name || "").trim() || def, at: LIVE.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) };
+    var one = { id: LIVE.id, name: (name || "").trim() || def, at: LIVE.start, end: end || Date.now(), pts: clean, len: Math.round(pathLen(clean)) };
     tr.unshift(one);
     if (!save(K_TRACKS, tr)) return null;
     /* The saved path starts there, so its start mark is no longer needed. */
@@ -981,7 +983,8 @@
     if (me) pts = pts.concat([[me[0], me[1], Date.now() / 1000]]);
     for (var i = pts.length - 1; i > 0 && t < SPEED_S; i--) {
       var a = pts[i - 1], b = pts[i], dt = b[2] - a[2], d = dt > 0 ? dist(a, b) : 0;
-      if (dt > 0 && d / dt >= MOVING) { out.push([a, b, d, dt]); t += dt; }
+      /* A stretch the page was away for (marked 1) is not his speed either. */
+      if (dt > 0 && b[3] !== 1 && d / dt >= MOVING) { out.push([a, b, d, dt]); t += dt; }
       else out.push([a, b, d, 0]);
     }
     return out;
@@ -1617,10 +1620,11 @@
       });
       acts.appendChild(b);
     });
+    sh.classList.remove("must");
     sh.hidden = false;
     if (!inp.hidden) setTimeout(function () { inp.focus(); }, 50);
   }
-  $("sheet").addEventListener("click", function (e) { if (e.target === this) this.hidden = true; });
+  $("sheet").addEventListener("click", function (e) { if (e.target === this && !this.classList.contains("must")) this.hidden = true; });
   $("sheetInput").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); var m = $("sheetActs").querySelector(".main"); if (m) m.click(); } });
 
   /* ---------- wiring ---------- */
@@ -1722,24 +1726,20 @@
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
   paintLists();
   quietFix();
-  var live = load(K_LIVE, null), go = load(K_GO, null), back2 = false;
-  if (live && live.pts) {
-    LIVE = live; if (go) liveOn(); else startRec(true);
-    back2 = true;
-    /* Away since the page was last seen, or since the last point if it closed without a word
-       (standing still adds no points, so the last point alone would claim a cut that was not). */
-    var lp = live.pts[live.pts.length - 1], lastAt = Math.max(live.seen || 0, lp && lp[2] ? lp[2] * 1000 : 0);
-    if (lastAt) setTimeout(function () { cutNote((Date.now() - lastAt) / 1000); }, 1200);
+  var live = load(K_LIVE, null), go = load(K_GO, null);
+  function restoreGo(g) {
+    if (g && (g.goal || (g.route && g.route.length > 1))) {
+      if (g.kind === "track") { g.cum = [0]; for (var gi = 1; gi < g.route.length; gi++) g.cum.push(g.cum[gi - 1] + dist(g.route[gi - 1], g.route[gi])); g.idx = -1; }
+      g.brg = null;
+      startGo(g, true);
+      return true;
+    }
+    if (g) saveGo();
+    return false;
   }
-  if (go && (go.goal || (go.route && go.route.length > 1))) {
-    if (go.kind === "track") { go.cum = [0]; for (var gi = 1; gi < go.route.length; gi++) go.cum.push(go.cum[gi - 1] + dist(go.route[gi - 1], go.route[gi])); go.idx = -1; }
-    go.brg = null;
-    startGo(go, true);
-    back2 = true;
-  } else if (go) saveGo();
   /* After the page comes back by itself, the iPhone gives sound (the beep on arrival) and the
      compass again only after one touch: they come on with the first touch anywhere. */
-  if (back2) {
+  function afterBack() {
     var D0 = window.DeviceOrientationEvent, ask = D0 && typeof D0.requestPermission === "function", touched = false;
     if (!ask && (GO || ORIENT === "head")) startHeading();
     var once = function () {
@@ -1751,6 +1751,41 @@
     document.addEventListener("touchend", once, true); document.addEventListener("click", once, true);
     if (GO && ask) setTimeout(function () { if (!touched) toast("المس الشاشة مرة عشان يرجع الصوت والبوصلة"); }, 4600);
   }
+  /* Carry on with a recording (and the place he was going to) where it stopped; the time away
+     shows as a gap once he moves on. */
+  function resumeLive(g, lastAt) {
+    LIVE = live; if (restoreGo(g)) liveOn(); else startRec(true);
+    if (lastAt) setTimeout(function () { cutNote((Date.now() - lastAt) / 1000); }, 1200);
+    afterBack();
+  }
+  if (live && live.pts) {
+    /* Away since the page was last seen, or since the last point if it closed without a word
+       (standing still adds no points, so the last point alone would claim a cut that was not). */
+    var lp = live.pts[live.pts.length - 1], lastAt = Math.max(live.seen || 0, lp && lp[2] ? lp[2] * 1000 : 0, live.start || 0);
+    var gone = lastAt ? (Date.now() - lastAt) / 1000 : 0;
+    if (gone > 86400) {
+      /* More than a day: the old one goes to his saved paths, and the page starts clean. */
+      LIVE = live;
+      var kept = LIVE.pts.length >= 2 && saveLive("", lastAt);
+      LIVE = null;
+      try { localStorage.removeItem(K_LIVE); localStorage.removeItem(K_GO); } catch (e) {}
+      paintLists();
+      setTimeout(function () { toast(kept ? "مسارك اللي ما خلص من قبل انحفظ بمساراتك" : "مسارك اللي ما خلص من قبل كان فاضي"); }, 600);
+    } else if (gone >= 60) {
+      /* The page was gone a while (the phone shut it): ask before carrying on (Abdullah, 9 Dec 2026). */
+      sheet({ title: "عندك مسار ما خلص، كمّل؟", meta: distWord(pathLen(live.pts)) + "، وقف قبل " + gapWord(gone) + (go && go.name ? "، ورايح لـ«" + go.name + "»" : ""),
+        acts: [{ t: "كمّل", main: true, fn: function () { resumeLive(go, lastAt); } },
+          { t: "ابدأ جديد", fn: function () {
+            LIVE = live;
+            if (LIVE.pts.length >= 2) saveLive("", lastAt);
+            LIVE = null;
+            try { localStorage.removeItem(K_LIVE); localStorage.removeItem(K_GO); } catch (e) {}
+            paintLists();
+            startRec(false);
+          } }] });
+      $("sheet").classList.add("must");
+    } else resumeLive(go, lastAt);
+  } else if (restoreGo(go)) afterBack();
 
   /* Kept on the phone for no net. When a new version arrives, the page reloads itself once to
      show it (a recording carries on after the reload). */
