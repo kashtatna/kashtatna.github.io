@@ -1,20 +1,12 @@
-/* Track me: the same look as the rest of دليل الكشتة, on its own so it works without the net. */
-:root {
-  --bg: #F2F4EE; --surface: #FFFFFF; --ink: #1B2420; --muted: #65706A; --line: #DCE1D7;
-  --accent: #0E6B5B; --on-accent: #FFFFFF; --accent-soft: #DCEEE8; --red: #C62828; --red-soft: #F6DEDC;
-  --font-body: "IBM Plex Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
-  color-scheme: light;
-}
-:root[data-theme="dark"] {
-  --bg: #111614; --surface: #1A211E; --ink: #E7ECE6; --muted: #95A099; --line: #2A3430;
-  --accent: #4CC2A6; --on-accent: #0B1512; --accent-soft: #1C3A33; --red: #F2A096; --red-soft: #3A2220;
-  color-scheme: dark;
-}
+/* Track me: the same look as the rest of دليل الكشتة. The colours and the top bar are in
+   ../site.css, kept on the phone with this page so it works without the net; only its reds are here. */
+:root { --red: #C62828; --red-soft: #F6DEDC; }
+:root[data-theme="dark"] { --red: #F2A096; --red-soft: #3A2220; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 17px; line-height: 1.6; }
-.page { max-width: 560px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.page { max-width: 560px; margin: 0 auto; padding: max(4px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
 #vHome, #vGo { display: flex; flex-direction: column; gap: 12px; }
 h1 { margin: 0; font-size: 30px; line-height: 1.3; text-align: right; }
 h2 { margin: 0; font-size: 18px; }

@@ -33,40 +33,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css?v=1">
 <style>
-  :root {
-    --bg: #F2F4EE; --surface: #FFFFFF; --ink: #1B2420; --muted: #65706A; --line: #DCE1D7;
-    --accent: #0E6B5B; --on-accent: #FFFFFF; --accent-soft: #DCEEE8;
-    --font: "IBM Plex Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
-    color-scheme: light;
-  }
-  :root[data-theme="dark"] {
-    --bg: #111614; --surface: #1A211E; --ink: #E7ECE6; --muted: #95A099; --line: #2A3430;
-    --accent: #4CC2A6; --on-accent: #0B1512; --accent-soft: #1C3A33;
-    color-scheme: dark;
-  }
+  /* The colours and the top bar: site.css, the same for every page. */
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; color: var(--ink); font-family: var(--font); font-size: 17px; line-height: 1.6; }
   .page { max-width: 560px; margin: 0 auto; padding: 0 16px 48px; }
-  header { padding: 14px 0 0; }
-  /* The light or dark switch, top corner. */
-  header { position: relative; }
-  .themebtn {
-    font: inherit; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer;
-    position: absolute; top: 10px; inset-inline-end: 0; flex: none;
-    width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%;
-    display: grid; place-items: center;
-  }
-  .themebtn svg { width: 20px; height: 20px; }
-  .themebtn[aria-pressed="true"] { background: var(--surface); color: var(--ink); }
-  .back {
-    display: inline-flex; align-items: center; gap: 4px; min-height: 36px;
-    color: var(--accent); font-weight: 600; font-size: 15px; text-decoration: none;
-  }
-  .back svg { width: 18px; height: 18px; }
-  h1 { margin: 2px 0 2px; font-weight: 700; font-size: 28px; line-height: 1.3; }
   .lede { margin: 0; color: var(--muted); font-size: 15px; }
   body { background: var(--bg); }
   .shops { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -83,12 +57,12 @@
 </head>
 <body>
 <div class="page">
-  <header>
-    <a class="back" id="back" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg>رجوع لدليل الكشتة</a>
-    <button type="button" id="themeBtn" class="themebtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"></button>
-    <h1>محلات الشويخ المهمة</h1>
-    <p class="lede">دوس على المحل ويفتح لك موقعه على الخريطة.</p>
+  <header class="topbar">
+    <div class="tb-s"><a class="iconbtn" id="back" href="./" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+    <h1 class="tb-title">محلات الشويخ المهمة</h1>
+    <div class="tb-e"><button type="button" id="themeBtn" class="iconbtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"></button></div>
   </header>
+  <p class="lede">دوس على المحل ويفتح لك موقعه على الخريطة.</p>
   <ul class="shops">
     <li>
       <a class="shop" href="https://maps.app.goo.gl/e3RhbJ6VTtkvzgvz8?g_st=ic" target="_blank" rel="noopener">

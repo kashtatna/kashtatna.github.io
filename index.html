@@ -35,34 +35,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="site.css?v=1">
 <link rel="stylesheet" href="home/app.css?v=18">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
      gear sections follow as flat ruled lists, like a field notebook. */
-  :root {
-    --bg: #F2F4EE;
-    --surface: #FFFFFF;
-    --ink: #1B2420;
-    --muted: #65706A;
-    --line: #DCE1D7;
-    --accent: #0E6B5B;
-    --on-accent: #FFFFFF;
-    --accent-soft: #DCEEE8;
-    --font-display: "IBM Plex Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
-    --font-body: "IBM Plex Sans Arabic", "Geeza Pro", "Segoe UI", Tahoma, sans-serif;
-    color-scheme: light;
-  }
-  :root[data-theme="dark"] {
-    --bg: #111614;
-    --surface: #1A211E;
-    --ink: #E7ECE6;
-    --muted: #95A099;
-    --line: #2A3430;
-    --accent: #4CC2A6;
-    --on-accent: #0B1512; --accent-soft: #1C3A33;
-    color-scheme: dark;
-  }
+  /* The colours are in site.css, the same for every page. */
 
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -81,25 +60,20 @@
     padding: 0 max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
   }
 
-  header { padding: 28px 0 12px; }
-  /* The light or dark switch, top corner. */
-  header { position: relative; }
-  .themebtn {
-    position: absolute; top: 24px; inset-inline-end: 0; flex: none;
-    width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%;
-    display: grid; place-items: center;
+  /* The top bar (site.css). On the main tabs: the page's name large, at the start, and the light
+     or dark switch at the end. On an inner page (the prayers, the moon, a compass, the adhkar, an
+     open kashta): one row, back at the start, the name in the middle (Abdullah, 9 Dec 2026). */
+  header { padding: 0 0 12px; }
+  body:not(.inner) .topbar { grid-template-columns: minmax(0, 1fr) auto; padding: 24px 0 0; align-items: start; }
+  body:not(.inner) .topbar .tb-s { display: none; }
+  body:not(.inner) .topbar .tb-title {
+    margin: 4px 0 6px; text-align: start; white-space: normal; overflow: visible;
+    font-family: var(--font-display); font-size: 32px; line-height: 1.3; text-wrap: balance;
   }
-  .themebtn svg { width: 20px; height: 20px; }
-  .themebtn[aria-pressed="true"] { background: var(--surface); border-color: var(--line); color: var(--ink); }
-  h1 {
-    padding-inline-end: 48px;
-    margin: 0 0 6px;
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 32px;
-    line-height: 1.3;
-    text-wrap: balance;
-  }
+  body.inner header { padding: 4px 0 8px; }
+  body.inner .kby { text-align: center; margin: -6px 0 10px; }
+  /* An inner page's name is in the top bar; its own heading is for screen readers' labels only. */
+  #prTitle, #moTitle, #cmpTitle, #adhkarTitle { display: none; }
   h1.blank { visibility: hidden; }
   .lede { margin: 0; color: var(--muted); font-size: 15px; }
 
@@ -548,10 +522,6 @@
 
   /* Kashtas: this phone's list, making one, and the link to send */
   .kby { margin: -4px 0 10px; color: var(--muted); font-size: 15px; }
-  button.sharebtn { display: inline-flex; align-items: center; gap: 7px; min-height: 38px; margin: 0 0 12px; padding: 4px 16px 4px 14px;
-    border-radius: 999px; border: 1.5px solid var(--accent); background: transparent; color: var(--accent); font-size: 15px; font-weight: 700; }
-  button.sharebtn svg { width: 18px; height: 18px; flex: none; }
-  button.sharebtn[hidden] { display: none; }
   .infobox { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
   .infobox[hidden] { display: none; }
   .infobox h2 { margin: 0 0 8px; font-size: 17px; }
@@ -733,11 +703,12 @@
 <body class="loading">
 <div class="page">
   <header>
-    <button type="button" id="themeBtn" class="themebtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button>
-    <button type="button" id="backHome" class="topback" hidden><span aria-hidden="true">→</span> كشتاتي</button>
-    <h1 id="title" class="blank">&nbsp;</h1>
+    <div class="topbar">
+      <div class="tb-s"><button type="button" id="backHome" class="iconbtn" aria-label="رجوع" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div>
+      <h1 id="title" class="tb-title blank">&nbsp;</h1>
+      <div class="tb-e"><button type="button" id="shareBtn" class="iconbtn" aria-label="شارك لنك الكشتة" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg></button><button type="button" id="themeBtn" class="iconbtn themebtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </div>
     <p id="kBy" class="kby" hidden></p>
-    <button type="button" id="shareBtn" class="sharebtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg>شارك لنك الكشتة</button>
     <section id="infoBox" class="infobox" hidden>
       <h2>معلومات عن الرحلة</h2>
       <p id="infoText" class="infotext" hidden></p>
@@ -808,7 +779,6 @@
   </section>
 
   <section id="viewPrayers" class="prayers" data-view="prayers" hidden aria-labelledby="prTitle">
-    <div><button type="button" id="prBack" class="topback"><span aria-hidden="true">→</span> الرئيسية</button></div>
     <h2 id="prTitle">مواقيت الصلاة</h2>
     <p class="pr-where" id="prWhere"></p>
     <ol class="card pr-list" id="prList"></ol>
@@ -816,7 +786,6 @@
   </section>
 
   <section id="viewMoon" class="prayers moon" data-view="moon" hidden aria-labelledby="moTitle">
-    <div><button type="button" id="moBack" class="topback"><span aria-hidden="true">→</span> الرئيسية</button></div>
     <h2 id="moTitle">القمر</h2>
     <p class="pr-where" id="moWhere"></p>
     <div class="card mo-now">
@@ -837,7 +806,6 @@
   </section>
 
   <section id="viewCompass" class="compass" data-view="compass" hidden aria-labelledby="cmpTitle">
-    <div><button type="button" id="cmpBack" class="topback"><span aria-hidden="true">→</span> الرئيسية</button></div>
     <h2 id="cmpTitle"></h2>
     <div class="cmp-ring"><svg id="cmpDial" viewBox="-170 -178 340 348" role="img" aria-label="البوصلة"></svg></div>
     <p class="cmp-status" id="cmpStatus" aria-live="polite"></p>
@@ -851,7 +819,6 @@
   </section>
 
   <section id="viewAdhkar" class="adhkar" data-view="adhkar" hidden aria-labelledby="adhkarTitle">
-    <div><button type="button" id="adhkarBack" class="topback"><span aria-hidden="true">→</span> الرئيسية</button></div>
     <h2 id="adhkarTitle">الأذكار</h2>
     <div class="seg dk-seg" id="adhkarSeg" role="group" aria-label="أي أذكار">
       <button type="button" data-k="sabah" aria-pressed="false">الصباح</button>
@@ -2917,19 +2884,24 @@
     return (h >= 4 && h < 12 ? "صباح الخير" : "مساء الخير") + (first ? " " + first : "");
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) showKashtaHead(); });
+  /* The inner pages of the main page, and where their names are. */
+  var INNER = /^(adhkar|compass|prayers|moon)$/;
+  var INNER_TITLE = { adhkar: "adhkarTitle", compass: "cmpTitle", prayers: "prTitle", moon: "moTitle" };
   function showKashtaHead() {
-    var away = /^(main|adhkar|compass|prayers|moon)$/.test(document.body.getAttribute("data-view") || "");
+    var view = document.body.getAttribute("data-view") || "", sub = INNER.test(view);
+    var away = view === "main" || sub;
     var k = away ? null : KASHTA;
-    /* On the main page a greeting by the time of day and his name; on the other pages no title
-       (Abdullah, 8 Dec 2026). */
-    var head = k ? k.name : document.body.getAttribute("data-view") === "main" ? greeting() : "";
+    /* On the main page a greeting by the time of day and his name; on an inner page its name in
+       the top bar; on the other tabs no title (Abdullah, 8 Dec 2026). */
+    var head = k ? k.name : view === "main" ? greeting() : sub ? $(INNER_TITLE[view]).textContent : "";
     titleEl.textContent = head || "\u00a0";
     titleEl.classList.toggle("blank", !head);
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
     kBy.textContent = k && k.by ? "سواها " + k.by : "";
     kBy.hidden = !(CODE && k && k.by);
     $("shareBtn").hidden = !(CODE && k);
-    $("backHome").hidden = !CODE || away;
+    $("backHome").hidden = !(sub || (CODE && !away));
+    document.body.classList.toggle("inner", !$("backHome").hidden && !document.body.classList.contains("joining"));
     showInfo();
   }
 
@@ -3223,7 +3195,13 @@
     });
   });
 
-  $("backHome").addEventListener("click", function () { openList(true); });
+  /* Back, at the start of the top bar: from an inner page to the page before it (else the main
+     page); from a kashta to «كشتاتي». */
+  $("backHome").addEventListener("click", function () {
+    var view = document.body.getAttribute("data-view") || "", st = window.history.state;
+    if (INNER.test(view)) { if (st && st[view]) window.history.back(); else showView("main"); }
+    else openList(true);
+  });
 
   /* What the main page (home/app.js) asks of this page. */
   function gapsOf(catalog, shared) {
@@ -3539,7 +3517,7 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=26" defer></script>
+<script src="home/app.js?v=27" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */

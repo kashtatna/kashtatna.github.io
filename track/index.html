@@ -24,15 +24,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=24">
+<link rel="stylesheet" href="../site.css?v=1">
+<link rel="stylesheet" href="app.css?v=25">
 </head>
 <body>
 <main class="page">
 
   <!-- The home of the page: record, mark, send, and what is saved. -->
   <section id="vHome">
-    <a class="topback" href="../"><span aria-hidden="true">→</span> الرئيسية</a>
-    <h1>سجّل مساري</h1>
+    <header class="topbar">
+      <div class="tb-s"><a class="iconbtn" id="back" href="../" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+      <h1 class="tb-title">سجّل مساري</h1>
+      <div class="tb-e"><button type="button" id="themeBtn" class="iconbtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+    </header>
     <p class="gps" id="gps" hidden></p>
 
     <div class="card rec" id="recCard">
@@ -86,7 +90,7 @@
         <button type="button" class="quiet" id="importBtn">افتح ملف</button>
       </div>
     </section>
-    <p class="ver">نسخة 34</p>
+    <p class="ver">نسخة 35</p>
     <input type="file" id="importFile" accept=".gpx,application/gpx+xml,application/xml,text/xml" hidden>
   </section>
 
@@ -189,5 +193,31 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </main>
 <script src="app.js?v=33"></script>
+<script>
+  /* Light or dark: his choice, the same one as the rest of دليل الكشتة, kept on this phone. */
+  (function () {
+    var MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
+    var SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></svg>';
+    var b = document.getElementById("themeBtn");
+    function apply(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", t === "dark" ? "#111614" : "#F2F4EE");
+      b.innerHTML = t === "dark" ? SUN : MOON;
+      b.setAttribute("aria-pressed", String(t === "dark"));
+      b.setAttribute("aria-label", t === "dark" ? "رجّع الوضع العادي" : "شغّل الوضع الداكن");
+    }
+    b.addEventListener("click", function () {
+      var t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      try { localStorage.setItem("kashta-theme", t); } catch (e) {}
+      apply(t);
+    });
+    apply(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+    /* Back: to the page he came from on the site, else the main page. */
+    document.getElementById("back").addEventListener("click", function (e) {
+      if (document.referrer.indexOf(location.origin + "/") === 0 && window.history.length > 1) { e.preventDefault(); window.history.back(); }
+    });
+  })();
+</script>
 </body>
 </html>

@@ -479,10 +479,6 @@
     if (!(window.history.state && window.history.state.adhkar)) { try { window.history.pushState({ k: K.code(), adhkar: 1 }, "", window.location.href); } catch (e) {} }
     window.scrollTo(0, 0);
   }
-  function closeAdhkar() {
-    if (window.history.state && window.history.state.adhkar) window.history.back();
-    else K.show("main");
-  }
   window.addEventListener("popstate", function (e) {
     if (document.body.getAttribute("data-view") === "adhkar" && !(e.state && e.state.adhkar)) K.show("main");
   });
@@ -573,10 +569,6 @@
     drawCompass();
     if (!(window.history.state && window.history.state.compass)) { try { window.history.pushState({ k: K.code(), compass: 1 }, "", window.location.href); } catch (e) {} }
     window.scrollTo(0, 0);
-  }
-  function closeCompass() {
-    if (window.history.state && window.history.state.compass) window.history.back();
-    else K.show("main");
   }
   function pos(b, r) { var t = b * Math.PI / 180; return [Math.round(r * Math.sin(t) * 10) / 10, Math.round(-r * Math.cos(t) * 10) / 10]; }
   /* The dial is drawn once for the place and the hour, then only turned. */
@@ -1083,14 +1075,8 @@
     $("hmAdhkar").addEventListener("click", openAdhkar);
     $("hmPrayerT").addEventListener("click", openPrayers);
     $("hmMoonT").addEventListener("click", openMoon);
-    $("moBack").addEventListener("click", function () {
-      if (window.history.state && window.history.state.moon) window.history.back(); else K.show("main");
-    });
     window.addEventListener("popstate", function (e) {
       if (document.body.getAttribute("data-view") === "moon" && !(e.state && e.state.moon)) K.show("main");
-    });
-    $("prBack").addEventListener("click", function () {
-      if (window.history.state && window.history.state.prayers) window.history.back(); else K.show("main");
     });
     window.addEventListener("popstate", function (e) {
       if (document.body.getAttribute("data-view") === "prayers" && !(e.state && e.state.prayers)) K.show("main");
@@ -1099,7 +1085,6 @@
       K.weather({ lat: S.loc.lat, lon: S.loc.lon, name: S.loc.none ? "" : S.loc.name, data: S.wx && S.wx.full ? S.wx.full : null }, best ? { day: best.d } : "tonight");
     });
     Array.prototype.forEach.call(document.querySelectorAll(".cmp-open"), function (b) { b.addEventListener("click", openCompass); });
-    $("cmpBack").addEventListener("click", closeCompass);
     $("cmpStart").addEventListener("click", startCompass);
     $("cmpCam").addEventListener("click", openCam);
     $("scClose").addEventListener("click", closeCam);
@@ -1111,7 +1096,6 @@
     new MutationObserver(function () {
       if (document.body.getAttribute("data-view") !== "compass") { stopCompass(); if (!$("sunCam").hidden) stopCam(); }
     }).observe(document.body, { attributes: true, attributeFilter: ["data-view"] });
-    $("adhkarBack").addEventListener("click", closeAdhkar);
     $("adhkarSeg").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) showAdhkar(b.getAttribute("data-k")); });
     setInterval(tick, 15000);
     document.addEventListener("visibilitychange", function () {
