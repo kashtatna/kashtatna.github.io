@@ -721,8 +721,7 @@
     color: var(--ink);
   }
   .stackform button.secondary { background: var(--surface); border-color: var(--line); color: var(--ink); font-weight: 500; }
-  .hidden-box { margin-top: 14px; }
-  .hidden-box h3 { margin: 0 0 6px; font-size: 15px; }
+  button.pick-open { margin: 4px 0 12px; }
   li.edit-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
   li.edit-row .rowtext { flex: 1; min-width: 0; }
   li.edit-row .tag { display: block; color: var(--muted); font-size: 12px; }
@@ -745,6 +744,72 @@
   .shopview > .note { margin: 6px 0 0; }
   .shopview .group .head { flex-direction: column; align-items: flex-start; gap: 0; }
   .shopview .group .head .note { margin: 0; }
+  /* «إضافة الأغراض» takes the whole kashta page while it is open, without the tabs along the bottom. */
+  #viewItems.picking > :not(#pickView) { display: none !important; }
+  body.picking .tabbar, body.picking #kBy, body.picking #infoBox { display: none !important; }
+  .pickview { padding-bottom: 110px; }
+  .pk-intro { color: var(--muted); margin: 4px 0 12px; }
+  .pk-search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px; padding: 0 12px; min-height: 50px; }
+  .pk-search svg { width: 20px; height: 20px; color: var(--muted); flex: none; }
+  .pk-search input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 17px; outline: 0; -webkit-appearance: none; appearance: none; }
+  .pk-search input::-webkit-search-cancel-button { display: none; }
+  .pk-search:focus-within { border-color: var(--accent); }
+  button.pk-clear { flex: none; min-height: 36px; min-width: 0; padding: 0 6px; border: 0; background: none; color: var(--muted); font-size: 12px; }
+  .pickview h2 { font-size: 20px; margin: 22px 0 2px; }
+  .pickview .pk-note { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+  .pk-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; margin-bottom: 10px; overflow: hidden; }
+  .pk-head { display: flex; align-items: center; min-height: 56px; }
+  .pk-head > button { flex: none; min-height: 56px; border: 0; border-radius: 0; background: none; padding: 0; margin: 0; }
+  button.pk-roletick { width: 54px; display: grid; place-items: center; }
+  button.pk-open { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; padding: 0 14px; text-align: start; color: var(--ink); }
+  .pk-role button.pk-open { padding-inline-start: 0; }
+  .pk-open .pk-name { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; }
+  .pk-cnt { font-size: 12px; color: var(--muted); white-space: nowrap; font-weight: 500; }
+  .pk-cnt.on { color: var(--accent); font-weight: 600; }
+  .pk-chev { width: 20px; height: 20px; color: var(--muted); flex: none; transition: transform .2s; }
+  .pk-card.open .pk-chev { transform: rotate(180deg); }
+  button.pk-all { flex: none; min-height: 56px; min-width: 0; padding: 0 12px; color: var(--accent); font-size: 12px; font-weight: 600; }
+  .pk-box { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--muted); display: grid; place-items: center; color: var(--on-accent); }
+  .pk-box svg { width: 16px; height: 16px; display: none; }
+  .pk-box.on { background: var(--accent); border-color: var(--accent); }
+  .pk-box.on svg { display: block; }
+  .pk-box.part { border-color: var(--accent); }
+  .pk-box.part::after { content: ""; width: 12px; height: 3px; border-radius: 2px; background: var(--accent); }
+  .pk-items { border-top: 1px solid var(--line); }
+  .pk-role .pk-items { background: color-mix(in srgb, var(--bg) 55%, var(--surface)); }
+  label.pk-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 52px; cursor: pointer; }
+  label.pk-row + label.pk-row { border-top: 1px solid var(--line); }
+  label.pk-row input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+  label.pk-row input:focus-visible + .pk-box { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .pk-role label.pk-row { padding-inline-start: 54px; min-height: 46px; }
+  .pk-role label.pk-row .pk-box { width: 22px; height: 22px; border-radius: 7px; }
+  .pk-role label.pk-row .pk-box svg { width: 14px; height: 14px; }
+  .pk-txt { flex: 1; min-width: 0; }
+  .pk-txt .pk-it { display: block; font-size: 15px; }
+  .pk-txt .pk-who { display: block; font-size: 12px; color: var(--muted); }
+  label.pk-row.off .pk-it { color: var(--muted); }
+  .pk-new { color: var(--accent); font-weight: 600; }
+  .pickview mark { background: var(--accent-soft); color: inherit; border-radius: 4px; padding: 0 2px; }
+  .pk-none { text-align: center; color: var(--muted); font-size: 12px; margin: 16px 0 8px; }
+  .pk-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 16; display: flex; gap: 10px;
+    padding: 12px max(16px, calc((100% - 560px) / 2)) calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg); border-top: 1px solid var(--line); }
+  .pk-bar button { margin: 0; }
+  button.pk-main { flex: 1 1 auto; min-height: 52px; border-radius: 14px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 700; }
+  button.pk-main:disabled { opacity: .45; cursor: default; }
+  button.pk-sec { flex: none; min-height: 52px; padding: 0 16px; border-radius: 14px; font-weight: 600; white-space: nowrap; }
+  .pk-sheetwrap { position: fixed; inset: 0; z-index: 30; }
+  .pk-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .45); }
+  .pk-sheet { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; background: var(--surface); border-radius: 22px 22px 0 0;
+    padding: 10px 16px calc(20px + env(safe-area-inset-bottom)); max-height: 92vh; overflow: auto; }
+  .pk-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+  .pk-sheet h3 { font-size: 20px; margin: 4px 0 10px; text-align: center; }
+  .pk-lbl, label.pk-lbl { display: block; min-height: 0; padding: 0; font-size: 12px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+  .pk-sheet input, .pk-sheet select { display: block; margin: 0; width: 100%; min-height: 50px; border: 1.5px solid var(--line); border-radius: 14px; padding: 0 14px; font: inherit; font-size: 17px; background: var(--bg); color: var(--ink); }
+  .pk-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pk-chips button { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 999px; font-size: 15px; }
+  .pk-chips button[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
+  .pk-sheet .pk-main { width: 100%; margin-top: 18px; }
 </style>
 </head>
 <body class="loading">
@@ -934,6 +999,7 @@
           <h2>تعديل قائمة الكشتة</h2>
           <button type="button" id="editDone" class="small">خلصت</button>
         </div>
+        <button type="button" id="pickOpen" class="wide-outline pick-open">أضف أغراض من القائمة</button>
         <form id="renameForm" class="stackform rename-form">
           <label class="from-lbl" for="renameInput">اسم الكشتة</label>
           <input id="renameInput" type="text" maxlength="40" autocomplete="off">
@@ -946,7 +1012,7 @@
             <option value="واحد يكفي">يكفي واحد اييبه</option>
             <option value="اثنين يكفون">يكفي اثنين اييبونه</option>
             <option value="كل واحد">كل واحد اييب حقه</option>
-            <option value="كل واحد إذا يحتاجه">كل واحد إذا يحتاجه</option>
+            <option value="كل واحد إذا يحتاجه">اختياري</option>
           </select>
           <label class="shopchk" id="addItemShopLbl"><input type="checkbox" id="addItemShop">من الجمعية</label>
           <button type="submit" id="addItemBtn">أضف للكشتة</button>
@@ -956,10 +1022,6 @@
           <input id="addRoleName" type="text" maxlength="30" placeholder="اسم المسؤولية، مثلاً عدة الشوي" aria-label="اسم المسؤولية" autocomplete="off">
           <button type="submit" id="addRoleBtn">أضف المسؤولية</button>
         </form>
-        <div id="hiddenBox" class="hidden-box" hidden>
-          <h3>اللي شلته من هالكشتة</h3>
-          <ul id="hiddenList"></ul>
-        </div>
       </div>
     </section>
 
@@ -1044,6 +1106,38 @@
         <input id="shopInput" type="text" maxlength="40" placeholder="أضف غرض لقائمة الجمعية" aria-label="أضف غرض لقائمة الجمعية" autocomplete="off">
         <button type="submit">أضف</button>
       </form>
+    </section>
+
+    <!-- «إضافة الأغراض»: the owner picks this kashta's items from the whole list (Abdullah, 9 Dec 2026). -->
+    <section id="pickView" class="pickview" hidden aria-label="إضافة الأغراض">
+      <p class="pk-intro">أشّر على اللي تحتاجه الكشتة. اللي تختاره بس هو اللي يشوفه الربع.</p>
+      <div class="pk-search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="pickSearch" type="search" placeholder="دوّر على غرض" aria-label="دوّر على غرض" autocomplete="off">
+        <button type="button" id="pickClear" class="pk-clear" hidden>امسح</button>
+      </div>
+      <p class="note pk-wait" id="pickWait">لحظة، أجيب القائمة…</p>
+      <div id="pickList"></div>
+      <div class="pk-bar">
+        <button type="button" id="pickNew" class="pk-sec">+ غرض جديد</button>
+        <button type="button" id="pickSave" class="pk-main" disabled>أضف</button>
+      </div>
+      <div id="pickSheet" class="pk-sheetwrap" hidden>
+        <div class="pk-dim" id="pickDim"></div>
+        <form id="pickForm" class="pk-sheet" role="dialog" aria-modal="true" aria-labelledby="pickFormTitle">
+          <div class="pk-grab"></div>
+          <h3 id="pickFormTitle">غرض جديد</h3>
+          <label class="pk-lbl" for="pickName">اسم الغرض</label>
+          <input id="pickName" type="text" maxlength="40" autocomplete="off">
+          <label class="pk-lbl" for="pickSec">القسم</label>
+          <select id="pickSec"></select>
+          <div id="pickWhoBox">
+            <p class="pk-lbl" id="pickWhoLbl">منو يجيبه</p>
+            <div class="pk-chips" id="pickWho" role="radiogroup" aria-labelledby="pickWhoLbl"></div>
+          </div>
+          <button type="submit" class="pk-main">أضفه وأشّر عليه</button>
+        </form>
+      </div>
     </section>
   </div>
 
@@ -1946,7 +2040,7 @@
     if (!ME || !loaded) return;
     renderOwner();
     meName.textContent = ME;
-    $("kMe").textContent = "أنت: " + ME;
+    $("kMe").textContent = PICKING ? (KASHTA ? KASHTA.name : "") : "أنت: " + ME;
     list.textContent = "";
     sharedList.textContent = "";
     MINE = [];
@@ -2182,6 +2276,345 @@
     try {
       var st0 = window.history.state;
       if (st0 && st0.shop) window.history.replaceState({ k: st0.k }, "", window.location.href);
+    } catch (e) {}
+  }
+
+  /* «إضافة الأغراض» (Abdullah, 9 Dec 2026): the owner picks what this kashta needs from the whole
+     list, and only what is picked is on it for everyone. It lists what is not on the kashta yet:
+     everything, right after making a kashta with an empty list. Roles come first: picking one
+     picks all its items, and opening it lets an item be unticked. Then the sections, each folded,
+     a search over all of them, and «غرض جديد» for what the list does not have. One press of
+     «أضف» saves it all (listPick). */
+  var PICKING = false, PICK = null;
+  var PICK_WHO = [["كل واحد", "كل واحد"], ["كل واحد إذا يحتاجه", "اختياري"], ["واحد يكفي", "واحد يكفي"], ["اثنين يكفون", "اثنين يكفون"]];
+  var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var CHEV_SVG = '<svg class="pk-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+  function pickWho(it) {
+    if (it.optional) return "اختياري";
+    if (!(it.need > 0)) return "كل واحد";
+    return it.need === 1 ? "واحد يكفي" : it.need === 2 ? "اثنين يكفون" : it.need + " يجيبونه";
+  }
+  function pickNorm(t) {
+    return String(t || "").replace(/[ً-ٰٟـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+  }
+  /* The groups to pick from, out of the whole list (listAll) and what this kashta took off. */
+  function pickModel(cat, hide) {
+    var off = {};
+    (hide || []).forEach(function (k) { off[k] = true; });
+    var roles = [], secs = [];
+    cat.forEach(function (s) {
+      if (s.kind === "role") {
+        var whole = !!off[ROLE + SEP + s.name];
+        var items = s.items.filter(function (it) { return whole || off[s.name + SEP + it.name]; });
+        if (!whole && !items.length) return;
+        roles.push({ role: true, name: s.name, whole: whole, items: items.map(function (it) {
+          return { key: s.name + SEP + it.name, name: it.name, who: "", off: !!off[s.name + SEP + it.name] };
+        }) });
+      } else if (s.kind === "gear" || s.kind === "food") {
+        secs.push({ role: false, name: s.name, items: s.items.filter(function (it) { return off[s.name + SEP + it.name]; }).map(function (it) {
+          return { key: s.name + SEP + it.name, name: it.name, who: pickWho(it) };
+        }) });
+      }
+    });
+    return { roles: roles, secs: secs, ticks: {}, roleOn: {}, open: {}, adds: [], q: "" };
+  }
+  function pickHowMany(n) { return n === 1 ? "غرض واحد" : n === 2 ? "غرضين" : n + (n > 10 ? " غرض" : " أغراض"); }
+  function pickGroups() { return PICK ? PICK.roles.concat(PICK.secs) : []; }
+  function pickRows(g) {
+    return g.items.concat(PICK.adds.filter(function (a) { return a.s === g.name; }).map(function (a) {
+      return { key: "+" + a.s + SEP + a.i, name: a.i, who: g.role ? "" : PICK_WHO.filter(function (w) { return w[0] === a.w; })[0][1], add: a };
+    }));
+  }
+  function pickCount() {
+    var n = 0;
+    pickGroups().forEach(function (g) {
+      var t = pickRows(g).filter(function (r) { return PICK.ticks[r.key]; }).length;
+      n += t;
+      if (g.role && !t && PICK.roleOn[g.name]) n++;
+    });
+    return n;
+  }
+  function pickBox(state) {
+    var b = el("span", "pk-box" + (state ? " " + state : ""));
+    b.innerHTML = CHECK_SVG;
+    return b;
+  }
+  function pickRow(g, r, showSec) {
+    var label = el("label", "pk-row" + (PICK.ticks[r.key] ? "" : " off"));
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.checked = !!PICK.ticks[r.key];
+    label.appendChild(cb);
+    label.appendChild(pickBox(cb.checked ? "on" : ""));
+    var t = el("span", "pk-txt"), name = el("span", "pk-it"), q = PICK.q;
+    var at = q ? pickNorm(r.name).indexOf(pickNorm(q)) : -1;
+    if (at >= 0 && pickNorm(r.name).length === r.name.length) {
+      name.appendChild(document.createTextNode(r.name.slice(0, at)));
+      name.appendChild(el("mark", null, r.name.slice(at, at + q.length)));
+      name.appendChild(document.createTextNode(r.name.slice(at + q.length)));
+    } else name.textContent = r.name;
+    t.appendChild(name);
+    var sub = showSec ? (g.role ? "مسؤولية " + g.name : g.name + (r.who ? "، " + r.who : "")) : r.who;
+    if (sub || r.add) {
+      var w = el("span", "pk-who", sub || "");
+      if (r.add) { if (sub) w.appendChild(document.createTextNode("، ")); w.appendChild(el("span", "pk-new", "جديد")); }
+      t.appendChild(w);
+    }
+    label.appendChild(t);
+    cb.addEventListener("change", function () {
+      if (cb.checked) PICK.ticks[r.key] = true; else delete PICK.ticks[r.key];
+      if (!cb.checked && r.add) PICK.adds = PICK.adds.filter(function (a) { return a !== r.add; });
+      renderPick();
+    });
+    return label;
+  }
+  function renderPick() {
+    var box = $("pickList");
+    box.textContent = "";
+    if (!PICK) return;
+    var q = pickNorm(PICK.q.trim());
+    $("pickClear").hidden = !PICK.q;
+    if (q) {
+      var card = el("div", "pk-card"), hits = 0;
+      pickGroups().forEach(function (g) {
+        pickRows(g).forEach(function (r) {
+          if (pickNorm(r.name).indexOf(q) < 0) return;
+          hits++;
+          card.appendChild(pickRow(g, r, true));
+        });
+      });
+      box.appendChild(el("h2", null, hits ? "نتايج «" + PICK.q.trim() + "»" : "ما لقيت «" + PICK.q.trim() + "»"));
+      if (hits) box.appendChild(card);
+      var none = el("p", "pk-none", "ما لقيت اللي تبيه؟ أضفه من «غرض جديد».");
+      box.appendChild(none);
+    } else {
+      [["المسؤوليات", "تختار المسؤولية، تنزل أغراضها كلها. افتحها إذا تبي تشيل منها شي.", PICK.roles],
+       ["الأغراض", "", PICK.secs]].forEach(function (part) {
+        var groups = part[2].filter(function (g) { return pickRows(g).length || (g.role && g.whole); });
+        if (!groups.length) return;
+        box.appendChild(el("h2", null, part[0]));
+        if (part[1]) box.appendChild(el("p", "pk-note", part[1]));
+        groups.forEach(function (g) { box.appendChild(pickGroup(g)); });
+      });
+      if (!box.childNodes.length) box.appendChild(el("p", "pk-none", "كل أغراض القائمة موجودة بهالكشتة. تقدر تضيف «غرض جديد»."));
+    }
+    var n = pickCount();
+    $("pickSave").disabled = n === 0;
+    $("pickSave").textContent = n ? "أضف " + pickHowMany(n) : "أضف";
+  }
+  function pickGroup(g) {
+    var rows = pickRows(g), picked = rows.filter(function (r) { return PICK.ticks[r.key]; }).length;
+    var open = !!PICK.open[g.name];
+    var card = el("div", "pk-card" + (g.role ? " pk-role" : "") + (open ? " open" : ""));
+    var head = el("div", "pk-head");
+    if (g.role) {
+      var state = rows.length ? (picked === rows.length ? "on" : picked ? "part" : "") : (PICK.roleOn[g.name] ? "on" : "");
+      var tick = el("button", "pk-roletick");
+      tick.type = "button";
+      tick.setAttribute("role", "checkbox");
+      tick.setAttribute("aria-checked", state === "on" ? "true" : state === "part" ? "mixed" : "false");
+      tick.setAttribute("aria-label", "مسؤولية " + g.name);
+      tick.appendChild(pickBox(state));
+      tick.addEventListener("click", function () {
+        var all = state !== "on";
+        rows.forEach(function (r) { if (all) PICK.ticks[r.key] = true; else delete PICK.ticks[r.key]; });
+        if (all) PICK.roleOn[g.name] = true; else delete PICK.roleOn[g.name];
+        if (!all) PICK.adds = PICK.adds.filter(function (a) { return a.s !== g.name; });
+        renderPick();
+      });
+      head.appendChild(tick);
+    }
+    var ob = el("button", "pk-open");
+    ob.type = "button";
+    ob.setAttribute("aria-expanded", open ? "true" : "false");
+    ob.appendChild(el("span", "pk-name", g.name));
+    ob.appendChild(el("span", "pk-cnt" + (picked ? " on" : ""), picked + " من " + rows.length));
+    if (!rows.length) ob.lastChild.textContent = "";
+    if (rows.length) ob.insertAdjacentHTML("beforeend", CHEV_SVG);
+    ob.addEventListener("click", function () {
+      if (!rows.length) return;
+      if (PICK.open[g.name]) delete PICK.open[g.name]; else PICK.open[g.name] = true;
+      renderPick();
+    });
+    head.appendChild(ob);
+    if (!g.role && open && picked < rows.length) {
+      var all = el("button", "pk-all", "الكل");
+      all.type = "button";
+      all.setAttribute("aria-label", "أشّر على كل " + g.name);
+      all.addEventListener("click", function () {
+        rows.forEach(function (r) { PICK.ticks[r.key] = true; });
+        renderPick();
+      });
+      head.insertBefore(all, ob.nextSibling);
+      ob.style.paddingInlineEnd = "0";
+      ob.removeChild(ob.querySelector(".pk-chev"));
+      all.insertAdjacentHTML("afterend", '<span style="padding-inline-end:14px;display:flex">' + CHEV_SVG + "</span>");
+    }
+    card.appendChild(head);
+    if (open && rows.length) {
+      var list = el("div", "pk-items");
+      rows.forEach(function (r) { list.appendChild(pickRow(g, r, false)); });
+      card.appendChild(list);
+    }
+    return card;
+  }
+  function openPick() {
+    if (!CODE || !ownerPin()) return;
+    PICKING = true;
+    PICK = null;
+    viewItems.classList.add("picking");
+    document.body.classList.add("picking");
+    $("pickView").hidden = false;
+    $("pickSearch").value = "";
+    $("pickWait").hidden = false;
+    $("pickWait").textContent = "لحظة، أجيب القائمة…";
+    renderPick();
+    $("pickSave").disabled = true;
+    showKashtaHead();
+    window.scrollTo(0, 0);
+    if (!GAS) { try { window.history.pushState({ k: CODE, pick: 1 }, "", window.location.href); } catch (e) {} }
+    var code = CODE;
+    call("listAll", [code]).then(function (res) {
+      if (!PICKING || code !== CODE) return;
+      if (!res || !res.ok) { $("pickWait").textContent = "ما قدرت أجيب القائمة. جرب مرة ثانية."; return; }
+      $("pickWait").hidden = true;
+      PICK = pickModel(res.catalog || [], (res.list && res.list.hide) || []);
+      renderPick();
+    }, function () {
+      if (PICKING && code === CODE) $("pickWait").textContent = "ما قدرت أجيب القائمة. تأكد من النت وجرب مرة ثانية.";
+    });
+  }
+  function closePick() {
+    if (!PICKING) return;
+    PICKING = false;
+    PICK = null;
+    closePickSheet();
+    viewItems.classList.remove("picking");
+    document.body.classList.remove("picking");
+    $("pickView").hidden = true;
+    showKashtaHead();
+    window.scrollTo(0, 0);
+  }
+  function leavePick() {
+    var st = null;
+    try { st = window.history.state; } catch (e) {}
+    if (!GAS && st && st.pick) window.history.back(); else closePick();
+  }
+  $("pickOpen").addEventListener("click", openPick);
+  $("pickSearch").addEventListener("input", function () {
+    if (!PICK) return;
+    PICK.q = $("pickSearch").value;
+    renderPick();
+  });
+  $("pickClear").addEventListener("click", function () {
+    $("pickSearch").value = "";
+    if (PICK) { PICK.q = ""; renderPick(); }
+    $("pickSearch").focus();
+  });
+  $("pickSave").addEventListener("click", function () {
+    var pin = ownerPin();
+    if (!PICK || !pin) return;
+    var show = [], hide = [], adds = [];
+    PICK.roles.forEach(function (g) {
+      var on = g.items.filter(function (r) { return PICK.ticks[r.key]; });
+      var any = on.length || PICK.roleOn[g.name] || PICK.adds.some(function (a) { return a.s === g.name; });
+      if (g.whole) {
+        if (!any) return;
+        show.push(ROLE + SEP + g.name);
+        g.items.forEach(function (r) {
+          if (PICK.ticks[r.key]) { if (r.off) show.push(r.key); }
+          else if (!r.off) hide.push(r.key);
+        });
+      } else on.forEach(function (r) { show.push(r.key); });
+    });
+    PICK.secs.forEach(function (g) {
+      g.items.forEach(function (r) { if (PICK.ticks[r.key]) show.push(r.key); });
+    });
+    PICK.adds.forEach(function (a) { adds.push({ s: a.s, i: a.i, w: a.w }); });
+    var n = pickCount();
+    if (!n) return;
+    var btn = $("pickSave");
+    btn.disabled = true;
+    withSpin(listCall("listPick", [pin, show, hide, adds, CODE], "")).then(function (res) {
+      if (res && res.ok) {
+        toast("انضاف للكشتة " + pickHowMany(n) + ".");
+        leavePick();
+      } else btn.disabled = false;
+    }, function () { btn.disabled = false; });
+  });
+  /* «غرض جديد»: its name, its section, and who brings it (not for a role: whoever takes the role
+     brings its items). It goes on the list ticked, in its section. */
+  var pickWhoVal = "واحد يكفي";
+  function pickWhoChips() {
+    var box = $("pickWho");
+    box.textContent = "";
+    PICK_WHO.forEach(function (w) {
+      var b = el("button", null, w[1]);
+      b.type = "button";
+      b.setAttribute("role", "radio");
+      b.setAttribute("aria-checked", w[0] === pickWhoVal ? "true" : "false");
+      b.addEventListener("click", function () { pickWhoVal = w[0]; pickWhoChips(); });
+      box.appendChild(b);
+    });
+    var o = $("pickSec").options[$("pickSec").selectedIndex];
+    $("pickWhoBox").hidden = !!(o && o.getAttribute("data-role"));
+  }
+  function openPickSheet() {
+    if (!PICK) return;
+    var sel = $("pickSec"), keep = sel.value;
+    sel.textContent = "";
+    PICK.secs.concat(PICK.roles).forEach(function (g) {
+      var o = document.createElement("option");
+      o.value = g.name;
+      o.textContent = g.role ? "مسؤولية " + g.name : g.name;
+      if (g.role) o.setAttribute("data-role", "1");
+      sel.appendChild(o);
+    });
+    if (keep) sel.value = keep;
+    if (!sel.value && sel.options.length) sel.selectedIndex = 0;
+    $("pickName").value = PICK.q.trim().slice(0, 40);
+    pickWhoChips();
+    $("pickSheet").hidden = false;
+    setTimeout(function () { try { $("pickName").focus(); } catch (e) {} }, 50);
+  }
+  function closePickSheet() { $("pickSheet").hidden = true; }
+  $("pickNew").addEventListener("click", openPickSheet);
+  $("pickDim").addEventListener("click", closePickSheet);
+  $("pickSec").addEventListener("change", pickWhoChips);
+  $("pickForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!PICK) return;
+    var name = $("pickName").value.replace(/›/g, "-").replace(/\s+/g, " ").trim().slice(0, 40);
+    if (!name) { toast("اكتب اسم الغرض."); $("pickName").focus(); return; }
+    var sec = $("pickSec").value;
+    var g = pickGroups().filter(function (x) { return x.name === sec; })[0];
+    if (!g) { toast("اختار قسم من القائمة."); return; }
+    var same = pickRows(g).filter(function (r) { return pickNorm(r.name) === pickNorm(name); })[0];
+    var onList = CATALOG.some(function (s) {
+      return s.name === sec && s.items.some(function (it) { return pickNorm(it.name) === pickNorm(name); });
+    });
+    if (same) PICK.ticks[same.key] = true;
+    else if (onList) { toast("هالغرض موجود بالكشتة."); return; }
+    else {
+      var a = { s: sec, i: name, w: g.role ? "واحد يكفي" : pickWhoVal };
+      PICK.adds.push(a);
+      PICK.ticks["+" + a.s + SEP + a.i] = true;
+      if (g.role) PICK.roleOn[g.name] = true;
+    }
+    PICK.open[sec] = true;
+    PICK.q = "";
+    $("pickSearch").value = "";
+    closePickSheet();
+    renderPick();
+    toast("أضفت «" + name + "» بـ" + (g.role ? "مسؤولية " : "") + sec + ".");
+  });
+  window.addEventListener("popstate", function (e) {
+    if (PICKING && !(e.state && e.state.pick)) closePick();
+  });
+  if (!GAS) {
+    try {
+      var st1 = window.history.state;
+      if (st1 && st1.pick) window.history.replaceState({ k: st1.k }, "", window.location.href);
     } catch (e) {}
   }
 
@@ -2487,17 +2920,8 @@
     listCall("listNeed", [pin, key, n, CODE], "");
   }
 
-  /* «رجّعه»: back on this kashta's list. */
-  function restoreItem(key, text) {
-    var pin = ownerPin();
-    if (!pin) return;
-    LIST.hide = LIST.hide.filter(function (x) { return x !== key; });
-    renderOwner();
-    listCall("listShow", [pin, key, CODE], "رجعت «" + text + "» للكشتة.");
-  }
-
   /* The owner's box above the tabs: «عدّل قائمة الكشتة», or the editing panel with the add form
-     and what was taken off. Only on a phone that has this kashta's admin code. */
+     and «أضف أغراض من القائمة». Only on a phone that has this kashta's admin code. */
   function renderOwner() {
     var pin = ownerPin();
     if (!pin) EDIT = false;
@@ -2521,24 +2945,6 @@
     });
     if (keep && [].some.call(sel.options, function (o) { return o.value === keep; })) sel.value = keep;
     whoForSection();
-    var ul = $("hiddenList");
-    ul.textContent = "";
-    LIST.hide.forEach(function (key) {
-      var at = key.indexOf(SEP);
-      var sec = key.slice(0, at), item = key.slice(at + SEP.length);
-      var li = el("li", "row edit-row");
-      var body = el("span", "rowtext");
-      body.appendChild(el("span", "txt", item));
-      body.appendChild(el("span", "tag", sec === ROLE ? "مسؤولية" : sec));
-      li.appendChild(body);
-      var b = el("button", null, "رجّعه");
-      b.type = "button";
-      b.setAttribute("aria-label", "رجّع " + item + " للكشتة");
-      b.addEventListener("click", function () { restoreItem(key, item); });
-      li.appendChild(b);
-      ul.appendChild(li);
-    });
-    $("hiddenBox").hidden = LIST.hide.length === 0;
   }
 
   /* A role's items go to whoever takes the role, so «منو اييبه» doesn't apply to them. */
@@ -2796,6 +3202,7 @@
      2026: a refresh went back to «الأغراض»). */
   var VIEW_KEY = "kashta-view";
   function showView(key) {
+    if (key !== "items") closePick();
     document.body.setAttribute("data-view", key);
     try { sessionStorage.setItem(VIEW_KEY, key); } catch (e) {}
     var needName = key === "items" && !ME && !!CODE;
@@ -2996,14 +3403,15 @@
        space above it (Abdullah, 9 Dec 2026). */
     var head = k ? k.name : view === "main" ? greeting() : sub ? $(INNER_TITLE[view]).textContent :
       TAB_TITLE[view] ? $(TAB_TITLE[view]).textContent : view === "items" && !CODE ? "كشتاتي" : "";
+    if (PICKING && !away) head = "إضافة الأغراض";
     titleEl.textContent = head || "\u00a0";
     titleEl.classList.toggle("blank", !head);
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
     kBy.textContent = k && k.by ? "سواها " + k.by : "";
-    $("kMe").textContent = ME ? "أنت: " + ME : "";
-    $("kMe").hidden = !(CODE && k && ME && !away);
+    $("kMe").textContent = PICKING ? (k ? k.name : "") : ME ? "أنت: " + ME : "";
+    $("kMe").hidden = !(CODE && k && (ME || PICKING) && !away);
     kBy.hidden = !(CODE && k && k.by);
-    $("shareBtn").hidden = !(CODE && k);
+    $("shareBtn").hidden = !(CODE && k) || PICKING;
     $("backHome").hidden = !(sub || (CODE && !away));
     document.body.classList.toggle("inner", !$("backHome").hidden && !document.body.classList.contains("joining"));
     showInfo();
@@ -3210,6 +3618,7 @@
   }
 
   function openKashta(code, push) {
+    closePick();
     flushSave();
     listAt = 0;
     CODE = code;
@@ -3244,6 +3653,7 @@
 
   /* The main page (main page at the site's own address). */
   function openHome(push) {
+    closePick();
     flushSave();
     CODE = "";
     KASHTA = null;
@@ -3253,6 +3663,7 @@
   }
   /* «كشتاتي»: the kashtas on this phone, and making a new one. */
   function openList(push) {
+    closePick();
     flushSave();
     CODE = "";
     KASHTA = null;
@@ -3335,7 +3746,9 @@
   /* «قائمة الأغراض» for a new kashta: the full list, none of the shared items, or the list of one
      of this person's kashtas as its owner left it (what was taken off, what was added, the counts).
      Only the list is taken: the new kashta has its own link, and nobody is in it yet. */
-  var FROM_EMPTY = "*empty";
+  /* FROM_NONE: nothing on the list; «إضافة الأغراض» opens straight away to pick from the whole
+     list (Abdullah, 9 Dec 2026). The older FROM_EMPTY ("*empty") still works on the backend. */
+  var FROM_NONE = "*none";
   function fillFrom(items) {
     var sel = $("newFrom"), keep = sel.value;
     sel.textContent = "";
@@ -3345,7 +3758,7 @@
       parent.appendChild(o);
     }
     opt(sel, "", "القائمة كاملة");
-    opt(sel, FROM_EMPTY, "قائمة فاضية، أضيف اللي أحتاجه");
+    opt(sel, FROM_NONE, "قائمة فاضية، أختار أغراضها بنفسي");
     if (items && items.length) {
       var g = document.createElement("optgroup");
       g.label = "نفس قائمة كشتة قبل";
@@ -3384,6 +3797,7 @@
         rememberKashta(res.kashta.code);
         savePin(res.kashta.code, pin);
         openKashta(res.kashta.code, true);
+        if (from === FROM_NONE) { openPick(); return; }
         toast("سويت الكشتة. تقدر تعدل أغراضها من «عدّل قائمة الكشتة».");
         return;
       }
@@ -3403,7 +3817,8 @@
      page); from a kashta to «كشتاتي». */
   $("backHome").addEventListener("click", function () {
     var view = document.body.getAttribute("data-view") || "", st = window.history.state;
-    if (INNER.test(view)) { if (st && st[view]) window.history.back(); else showView(view === "calculator" ? "links" : "main"); }
+    if (PICKING) leavePick();
+    else if (INNER.test(view)) { if (st && st[view]) window.history.back(); else showView(view === "calculator" ? "links" : "main"); }
     else openList(true);
   });
 
