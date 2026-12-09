@@ -2796,9 +2796,9 @@
     if (wxLoad) return wxLoad;
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "weather/app.css?v=5";
+    css.href = "weather/app.css?v=6";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=11", "weather/sky.js?v=1", "weather/data.js?v=2", "weather/app.js?v=16"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=11", "weather/sky.js?v=1", "weather/data.js?v=2", "weather/app.js?v=17"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
