@@ -6,7 +6,7 @@
    page is replaced only once every file the new page asks for is kept too, so it never opens
    half there. Other pages of the site are kept as they are visited. Nothing to change here when
    the page changes: the files to keep are read from the page itself. */
-var V = "kashta-site-2";
+var V = "kashta-site-3";
 var FONTS = "kashta-fonts";
 var ICONS = ["manifest.webmanifest", "icon-32.png", "icon-192.png", "apple-touch-icon.png"];
 /* Pages the main page links to that must open in the desert even if never opened with net: the
@@ -91,6 +91,8 @@ function netFirst(net, kept) {
 self.addEventListener("fetch", function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== "GET") return;
+  /* The version line asking the site for its newest number (ver.js): never kept. */
+  if (u.searchParams.has("latest")) return;
   /* The fonts: kept, refreshed in the background. */
   if (u.hostname === "fonts.googleapis.com" || u.hostname === "fonts.gstatic.com") {
     e.respondWith(caches.open(FONTS).then(function (c) {
