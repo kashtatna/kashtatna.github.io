@@ -41,11 +41,22 @@
 
   .wx .view { display: flex; flex-direction: column; gap: 14px; padding-top: 14px; }
   /* The line on top: where and when, and «غيّر». */
-  .wx .sum { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 4px 4px 4px 0; }
-  .wx .sum-t { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; }
-  .wx button.sum-b { flex: none; min-height: 44px; min-width: 64px; padding: 6px 14px; border-radius: 999px;
-    border-color: var(--accent); background: var(--surface); color: var(--accent); font-weight: 700; }
-  .wx button.sum-b[aria-expanded="true"] { background: var(--accent); color: var(--on-accent); }
+  /* A card that asks «وين بتكشت؟», so it is clear the place can be changed (Abdullah, 9 Dec 2026). */
+  .wx .sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center;
+    padding: 14px 16px; border-radius: 18px; background: var(--accent-soft); border: 1.5px solid var(--accent); }
+  .wx .sum-ic { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+    background: var(--accent); color: var(--on-accent); }
+  .wx .sum-ic svg { width: 24px; height: 24px; display: block; }
+  .wx .sum-txt { min-width: 0; }
+  .wx .sum-l { margin: 0; font-size: 12px; font-weight: 600; color: var(--accent); line-height: 1.4; }
+  .wx .sum-t { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .wx .sum-w { margin: 0; font-size: 15px; color: var(--muted); line-height: 1.4; }
+  .wx button.sum-b { grid-column: 1 / -1; min-height: 44px; padding: 6px 14px; border-radius: 12px; border: 0;
+    background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .wx button.sum-b svg { width: 18px; height: 18px; }
+  .wx button.sum-b[aria-expanded="true"] { background: var(--surface); color: var(--accent); border: 1.5px solid var(--accent); }
+  .wx button.sum-b[aria-expanded="true"] svg { display: none; }
   .wx .card[hidden] { display: none; }
   .wx .card {
     display: flex; flex-direction: column; gap: 10px; padding: 14px;
