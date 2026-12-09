@@ -74,6 +74,8 @@
   body.inner .kby { text-align: center; margin: -6px 0 10px; }
   /* An inner page's name is in the top bar; its own heading is for screen readers' labels only. */
   #prTitle, #moTitle, #cmpTitle, #adhkarTitle { display: none; }
+  /* The same for the tabs: their name is the big title in the top bar; «كشتاتي» too, with no kashta open. */
+  #viewCalc > div:first-child, #viewWeather > div:first-child, #viewLinks > div:first-child, #myTitle { display: none; }
   h1.blank { visibility: hidden; }
   .lede { margin: 0; color: var(--muted); font-size: 15px; }
 
@@ -2932,6 +2934,7 @@
   /* The inner pages of the main page, and where their names are. */
   var INNER = /^(adhkar|compass|prayers|moon)$/;
   var INNER_TITLE = { adhkar: "adhkarTitle", compass: "cmpTitle", prayers: "prTitle", moon: "moTitle" };
+  var TAB_TITLE = { calculator: "calcTitle", weather: "weatherTitle", links: "linksTitle" };
   function showKashtaHead() {
     var view = document.body.getAttribute("data-view") || "", sub = INNER.test(view);
     /* The kashta's name, its share button and «أنت» show on its own page only, not on the
@@ -2940,7 +2943,10 @@
     var k = away ? null : KASHTA;
     /* On the main page a greeting by the time of day and his name; on an inner page its name in
        the top bar; on the other tabs no title (Abdullah, 8 Dec 2026). */
-    var head = k ? k.name : view === "main" ? greeting() : sub ? $(INNER_TITLE[view]).textContent : "";
+    /* The other tabs: their name in the top bar beside the light or dark switch, one row, no empty
+       space above it (Abdullah, 9 Dec 2026). */
+    var head = k ? k.name : view === "main" ? greeting() : sub ? $(INNER_TITLE[view]).textContent :
+      TAB_TITLE[view] ? $(TAB_TITLE[view]).textContent : view === "items" && !CODE ? "كشتاتي" : "";
     titleEl.textContent = head || "\u00a0";
     titleEl.classList.toggle("blank", !head);
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
