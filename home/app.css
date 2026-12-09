@@ -94,11 +94,6 @@ button.hm-rate { flex: none; display: flex; align-items: center; justify-content
 button.tile .s, a.tile .s { padding-inline-end: 22px; }
 a.hm-link { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 /* «سجّل مساري» in green, so it stands out from the other tiles (Abdullah). */
-#hmTrack { background: #0E6B5B; border-color: #0E6B5B; color: #fff; }
-:root[data-theme="dark"] #hmTrack { background: #1B7F6C; border-color: #1B7F6C; }
-#hmTrack .k, #hmTrack .s, #hmTrack .go { color: rgba(255, 255, 255, .82); }
-#hmTrack .ic { color: #fff; }
-#hmTrack.rec .s { color: #FFD3CD; font-weight: 600; }
 
 /* ---------- his last kashta: one line under the date, before the weather ---------- */
 button.hm-last { display: flex; flex-direction: row; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0;

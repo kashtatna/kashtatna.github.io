@@ -973,13 +973,6 @@
     return n === 0 ? "كل شي له أحد" : n === 1 ? "ناقص غرض" : n === 2 ? "ناقص غرضين" :
       n <= 10 ? "ناقص " + n + " أغراض" : "ناقص " + n + " غرض";
   }
-  /* Track me (its own page, track/): recording now, or how many paths are kept. */
-  function paintTrack() {
-    var live = null, n = 0;
-    try { live = JSON.parse(localStorage.getItem("trackme-live")); n = (JSON.parse(localStorage.getItem("trackme-tracks")) || []).length; } catch (e) {}
-    $("hmTrack").classList.toggle("rec", !!live);
-    $("hmTrackS").textContent = live ? "يسجّل الحين" : n === 1 ? "مسار واحد محفوظ" : n === 2 ? "مسارين محفوظين" : n > 2 ? n + (n <= 10 ? " مسارات محفوظة" : " مسار محفوظ") : "وارجع عليه";
-  }
   function paintLast() {
     var btn = $("hmLast"), last = K.me() ? K.current() || K.last() : null;
     /* No kashta yet: no card (making one is under «الأغراض»). */
@@ -1030,7 +1023,6 @@
     tick();
     paintWeather();
     paintLast();
-    paintTrack();
     var asking = due() && !S.locating;
     if (asking) locate(false);
     /* With no location yet, the forecast waits for the phone's answer (or eight seconds). */
@@ -1112,7 +1104,6 @@
       if (due()) locate(false);
       if (S.wx && Date.now() - S.wx.at > WX_MS) getWeather(true);
     });
-    window.addEventListener("pageshow", function () { if (S.shown) paintTrack(); });
     window.HomeApp = { shown: shown, kashtaChanged: function () { if (S.shown) paintLast(); },
       /* After a refresh: the inner page he was on, as it was (which adhkar, which compass). */
       reopen: function (v) {
