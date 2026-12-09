@@ -162,7 +162,7 @@
       fixEnd();
       if (!quiet) { syncWhen(); render(); }
     }
-    function onWhen() { S.quick = null; fixEnd(); syncWhen(); render(); }
+    function onWhen() { S.gotTime = true; S.quick = null; fixEnd(); syncWhen(); render(); }
 
     /* ---------- the line on top: where and when, and «غيّر» (Abdullah, 9 Dec 2026) ----------
        The answer comes first. The inputs open only with «غيّر», and close again once a place or
@@ -182,6 +182,7 @@
       $("sumIc").innerHTML = me ? ICON_ME : ICON_PIN;
     }
     function setForm(open) {
+      if (open && !S.open) { S.gotPlace = false; S.gotTime = false; }
       S.open = !!open;
       $("form").hidden = !S.open;
       $("changeText").textContent = S.open ? "خلاص" : "غيّر المكان أو الوقت";
@@ -190,7 +191,15 @@
     /* Any place or time he chooses counts, so a late answer from the phone's location does not
        replace it. */
     var CHOSE = 0;
-    function picked() { CHOSE++; if (S.open) setForm(false); }
+    /* The inputs stay open until he has picked both a place and a time (Abdullah, 9 Dec 2026:
+       picking the place closed them before he could pick the time). The hour lists count as a
+       time but never close them on their own, since «من» and «لين» are set one after the other. */
+    function picked(what) {
+      CHOSE++;
+      if (what === "place") S.gotPlace = true;
+      if (what === "time") S.gotTime = true;
+      if (S.open && (!what || (S.gotPlace && S.gotTime))) setForm(false);
+    }
     var ICON_ME = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
     var ICON_PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 
@@ -237,7 +246,7 @@
       });
     }
     function usePoint(pt) {
-      picked();
+      picked("place");
       S.editing = null;
       S.pt = pt;
       S.compare = false;
@@ -529,7 +538,7 @@
 
     }
     function choosePlace(id) {
-      picked();
+      picked("place");
       S.editing = null;
       var cp = countryOf(findPlace(id));
       S.country = cp;
@@ -554,7 +563,7 @@
         if (auto && CHOSE !== at) return;
         var lat = round2(pos.coords.latitude), lon = round2(pos.coords.longitude), p = S.pt;
         if (p && p.kind === "me" && p.lat === lat && p.lon === lon && p.data) {
-          picked();
+          picked("place");
           S.compare = false;
           S.place = "pt";
           render();
@@ -769,12 +778,12 @@
     $("pickClose").addEventListener("click", closePicker);
     $("pickOk").addEventListener("click", confirmPick);
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("picker").hidden) closePicker(); });
-    $("compareBtn").addEventListener("click", function () { S.editing = null; S.compare = !S.compare; S.cmp = S.country; picked(); render(); mapUpdate(); });
+    $("compareBtn").addEventListener("click", function () { S.editing = null; S.compare = !S.compare; S.cmp = S.country; picked("place"); render(); mapUpdate(); });
     $("change").addEventListener("click", function () { setForm(!S.open); });
     $("place").addEventListener("change", function () {
       var v = this.value;
       if (v === "cmp") return;
-      if (v === "pt") { S.compare = false; picked(); render(); mapUpdate(); return; }
+      if (v === "pt") { S.compare = false; picked("place"); render(); mapUpdate(); return; }
       choosePlace(v);
     });
     /* A point pasted from Google Maps: "27.5357537, 36.4295523", "(27.53, 36.42)", or a link with "@27.53,36.42". */
@@ -812,7 +821,7 @@
       usePoint({ kind: "search", name: r.name, lat: round2(r.lat), lon: round2(r.lon) });
       showOut();
     });
-    $("quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { preset(b.getAttribute("data-q")); picked(); } });
+    $("quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) { preset(b.getAttribute("data-q")); picked("time"); } });
     $("day").addEventListener("change", function () { S.day = +this.value; onWhen(); });
     $("from").addEventListener("change", function () { S.from = +this.value; onWhen(); });
     $("to").addEventListener("change", function () { S.to = +this.value; onWhen(); });
