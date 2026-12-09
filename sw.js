@@ -6,9 +6,12 @@
    page is replaced only once every file the new page asks for is kept too, so it never opens
    half there. Other pages of the site are kept as they are visited. Nothing to change here when
    the page changes: the files to keep are read from the page itself. */
-var V = "kashta-site-1";
+var V = "kashta-site-2";
 var FONTS = "kashta-fonts";
 var ICONS = ["manifest.webmanifest", "icon-32.png", "icon-192.png", "apple-touch-icon.png"];
+/* Pages the main page links to that must open in the desert even if never opened with net: the
+   knots guide (one file with all its drawings). Kept once; a visit with net refreshes it. */
+var PAGES = ["knots.html"];
 
 /* The page's own versioned files («home/app.js?v=25»), wherever the page names them (also the
    weather files it loads later). */
@@ -47,6 +50,10 @@ function keepPage(c, res) {
         }));
       });
     })).catch(function () {});
+  }).then(function () {
+    return Promise.all(PAGES.map(function (f) {
+      return c.match(f).then(function (hit) { return hit || fresh(f).then(function (r) { return c.put(f, r); }); }).catch(function () {});
+    }));
   }).then(function () { return c.put("./", res); });
 }
 
