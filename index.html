@@ -2972,7 +2972,9 @@
   }
   function showInfo() {
     var owner = !!(CODE && KASHTA && ownerPin());
-    $("infoBox").hidden = !(CODE && KASHTA && (owner || INFO));
+    /* Only on the kashta's own page, not on the weather, calculator or links tabs (Abdullah, 9 Dec 2026). */
+    var here = document.body.getAttribute("data-view") === "items";
+    $("infoBox").hidden = !(here && CODE && KASHTA && (owner || INFO));
     /* The owner reads it like everyone, so its links open; «عدّل» opens the box. With nothing
        written yet, the box is open straight away. */
     var editing = owner && (infoEditing || !INFO);
