@@ -239,8 +239,10 @@
       $("hmDesc").textContent = "";
       $("hmHL").textContent = "";
       $("hmIcon").innerHTML = "";
-      $("hmRainT").textContent = S.wxErr ? "ما قدرنا نجيب حالة الجو. اضغط هني وجرب مرة ثانية." : "";
+      /* No forecast and none kept: say so plainly instead of a card of empty boxes. */
+      $("hmRainT").textContent = S.wxErr ? "ما قدرنا نجيب الجو. اضغط هني وجرب مرة ثانية." : "";
       $("hmRain").classList.toggle("retry", S.wxErr);
+      $("hmNow").parentNode.classList.toggle("wx-fail", S.wxErr);
       rateRow($("hmNow"), null);
       rateRow($("hmNight"), null);
       paintWind(null);
@@ -254,6 +256,7 @@
       return;
     }
     $("hmRain").classList.remove("retry");
+    $("hmNow").parentNode.classList.remove("wx-fail");
     upd.textContent = "تحدّث " + hm(new Date(w.at));
     var h = hours[i], next = hours[i + 1] || h, f = kn.getUTCMinutes() / 60;
     var temp = h.temp === null ? null : next.temp === null ? h.temp : h.temp + (next.temp - h.temp) * f;
@@ -309,7 +312,7 @@
     if (!best) { v.textContent = "…"; sm.textContent = ""; return; }
     var iso = new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + best.d)).toISOString().slice(0, 10);
     v.textContent = best.d === 0 ? "الليلة" : best.d === 1 ? "باجر" : WX.dayName(iso);
-    sm.textContent = WX.LABELS[best.o.level] + " " + best.o.score;
+    sm.textContent = WX.LABELS[best.o.level] + " " + Math.floor(best.o.score) + " من 10";
   }
   /* Today, by the calendar and by Umm al-Qura's. */
   function paintDate(now) {
@@ -327,7 +330,8 @@
     }
     btn.setAttribute("data-l", String(o.level));
     v.textContent = WX.LABELS[o.level] + " ";
-    v.appendChild(el("b", null, String(o.score)));
+    v.appendChild(el("b", null, String(Math.floor(o.score))));
+    v.appendChild(document.createTextNode(" من 10"));
   }
   function paintWind(h) {
     if (!h || h.wind === null) {

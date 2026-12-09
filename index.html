@@ -35,8 +35,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=1">
-<link rel="stylesheet" href="home/app.css?v=18">
+<link rel="stylesheet" href="site.css?v=2">
+<link rel="stylesheet" href="home/app.css?v=19">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -51,7 +51,7 @@
     background: var(--bg);
     color: var(--ink);
     font-family: var(--font-body);
-    font-size: 17px;
+    font-size: 15px;
     line-height: 1.6;
   }
   .page {
@@ -68,7 +68,7 @@
   body:not(.inner) .topbar .tb-s { display: none; }
   body:not(.inner) .topbar .tb-title {
     margin: 4px 0 6px; text-align: start; white-space: normal; overflow: visible;
-    font-family: var(--font-display); font-size: 32px; line-height: 1.3; text-wrap: balance;
+    font-family: var(--font-display); font-size: 28px; line-height: 1.3; text-wrap: balance;
   }
   body.inner header { padding: 4px 0 8px; }
   body.inner .kby { text-align: center; margin: -6px 0 10px; }
@@ -100,7 +100,7 @@
   .count .left { color: var(--muted); font-weight: 400; font-size: 15px; }
   .count { align-items: center; }
   .count-r { display: inline-flex; align-items: center; gap: 10px; }
-  button.pill { flex: none; min-height: 32px; padding: 2px 12px; border-radius: 999px; font-size: 14px; }
+  button.pill { flex: none; min-height: 32px; padding: 2px 12px; border-radius: 999px; font-size: 15px; }
   .resetrow { display: flex; margin-top: 26px; }
   .num { font-variant-numeric: tabular-nums; }
   .bar {
@@ -156,19 +156,19 @@
     margin: 0;
     font-family: var(--font-display);
     font-weight: 700;
-    font-size: 21px;
+    font-size: 20px;
     line-height: 1.4;
   }
   h3 {
     margin: 0;
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 600;
     line-height: 1.4;
   }
   .note { margin: 0 0 10px; color: var(--muted); font-size: 15px; }
   .pill {
     flex: none;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 500;
     padding: 1px 10px;
     border-radius: 999px;
@@ -269,7 +269,7 @@
     min-height: 36px;
     margin-inline-end: 10px;
     padding: 4px 12px;
-    font-size: 14px;
+    font-size: 15px;
     color: var(--muted);
   }
   .addform { display: flex; gap: 8px; margin-top: 10px; }
@@ -299,7 +299,7 @@
     color: var(--ink);
     text-decoration: none;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1.4;
   }
   .tabs a[aria-current="page"] {
@@ -316,19 +316,24 @@
 
   /* Useful links */
   .lk-main { display: flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; }
+  /* The whole card opens the link, not only its words (the link's tap area covers the card). The copy
+     button of a discount code stays above it. */
+  #viewLinks .card { position: relative; }
+  #viewLinks .lk-main::after { content: ""; position: absolute; inset: 0; border-radius: 14px; }
+  #viewLinks .lk-code { position: relative; z-index: 1; }
   .lk-text { flex: 1; min-width: 0; }
   .lk-text strong { display: block; font-size: 17px; }
   .lk-text .note { display: block; margin: 2px 0 0; }
   .lk-go { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 7px 12px; border-radius: 999px;
-    background: var(--accent); color: var(--on-accent); font-size: 14px; font-weight: 700; line-height: 1; }
+    background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; line-height: 1; }
   .lk-go svg { width: 16px; height: 16px; }
-  .lk-hint { margin: 0; font-size: 14px; }
-  .lk-group { margin: 6px 0 -6px; font-size: 16px; color: var(--muted, inherit); }
+  .lk-hint { margin: 0; font-size: 15px; }
+  .lk-group { margin: 6px 0 -6px; font-size: 15px; color: var(--muted, inherit); }
   .lk-code { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     padding: 8px 12px; border: 1.5px dashed var(--accent); border-radius: 10px; font-size: 15px; }
-  .lk-code b { font-size: 16px; letter-spacing: .5px; user-select: all; }
+  .lk-code b { font-size: 15px; letter-spacing: .5px; user-select: all; }
   .lk-copy { flex: none; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--accent); background: transparent;
-    color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+    color: var(--accent); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .lk-main:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
   .card {
     display: flex;
@@ -343,15 +348,15 @@
   .field + .field { border-top: 1px solid var(--line); padding-top: 12px; }
   .fl { display: flex; flex-direction: column; min-width: 0; }
   .flabel { font-weight: 600; }
-  .fsub { color: var(--muted); font-size: 14px; }
-  .hint { color: var(--muted); font-size: 14px; }
+  .fsub { color: var(--muted); font-size: 15px; }
+  .hint { color: var(--muted); font-size: 15px; }
   .stepper { display: flex; align-items: center; gap: 6px; flex: none; }
   .stepper button.step {
     flex: none;
     width: 44px;
     min-height: 44px;
     padding: 0;
-    font-size: 22px;
+    font-size: 20px;
     line-height: 1;
   }
   .stepper input {
@@ -381,7 +386,7 @@
     color: var(--muted);
     font-size: 15px;
   }
-  .tile .big { color: var(--ink); font-size: 32px; font-weight: 600; line-height: 1.2; }
+  .tile .big { color: var(--ink); font-size: 28px; font-weight: 600; line-height: 1.2; }
   .mains { display: flex; flex-direction: column; }
   .mrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; }
   .mrow + .mrow { border-top: 1px solid var(--line); }
@@ -390,8 +395,8 @@
   .res tr + tr th, .res tr + tr td { border-top: 1px solid var(--line); }
   .res th { text-align: right; font-weight: 600; }
   .res td { text-align: left; }
-  .res .val { display: block; font-weight: 600; font-size: 18px; font-variant-numeric: tabular-nums; }
-  .res .sub { display: block; color: var(--muted); font-size: 14px; }
+  .res .val { display: block; font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; }
+  .res .sub { display: block; color: var(--muted); font-size: 15px; }
 
   .alldone {
     margin: 0;
@@ -417,7 +422,7 @@
   .tabbar .tab {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
     min-width: 0; min-height: 52px; padding: 4px 2px; border: 0; border-radius: 12px; background: none;
-    color: var(--muted); font-size: 12.5px; font-weight: 600; line-height: 1.3;
+    color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.3;
   }
   .tabbar .tab svg { width: 25px; height: 25px; flex: none; }
   .tabbar .tab[aria-current="page"] { color: var(--accent); }
@@ -430,7 +435,7 @@
   .namecard h2 { margin: 0 0 14px; }
   .namecard .addform { margin-top: 0; }
   .namebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 15px; }
-  button.small { flex: none; min-width: 64px; min-height: 36px; padding: 4px 12px; font-size: 14px; }
+  button.small { flex: none; min-width: 64px; min-height: 36px; padding: 4px 12px; font-size: 15px; }
   .q > button { flex: none; }
   #viewItems > .lede { margin-top: 6px; }
   .block { display: flex; flex-direction: column; gap: 14px; }
@@ -438,7 +443,7 @@
   .block-head .note { margin: 2px 0 0; }
   .rowtext { display: flex; flex-direction: column; min-width: 0; }
   .row.done .txt { color: var(--muted); text-decoration: line-through; }
-  .who { font-size: 13.5px; color: var(--muted); line-height: 1.4; }
+  .who { font-size: 12px; color: var(--muted); line-height: 1.4; }
   .who.has { color: var(--accent); font-weight: 600; }
   .row.taken label { cursor: default; }
   input[type="checkbox"]:disabled { opacity: .55; cursor: default; }
@@ -456,7 +461,7 @@
     font-size: 15px;
     line-height: 1.5;
   }
-  details.peek summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  details.peek summary { cursor: pointer; color: var(--muted); font-size: 15px; }
   ul.peek-list {
     margin: 8px 0 0;
     padding: 0;
@@ -498,7 +503,7 @@
     min-height: 36px;
     margin-inline-end: 10px;
     padding: 4px 10px;
-    font-size: 13.5px;
+    font-size: 12px;
     color: var(--muted);
   }
   .row.skipped .txt { color: var(--muted); text-decoration: line-through; }
@@ -518,14 +523,14 @@
   ul.pending-list li + li { border-top: 0; }
   ul.pending-list strong { font-weight: 600; }
   .ideas { display: flex; flex-direction: column; gap: 6px; }
-  .ideas .note { margin: 0; font-size: 14px; }
+  .ideas .note { margin: 0; font-size: 15px; }
 
   /* Kashtas: this phone's list, making one, and the link to send */
   .kby { margin: -4px 0 10px; color: var(--muted); font-size: 15px; }
   .infobox { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
   .infobox[hidden] { display: none; }
   .infobox h2 { margin: 0 0 8px; font-size: 17px; }
-  .infotext { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16px; line-height: 1.7; }
+  .infotext { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.7; }
   .infotext a { color: var(--accent); }
   /* Long trip info shows its first few lines, fading out, until «أظهر المزيد». */
   .infotext.clamp { max-height: 8.5em; overflow: hidden;
@@ -533,13 +538,13 @@
   .infomore { display: block; margin-top: 6px; padding: 4px 0; min-height: 32px; border: 0; background: none; color: var(--accent);
     font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .infomore[hidden] { display: none; }
-  .infoedit { display: block; width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; font: inherit; font-size: 16px;
+  .infoedit { display: block; width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; font: inherit; font-size: 17px;
     line-height: 1.7; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
   .infoedit[hidden], .infotext[hidden], .infosave[hidden] { display: none; }
   .infosave { margin-top: 10px; }
-  .infoeditbtn { margin-top: 10px; min-height: 34px; padding: 2px 16px; font-size: 14px; }
+  .infoeditbtn { margin-top: 10px; min-height: 34px; padding: 2px 16px; font-size: 15px; }
   .infoeditbtn[hidden] { display: none; }
-  button.topback { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -10px 0 10px; padding: 4px 14px 4px 12px; font-size: 14.5px; font-weight: 600; }
+  button.topback { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -10px 0 10px; padding: 4px 14px 4px 12px; font-size: 15px; font-weight: 600; }
   .kcard { margin-top: 14px; }
   .kcard h2 { margin: 0; }
   .kcard > .note { margin: 0; }
@@ -557,7 +562,7 @@
     padding: 6px 2px;
     background: none;
   }
-  .kname { font-weight: 600; font-size: 16.5px; line-height: 1.4; }
+  .kname { font-weight: 600; font-size: 15px; line-height: 1.4; }
   .krow .kforget { flex: none; color: var(--muted); }
   .stackform { display: flex; flex-direction: column; gap: 10px; }
   .stackform input {
@@ -569,12 +574,12 @@
     background: var(--surface);
     color: var(--ink);
   }
-  .stackform .note { margin: -4px 0 0; font-size: 14px; }
+  .stackform .note { margin: -4px 0 0; font-size: 15px; }
   .rename-form { margin: 4px 0 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
   .role-form { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-  .role-form h3 { margin: 0; font-size: 16px; }
-  .edit-duty .tag { display: block; color: var(--muted); font-size: 13px; font-weight: 400; }
-  .edit-duty > .note { margin: 8px 0 0; font-size: 14px; }
+  .role-form h3 { margin: 0; font-size: 15px; }
+  .edit-duty .tag { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .edit-duty > .note { margin: 8px 0 0; font-size: 15px; }
   .stackform .from-lbl { margin: 4px 0 -4px; font-size: 15px; font-weight: 600; }
   .stackform button { flex: none; background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
@@ -582,11 +587,11 @@
   .members { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
   .members h2 { margin: 0 0 4px; font-size: 17px; }
   ul.members-list { list-style: disc; margin: 0; padding: 0; padding-inline-start: 22px; border: 0; border-radius: 0; background: none; overflow: visible; }
-  ul.members-list li { padding: 2px 0; border: 0; color: var(--muted); font-size: 15.5px; line-height: 1.7; }
+  ul.members-list li { padding: 2px 0; border: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
   ul.members-list li::marker { color: var(--accent); }
   /* While the owner edits: «شيله» beside each name. */
   ul.members-list .member-edit { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }
-  ul.members-list .member-edit button { width: auto; flex: none; min-width: 72px; min-height: 36px; padding: 4px 14px; font-size: 14.5px; }
+  ul.members-list .member-edit button { width: auto; flex: none; min-width: 72px; min-height: 36px; padding: 4px 14px; font-size: 15px; }
   ul.members-list .member-edit button.sure { background: var(--danger, #b3261e); border-color: var(--danger, #b3261e); color: #fff; }
 
   /* The two tabs inside a kashta */
@@ -608,7 +613,7 @@
     font-weight: 600;
   }
   button.subtab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-  .subtab .pill { font-size: 12.5px; }
+  .subtab .pill { font-size: 12px; }
   .listbox { display: flex; flex-direction: column; gap: 26px; padding-top: 22px; }
   #paneShared > .gap-controls { margin-top: 18px; }
   #paneShared > .gap-note { margin: 18px 0 0; }
@@ -662,7 +667,7 @@
   button.wide-outline { width: 100%; flex: none; border-color: var(--accent); color: var(--accent); font-weight: 600; background: transparent; }
   .edit-panel { border: 1.5px solid var(--accent); border-radius: 14px; padding: 14px; background: var(--surface); }
   .edit-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .edit-head h2 { margin: 0; font-size: 18px; }
+  .edit-head h2 { margin: 0; font-size: 17px; }
   .edit-panel > .note { margin: 6px 0 12px; }
   .stackform select {
     min-height: 46px;
@@ -675,15 +680,15 @@
   }
   .stackform button.secondary { background: var(--surface); border-color: var(--line); color: var(--ink); font-weight: 500; }
   .hidden-box { margin-top: 14px; }
-  .hidden-box h3 { margin: 0 0 6px; font-size: 16px; }
+  .hidden-box h3 { margin: 0 0 6px; font-size: 15px; }
   li.edit-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
   li.edit-row .rowtext { flex: 1; min-width: 0; }
-  li.edit-row .tag { display: block; color: var(--muted); font-size: 13px; }
+  li.edit-row .tag { display: block; color: var(--muted); font-size: 12px; }
   li.edit-row .need-pick { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
-  li.edit-row .need-lbl { color: var(--muted); font-size: 13px; margin-inline-end: 2px; }
+  li.edit-row .need-lbl { color: var(--muted); font-size: 12px; margin-inline-end: 2px; }
   li.edit-row .need-pick button { min-width: 36px; min-height: 36px; padding: 0; border-radius: 999px; font-size: 15px; font-weight: 600; }
   li.edit-row .need-pick button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-  li.edit-row button, .edit-duty .q button { flex: none; min-width: 72px; min-height: 36px; padding: 4px 12px; font-size: 14px; }
+  li.edit-row button, .edit-duty .q button { flex: none; min-width: 72px; min-height: 36px; padding: 4px 12px; font-size: 15px; }
   li.edit-row button.drop, .edit-duty .q button.drop { color: #B3261E; border-color: rgba(179, 38, 30, .45); }
   :root[data-theme="dark"] li.edit-row button.drop, :root[data-theme="dark"] .edit-duty .q button.drop { color: #F2B8B5; border-color: rgba(242, 184, 181, .45); }
   .edit-duty ul { margin: 10px 0 0; }
@@ -859,7 +864,7 @@
       <h2 id="newTitle">إنشاء كشتة جديدة</h2>
       <form id="newForm" class="stackform">
         <input id="newMe" type="text" maxlength="30" placeholder="اسمك" aria-label="اسمك" autocomplete="nickname" hidden>
-        <input id="newName" type="text" maxlength="40" placeholder="اسم الكشتة، مثلاً كشتة ١ ديسمبر" aria-label="اسم الكشتة">
+        <input id="newName" type="text" maxlength="40" placeholder="اسم الكشتة، مثلاً كشتة 1 ديسمبر" aria-label="اسم الكشتة">
         <input id="newPin" type="password" inputmode="numeric" maxlength="20" placeholder="رمز إدارة لها، أربع أرقام أو أكثر" aria-label="رمز إدارة الكشتة" autocomplete="off">
         <label class="from-lbl" for="newFrom">قائمة الأغراض</label>
         <select id="newFrom"></select>
@@ -1231,10 +1236,16 @@
 
   /* ---------- small helpers ---------- */
 
+  /* Digits are shown one way everywhere (1 2 3, not ١ ٢ ٣), whatever way an item was typed in the
+     list. Only what is shown changes: the names the page sends back stay as they are. */
+  function digits(v) {
+    return String(v).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); });
+  }
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
+    if (text != null) n.textContent = digits(text);
     return n;
   }
   function clean(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 30); }
@@ -2753,9 +2764,9 @@
     if (wxLoad) return wxLoad;
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "weather/app.css?v=4";
+    css.href = "weather/app.css?v=5";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=11", "weather/sky.js?v=1", "weather/data.js?v=2", "weather/app.js?v=15"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=11", "weather/sky.js?v=1", "weather/data.js?v=2", "weather/app.js?v=16"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -3517,7 +3528,7 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=27" defer></script>
+<script src="home/app.js?v=28" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */

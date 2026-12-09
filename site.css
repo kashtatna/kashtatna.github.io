@@ -24,7 +24,7 @@
 .topbar .tb-s { display: flex; justify-content: flex-start; min-width: 0; }
 .topbar .tb-e { display: flex; justify-content: flex-end; gap: 8px; min-width: 0; }
 .topbar .tb-title {
-  margin: 0; min-width: 0; text-align: center; font-family: var(--font); font-size: 17px; font-weight: 700;
+  margin: 0; min-width: 0; text-align: center; font-family: var(--font); font-size: 20px; font-weight: 700;
   line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .iconbtn {

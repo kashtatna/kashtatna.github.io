@@ -361,7 +361,7 @@
         var far = daysBetween(S.today, x.start.slice(0, 10)) > 7;
         return '<li><span class="dot" data-l="' + x.level + '"></span><span class="rtext"><span class="rname">' + esc(x.label) +
           '</span><span class="rwhy">' + esc((far ? "بعيد، خذه كفكرة. " : "") + x.reasons.join(" ")) + '</span></span><span class="rscore">' +
-          WX.LABELS[x.level] + "<br><b>" + x.score + "</b></span></li>";
+          WX.LABELS[x.level] + "<br><b>" + Math.floor(x.score) + "</b><small> من 10</small></span></li>";
       }).join("") + "</ol></div>";
     }
     function renderOne(out, data, name) {
@@ -372,7 +372,7 @@
         '<div class="card verdict">' +
           '<div class="vtop"><div class="vmain">' +
           '<p class="vwhere">' + esc(name) + "، " + esc(spanText(false)) + "</p>" +
-          '<div class="vhead"><strong class="vlabel">' + WX.LABELS[o.level] + '</strong><span class="vscore">' + o.score + " <small>من 10</small></span></div>" +
+          '<div class="vhead"><strong class="vlabel">' + WX.LABELS[o.level] + '</strong><span class="vscore">' + Math.floor(o.score) + " <small>من 10</small></span></div>" +
           "</div>" + (window.Sky ? '<span class="vicon" title="' + esc(window.Sky.over(o.slice, dayOf)[1]) + '">' + skyIcon(window.Sky.over(o.slice, dayOf)[0]) + "</span>" : "") + "</div>" +
           '<ul class="reasons">' + o.reasons.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
           o.det.tips.map(function (t) { return '<p class="tip">' + esc(t) + "</p>"; }).join("") +
@@ -414,14 +414,14 @@
         '<div class="card verdict">' + scope +
           '<p class="vwhere">' + (S.cmp === "all" ? "الكويت والسعودية" : "مناطق " + COUNTRY[S.cmp]) + "، " + esc(spanText(false)) + "</p>" +
           '<strong class="vlabel small">' + esc(head) + "</strong>" +
-          '<p class="vsub">' + WX.LABELS[best.o.level] + "، " + best.o.score + " من 10. " + esc(best.o.reasons[0]) + "</p>" +
+          '<p class="vsub">' + WX.LABELS[best.o.level] + "، " + Math.floor(best.o.score) + " من 10. " + esc(best.o.reasons[0]) + "</p>" +
           confHTML(best.o) +
         "</div>" +
         '<div class="card"><h2>الترتيب</h2><ol class="rank" id="wx-rank">' +
           list.map(function (x) {
             return '<li><button type="button" data-id="' + x.p.id + '"><span class="dot" data-l="' + x.o.level + '"></span>' +
               '<span class="rtext"><span class="rname">' + esc(x.p.name) + '</span><span class="rwhy">' + esc(x.o.reasons[0]) + "</span></span>" +
-              '<span class="rscore">' + WX.LABELS[x.o.level] + "<br><b>" + x.o.score + "</b></span></button></li>";
+              '<span class="rscore">' + WX.LABELS[x.o.level] + "<br><b>" + Math.floor(x.o.score) + "</b><small> من 10</small></span></button></li>";
           }).join("") +
         '</ol><p class="note">اضغط على أي مكان تشوف تفاصيله.</p></div>';
       $("rank").addEventListener("click", function (e) {

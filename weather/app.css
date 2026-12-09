@@ -24,8 +24,8 @@
   body[data-level="3"] { --page: var(--l3-bg); --lv: var(--l3-ink); }
   body[data-level="4"] { --page: var(--l4-bg); --lv: var(--l4-ink); }
 
-  .wx h2 { margin: 0; font-size: 19px; font-weight: 700; line-height: 1.4; }
-  .wx h2.mini { font-size: 16px; color: var(--muted); font-weight: 600; }
+  .wx h2 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
+  .wx h2.mini { font-size: 15px; color: var(--muted); font-weight: 600; }
   .wx .note { margin: 0; color: var(--muted); font-size: 15px; }
 
   .wx button {
@@ -49,17 +49,17 @@
   .wx .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .wx .placesel { display: block; }
   .wx .sel.placesel select { width: 100%; font-size: 17px; font-weight: 600; min-height: 48px; }
-  .wx .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; font-size: 14px; }
+  .wx .acts button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 62px; font-size: 15px; }
   .wx .acts button svg { width: 22px; height: 22px; }
   .wx .scope { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; }
-  .wx .scope button { min-height: 36px; padding: 4px 6px; font-size: 14px; }
+  .wx .scope button { min-height: 36px; padding: 4px 6px; font-size: 15px; }
   .wx .places, .wx .quick, .wx .layers, .wx .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .wx .quick { grid-template-columns: repeat(4, 1fr); }
   .wx .acts button { padding: 6px 4px; }
   .wx .acts button[aria-busy="true"] { opacity: .7; }
   .wx .search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
   .wx .search input {
-    width: 100%; min-width: 0; font: inherit; font-size: 16px; min-height: 42px; padding: 6px 12px;
+    width: 100%; min-width: 0; font: inherit; font-size: 17px; min-height: 42px; padding: 6px 12px;
     border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
   }
   .wx .search input::placeholder { color: var(--muted); }
@@ -69,10 +69,10 @@
   .wx .places .mine svg, .wx .pb-name svg { width: 14px; height: 14px; margin-inline-end: 4px; vertical-align: -2px; }
   .wx .placebar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
   .wx .pb-name { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wx .placebar button { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+  .wx .placebar button { min-height: 36px; padding: 4px 12px; font-size: 15px; }
   .wx .pb-form { display: flex; gap: 8px; width: 100%; margin: 0; }
   .wx .pb-form input {
-    flex: 1; min-width: 0; font: inherit; font-size: 16px; min-height: 38px; padding: 4px 10px;
+    flex: 1; min-width: 0; font: inherit; font-size: 17px; min-height: 38px; padding: 4px 10px;
     border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
   }
   .wx .placebar .pb-ok { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
@@ -83,7 +83,7 @@
   .wx .when .lab { font-weight: 600; font-size: 15px; color: var(--muted); min-width: 26px; }
   .wx .sel { position: relative; display: block; min-width: 0; }
   .wx .sel select {
-    width: 100%; font: inherit; font-size: 16px; min-height: 42px; padding: 6px 12px 6px 28px;
+    width: 100%; font: inherit; font-size: 17px; min-height: 42px; padding: 6px 12px 6px 28px;
     border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
     -webkit-appearance: none; appearance: none; text-overflow: ellipsis;
   }
@@ -103,18 +103,18 @@
   .wx .vicon { flex: none; width: 76px; height: 76px; }
   .wx .vicon svg, .wx .cic svg, .wx dl.rows dt.ic svg { width: 100%; height: 100%; display: block; }
   .wx .vhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-  .wx .vlabel { font-size: 38px; font-weight: 700; line-height: 1.15; color: var(--lv, var(--ink)); }
-  .wx .vlabel.small { font-size: 26px; line-height: 1.3; }
-  .wx .vscore { font-size: 22px; font-weight: 700; white-space: nowrap; }
+  .wx .vlabel { font-size: 28px; font-weight: 700; line-height: 1.15; color: var(--lv, var(--ink)); }
+  .wx .vlabel.small { font-size: 20px; line-height: 1.3; }
+  .wx .vscore { font-size: 20px; font-weight: 700; white-space: nowrap; }
   .wx .vscore small { font-size: 15px; font-weight: 500; color: var(--muted); }
-  .wx .vsub { margin: 0; font-size: 16px; }
-  .wx .reasons { margin: 0; padding: 0 18px 0 0; font-size: 16px; }
+  .wx .vsub { margin: 0; font-size: 15px; }
+  .wx .reasons { margin: 0; padding: 0 18px 0 0; font-size: 15px; }
   .wx .reasons li + li { margin-top: 2px; }
   .wx .cold, .wx .tip { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--accent-soft); font-size: 15px; }
-  .wx .conf { margin: 0; font-size: 14px; color: var(--muted); }
+  .wx .conf { margin: 0; font-size: 15px; color: var(--muted); }
   .wx .conf b { color: var(--ink); }
 
-  .wx dl.rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 16px; }
+  .wx dl.rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
   .wx dl.rows dt { color: var(--muted); font-weight: 600; }
   .wx dl.rows dd { margin: 0; }
   .wx dl.rows { align-items: center; }
@@ -128,7 +128,7 @@
   .wx .cell .cday { align-self: flex-start; height: 18px; font-size: 12px; font-weight: 600; line-height: 18px; color: var(--muted); white-space: nowrap; }
   .wx .cell b {
     display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px;
-    font-size: 13px; font-weight: 700; color: #FFFFFF;
+    font-size: 12px; font-weight: 700; color: #FFFFFF;
   }
   .wx .cell[data-l="0"] b { background: var(--c0); }
   .wx .cell[data-l="1"] b { background: var(--c1); color: #1B2420; }
@@ -150,10 +150,10 @@
   .wx .dot[data-l="3"] { background: var(--c3); }
   .wx .dot[data-l="4"] { background: var(--c4); }
   .wx .rtext { flex: 1; min-width: 0; }
-  .wx .rname { display: block; font-weight: 700; font-size: 16px; }
-  .wx .rwhy { display: block; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
-  .wx .rscore { flex: none; text-align: center; font-size: 13px; color: var(--muted); line-height: 1.4; }
-  .wx .rscore b { font-size: 18px; color: var(--ink); }
+  .wx .rname { display: block; font-weight: 700; font-size: 15px; }
+  .wx .rwhy { display: block; font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .wx .rscore { flex: none; text-align: center; font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .wx .rscore b { font-size: 17px; color: var(--ink); }
   .wx .nights li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; }
 
   /* The full-screen map for picking a spot. */
@@ -172,9 +172,9 @@
   .wx .mapbox iframe { display: block; width: 100%; height: 100%; border: 0; }
 
   .wx .foot { display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; margin-top: 6px; }
-  .wx .src { margin: 0; font-size: 13px; color: var(--muted); }
+  .wx .src { margin: 0; font-size: 12px; color: var(--muted); }
   .wx .src a { color: inherit; }
-  .wx button.linkish { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 13px; font-weight: 600; text-decoration: underline; }
+  .wx button.linkish { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600; text-decoration: underline; }
   .wx .toast {
     position: fixed; inset-inline: 16px; bottom: 18px; margin: 0 auto; max-width: 520px; z-index: 10;
     padding: 10px 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 15px; text-align: center;
