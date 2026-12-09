@@ -965,10 +965,11 @@
     window.scrollTo(0, 0);
   }
 
-  /* ---------- his last kashta, or making the first one ---------- */
+  /* ---------- his last kashta, one line under the date ---------- */
+  /* Only what nobody has said they will bring (Abdullah, 9 Dec 2026). */
   function gapsWord(n) {
-    return n === 0 ? "كل الأغراض لها أحد" : n === 1 ? "ناقص غرض واحد محد قال عليه" : n === 2 ? "ناقص غرضين محد قال عليهم" :
-      n <= 10 ? "ناقص " + n + " أغراض محد قال عليها" : "ناقص " + n + " غرض محد قال عليه";
+    return n === 0 ? "كل شي له أحد" : n === 1 ? "ناقص غرض" : n === 2 ? "ناقص غرضين" :
+      n <= 10 ? "ناقص " + n + " أغراض" : "ناقص " + n + " غرض";
   }
   /* Track me (its own page, track/): recording now, or how many paths are kept. */
   function paintTrack() {
@@ -979,19 +980,14 @@
   }
   function paintLast() {
     var btn = $("hmLast"), last = K.me() ? K.current() || K.last() : null;
-    btn.classList.toggle("new", !last);
-    if (!last) {
-      $("hmLastK").hidden = true;
-      $("hmLastN").textContent = "أنشئ كشتة";
-      $("hmLastM").textContent = "";
-      $("hmLastM").className = "m";
-      return;
-    }
-    $("hmLastK").hidden = false;
+    /* No kashta yet: no card (making one is under «الأغراض»). */
+    btn.hidden = !last;
+    if (!last) return;
     $("hmLastN").textContent = last.name || "…";
     var m = $("hmLastM");
     m.textContent = typeof last.gaps === "number" ? gapsWord(last.gaps) : "";
     m.className = last.gaps ? "m" : "m ok";
+    btn.setAttribute("aria-label", "آخر كشتة فتحتها: " + (last.name || "") + (m.textContent ? "، " + m.textContent : ""));
     /* Not open now: ask the sheet how it stands, at most once a minute. */
     if (!K.current() && (S.peeking !== last.code || Date.now() - S.peekAt > 60e3)) {
       S.peeking = last.code;
@@ -999,9 +995,10 @@
       K.peek(last.code).then(function () { if (S.shown) paintLast(); }, function () {});
     }
   }
+  /* It opens the kashta on «الناقص», when something is missing. */
   $("hmLast").addEventListener("click", function () {
     var last = K.me() ? K.current() || K.last() : null;
-    if (last) K.open(last.code); else K.create();
+    if (last) K.open(last.code, !!last.gaps);
   });
 
   /* ---------- the page ---------- */

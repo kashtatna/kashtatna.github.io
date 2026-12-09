@@ -36,7 +36,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=2">
-<link rel="stylesheet" href="home/app.css?v=19">
+<link rel="stylesheet" href="home/app.css?v=20">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -435,6 +435,10 @@
   .namecard h2 { margin: 0 0 14px; }
   .namecard .addform { margin-top: 0; }
   .namebar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 15px; }
+  .admin .me-row { margin: 12px 0 14px; color: var(--ink); }
+  /* Your name, small, under the kashta's name in the top bar. */
+  .topbar .tb-mid { min-width: 0; text-align: center; }
+  .topbar .tb-sub { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   button.small { flex: none; min-width: 64px; min-height: 36px; padding: 4px 12px; font-size: 15px; }
   .q > button { flex: none; }
   #viewItems > .lede { margin-top: 6px; }
@@ -507,6 +511,15 @@
     color: var(--muted);
   }
   .row.skipped .txt { color: var(--muted); text-decoration: line-through; }
+  /* «عليّ»: a light word in the accent colour, not a framed button; once someone takes it, their
+     name stands in its place. */
+  button.skip.claim, .duty .q button.claim {
+    min-width: 48px; min-height: 44px; margin-inline-end: 4px; padding: 4px 10px; border: 0; background: none;
+    color: var(--accent); font-size: 15px; font-weight: 700;
+  }
+  button.skip.claim.cancel, .duty .q button.claim.cancel { color: var(--muted); font-weight: 600; }
+  .taker { flex: none; max-width: 40%; margin-inline-end: 14px; color: var(--muted); font-size: 12px; font-weight: 600;
+    text-align: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #mineBox { margin-top: 18px; }
   .skipped-box { margin-top: 18px; }
   .skipped-box summary { cursor: pointer; font-weight: 600; color: var(--muted); }
@@ -595,7 +608,18 @@
   ul.members-list .member-edit button.sure { background: var(--danger, #b3261e); border-color: var(--danger, #b3261e); color: #fff; }
 
   /* The two tabs inside a kashta */
-  .subtabs { display: flex; margin: 16px 0 0; border-bottom: 1.5px solid var(--line); }
+  /* The two tabs, and at the end of their row «الناقص N»: a small switch that shows only what
+     nobody has taken yet (Abdullah, 9 Dec 2026). */
+  .subtabs-row { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; border-bottom: 1.5px solid var(--line); }
+  .subtabs { display: flex; flex: 1 1 auto; min-width: 0; margin: 0 0 -1.5px; }
+  button.gaptoggle {
+    flex: none; min-height: 32px; margin: 0; padding: 2px 12px; border-radius: 999px;
+    border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+    font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; position: relative;
+  }
+  /* Small to look at, a full finger to press. */
+  button.gaptoggle::after { content: ""; position: absolute; inset: -8px -4px; }
+  button.gaptoggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   button.subtab {
     flex: 1 1 0;
     display: inline-flex;
@@ -615,7 +639,6 @@
   button.subtab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
   .subtab .pill { font-size: 12px; }
   .listbox { display: flex; flex-direction: column; gap: 26px; padding-top: 22px; }
-  #paneShared > .gap-controls { margin-top: 18px; }
   #paneShared > .gap-note { margin: 18px 0 0; }
   #paneShared > .pending { margin-top: 22px; }
   #paneMine > .strip { margin-top: 14px; }
@@ -692,7 +715,7 @@
   li.edit-row button.drop, .edit-duty .q button.drop { color: #B3261E; border-color: rgba(179, 38, 30, .45); }
   :root[data-theme="dark"] li.edit-row button.drop, :root[data-theme="dark"] .edit-duty .q button.drop { color: #F2B8B5; border-color: rgba(242, 184, 181, .45); }
   .edit-duty ul { margin: 10px 0 0; }
-  #viewItems.editing .gap-controls, #viewItems.editing #gapNote, #viewItems.editing #notInCarBox, #viewItems.editing .strip,
+  #viewItems.editing #gapBtn, #viewItems.editing #gapNote, #viewItems.editing #notInCarBox, #viewItems.editing .strip,
   #viewItems.editing #customForm, #viewItems.editing #mineBox, #viewItems.editing #skippedBox,
   #viewItems.editing #allDone, #viewItems.editing #adminBox, #viewItems.editing #shopRow { display: none !important; }
   /* «قائمة الجمعية» takes the whole kashta page while it is open. */
@@ -710,7 +733,7 @@
   <header>
     <div class="topbar">
       <div class="tb-s"><button type="button" id="backHome" class="iconbtn" aria-label="رجوع" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div>
-      <h1 id="title" class="tb-title blank">&nbsp;</h1>
+      <div class="tb-mid"><h1 id="title" class="tb-title blank">&nbsp;</h1><p id="kMe" class="tb-sub" hidden></p></div>
       <div class="tb-e"><button type="button" id="shareBtn" class="iconbtn" aria-label="شارك لنك الكشتة" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg></button><button type="button" id="themeBtn" class="iconbtn themebtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
     </div>
     <p id="kBy" class="kby" hidden></p>
@@ -726,6 +749,10 @@
 
   <section id="viewMain" class="dash" data-view="main" hidden aria-label="الرئيسية">
     <p class="hm-date" id="hmDate"></p>
+    <button type="button" class="card hm-last" id="hmLast" hidden>
+      <span class="k" id="hmLastK">آخر كشتة فتحتها</span><span class="n" id="hmLastN"></span><span class="m" id="hmLastM"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+    </button>
     <section class="card hero" aria-label="الجو الحين">
       <div class="hm-top">
         <div id="hmPlace" class="hm-where"><span class="hm-pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span><b id="hmPlaceName"></b><span id="hmPlaceNote"></span></span><svg class="hm-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg><select id="hmPlaceSel" aria-label="اختار المكان"></select></span><button type="button" class="hm-old" id="hmPlaceOld" hidden>حدّث موقعك</button></div>
@@ -777,10 +804,6 @@
       <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 17.5c4 0 2-5.5 6-5.5s2-4.5 2-5"/></svg>
       <span class="k">بدون نت</span><span class="v">سجّل مساري</span><span class="s" id="hmTrackS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
     </a>
-    <button type="button" class="card hm-last" id="hmLast">
-      <span><span class="k" id="hmLastK">آخر كشتة فتحتها</span><span class="n" id="hmLastN"></span><span class="m" id="hmLastM"></span></span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
-    </button>
   </section>
 
   <section id="viewPrayers" class="prayers" data-view="prayers" hidden aria-labelledby="prTitle">
@@ -874,10 +897,6 @@
   </div>
 
   <div id="viewItems" data-view="items" hidden>
-    <div class="namebar">
-      <span>أنت: <strong id="meName"></strong></span>
-      <button type="button" id="changeName" class="small">غيّر الاسم</button>
-    </div>
     <p class="lede" id="syncNote" hidden></p>
 
     <section id="ownerBox" class="ownerbox" hidden>
@@ -916,15 +935,15 @@
       </div>
     </section>
 
-    <nav class="subtabs" role="tablist" aria-label="أغراض الكشتة">
-      <button type="button" class="subtab" role="tab" id="tabShared" aria-controls="paneShared">الأغراض المشتركة <span class="pill" id="sharedBadge" hidden></span></button>
-      <button type="button" class="subtab" role="tab" id="tabMine" aria-controls="paneMine">أغراضي الخاصة</button>
-    </nav>
+    <div class="subtabs-row">
+      <nav class="subtabs" role="tablist" aria-label="أغراض الكشتة">
+        <button type="button" class="subtab" role="tab" id="tabShared" aria-controls="paneShared">الأغراض المشتركة <span class="pill" id="sharedBadge" hidden></span></button>
+        <button type="button" class="subtab" role="tab" id="tabMine" aria-controls="paneMine">أغراضي الخاصة</button>
+      </nav>
+      <button type="button" id="gapBtn" class="gaptoggle" aria-pressed="false" hidden></button>
+    </div>
 
     <div id="paneShared" role="tabpanel" aria-labelledby="tabShared">
-      <div class="controls gap-controls">
-        <button type="button" id="gapBtn" aria-pressed="false" hidden>إظهار الناقص بس</button>
-      </div>
       <p class="note gap-note" id="gapNote" hidden></p>
 
       <div id="sharedList" class="listbox"></div>
@@ -967,6 +986,10 @@
 
     <details class="admin" id="adminBox">
       <summary>إدارة الكشتة</summary>
+      <div class="namebar me-row">
+        <span>أنت: <strong id="meName"></strong></span>
+        <button type="button" id="changeName" class="small">غيّر الاسم</button>
+      </div>
       <form id="adminForm" class="stackform">
         <input id="adminPin" type="password" inputmode="numeric" maxlength="20" placeholder="رمز إدارة الكشتة" aria-label="رمز إدارة الكشتة" autocomplete="off">
         <button type="button" id="adminEdit">عدّل القائمة</button>
@@ -1583,20 +1606,21 @@
   /* ---------- rendering ---------- */
 
   /* Status lines under a shared item, one per person who took it. */
-  function statusLines(holders, inCar, need) {
+  function statusLines(holders, inCar, need, named) {
     if (!holders.length) return [need >= 2 ? "يكفي اثنين" : "يكفي واحد"];
     var lines = holders.map(function (n) {
       var car = inCar.indexOf(n) >= 0;
       if (n === ME) return car ? "بسيارتك" : "عليك، أشّر إذا حطيته بالسيارة";
+      if (named) return car ? "بالسيارة" : "للحين مو بالسيارة";
       return car ? "بسيارة " + n : "على " + n + "، للحين مو بالسيارة";
     });
     if (need >= 2 && holders.length < need) lines.push("يبي واحد بعد");
     return lines;
   }
 
-  function actionButton(li, text, aria, onClick) {
+  function actionButton(li, text, aria, onClick, cls) {
     li.classList.add("with-action");
-    var b = el("button", "skip", text);
+    var b = el("button", cls ? "skip " + cls : "skip", text);
     b.type = "button";
     b.setAttribute("aria-label", aria);
     b.addEventListener("click", onClick);
@@ -1669,16 +1693,21 @@
         settled = full;
       }
       strike = allIn;
-      var lines = statusLines(holders, inCar, need);
+      /* Taken by one other person and nothing left to take: their name at the end of the row. */
+      var named = !mine && full && holders.length === 1;
+      var lines = statusLines(holders, inCar, need, named);
       if (holders.length || !quiet) {
         lines.forEach(function (line) {
           body.appendChild(el("span", holders.length && line !== "يبي واحد بعد" ? "who has" : "who", line));
         });
       }
       if (mine && !mineIn) {
-        actionButton(li, "إلغاء", "ما بييب " + text, function () { toggleClaim(key, true); });
+        actionButton(li, "إلغاء", "ما بييب " + text, function () { toggleClaim(key, true); }, "claim cancel");
       } else if (!mine && !full) {
-        actionButton(li, "عليّ", "أنا بييب " + text, function () { toggleClaim(key, false); });
+        actionButton(li, "عليّ", "أنا بييب " + text, function () { toggleClaim(key, false); }, "claim");
+      } else if (named) {
+        li.classList.add("with-action");
+        li.appendChild(el("span", "taker", holders[0]));
       }
     }
     if (strike) li.classList.add("done");
@@ -1775,7 +1804,7 @@
 
     if (mine) {
       label.textContent = sec.name + " عليك";
-      var cancel = el("button", "small", "إلغاء");
+      var cancel = el("button", "claim cancel", "إلغاء");
       cancel.type = "button";
       cancel.addEventListener("click", function () { toggleClaim(key, true); });
       q.appendChild(cancel);
@@ -1784,7 +1813,7 @@
       label.textContent = sec.name + " على " + joinNames(holders);
     } else {
       label.textContent = sec.name + ": محد مسؤول ليلحين";
-      var take = el("button", "small", "عليّ");
+      var take = el("button", "claim", "عليّ");
       take.type = "button";
       take.setAttribute("aria-label", "أنا مسؤول " + sec.name);
       take.addEventListener("click", function () { toggleClaim(key, false); });
@@ -1839,10 +1868,11 @@
      roles nobody took, and items with fewer people on them than they need. The list is still
      built whole (so what you carry and what is not in a car yet keep counting) and the rest is
      only hidden. Every visit starts with the full list. */
-  var GAPS_ONLY = false;
+  var GAPS_ONLY = false, GAPS_NEXT = false;
   var GAP_VIEW = false;
   $("gapBtn").addEventListener("click", function () {
-    GAPS_ONLY = !GAPS_ONLY;
+    /* From «أغراضي الخاصة» it goes to the shared list, showing what is missing. */
+    if (!$("paneMine").hidden) { showPane("shared"); GAPS_ONLY = true; } else GAPS_ONLY = !GAPS_ONLY;
     render();
   });
   function isGap(key, need) {
@@ -1861,12 +1891,13 @@
     var btn = $("gapBtn");
     btn.hidden = n === 0;
     btn.setAttribute("aria-pressed", GAPS_ONLY ? "true" : "false");
-    /* Says what pressing it does, like «إظهار الكل» in «أغراضي الخاصة». */
-    btn.textContent = GAPS_ONLY ? "إظهار الكل" : "إظهار الناقص بس (" + n + ")";
+    btn.textContent = "الناقص " + n;
+    btn.setAttribute("aria-label", "اعرض الناقص بس: " + n + " محد قال عليه");
     $("gapNote").textContent = n ? "" : "كل الأغراض المشتركة والمسؤوليات لها أحد.";
     $("gapNote").hidden = n > 0;
+    /* The count is on the switch now, so the tab itself carries none. */
     $("sharedBadge").textContent = String(n);
-    $("sharedBadge").hidden = n === 0;
+    $("sharedBadge").hidden = true;
   }
   /* While only the missing show, a block with nothing missing left in it goes too. */
   function hideIfDone(block, selector) {
@@ -1877,6 +1908,7 @@
     if (!ME || !loaded) return;
     renderOwner();
     meName.textContent = ME;
+    $("kMe").textContent = "أنت: " + ME;
     list.textContent = "";
     sharedList.textContent = "";
     MINE = [];
@@ -2846,7 +2878,8 @@
     $("viewItems").classList.remove("editing");
     list.textContent = "";
     sharedList.textContent = "";
-    GAPS_ONLY = false;
+    GAPS_ONLY = GAPS_NEXT;
+    GAPS_NEXT = false;
     $("gapBtn").hidden = true;
     $("gapNote").hidden = true;
     $("sharedBadge").hidden = true;
@@ -2909,6 +2942,8 @@
     titleEl.classList.toggle("blank", !head);
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
     kBy.textContent = k && k.by ? "سواها " + k.by : "";
+    $("kMe").textContent = ME ? "أنت: " + ME : "";
+    $("kMe").hidden = !(CODE && k && ME && !away);
     kBy.hidden = !(CODE && k && k.by);
     $("shareBtn").hidden = !(CODE && k);
     $("backHome").hidden = !(sub || (CODE && !away));
@@ -3251,7 +3286,12 @@
         lsSet(LAST_KEY, JSON.stringify({ code: code, name: st.kashta ? st.kashta.name : "", gaps: gapsOf(st.catalog, st.shared) }));
       });
     },
-    open: function (code) { openKashta(code, true); },
+    /* gaps: open on «الناقص» (the main page's card says how many are missing). */
+    open: function (code, gaps) {
+      GAPS_NEXT = !!gaps;
+      if (gaps) showPane("shared");
+      openKashta(code, true);
+    },
     create: function () {
       showView("items");
       window.scrollTo(0, 0);
@@ -3528,7 +3568,7 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=28" defer></script>
+<script src="home/app.js?v=29" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */

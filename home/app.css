@@ -97,20 +97,16 @@ a.hm-link { color: inherit; text-decoration: none; -webkit-tap-highlight-color: 
 #hmTrack .ic { color: #fff; }
 #hmTrack.rec .s { color: #FFD3CD; font-weight: 600; }
 
-/* ---------- his last kashta, or making the first one ---------- */
-button.hm-last { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; }
-.hm-last > span { display: flex; flex-direction: column; min-width: 0; }
-.hm-last .k { color: var(--muted); font-size: 12px; }
-.hm-last .n { font-size: 17px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
-.hm-last .m { font-size: 15px; color: #8A5300; }
+/* ---------- his last kashta: one line under the date, before the weather ---------- */
+button.hm-last { display: flex; flex-direction: row; align-items: center; gap: 10px; width: 100%; min-height: 48px; margin: 0;
+  padding: 10px 14px; text-align: start; font-size: 15px; line-height: 1.3; }
+button.hm-last[hidden] { display: none; }
+.hm-last .k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hm-last .n { flex: 1 1 auto; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-last .m { flex: none; color: #8A5300; font-weight: 600; }
 :root[data-theme="dark"] .hm-last .m { color: #E3B25E; }
-:root[data-theme="dark"] .hm-last .m.ok, :root[data-theme="dark"] .hm-last.new .m { color: var(--muted); }
-.hm-last .m.ok { color: var(--muted); }
+.hm-last .m.ok, :root[data-theme="dark"] .hm-last .m.ok { color: var(--muted); font-weight: 400; }
 .hm-last svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
-button.hm-last.new { border: 1.5px solid var(--accent); }
-.hm-last.new .n { color: var(--accent); font-weight: 700; }
-.hm-last.new .m { color: var(--muted); }
-.hm-last.new svg { color: var(--accent); }
 
 /* ---------- the adhkar ---------- */
 .adhkar { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
