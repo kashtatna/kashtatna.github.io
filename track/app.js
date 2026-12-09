@@ -1748,6 +1748,8 @@
   /* Ask the phone to keep what is saved here (it may otherwise clear a site not opened for a while). */
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {}); } catch (e) {}
   paintLists();
+  /* Something came from his account (../sync.js): show it. */
+  window.addEventListener("kashta-sync", function () { if (VIEW === "home") paintLists(); paintMePick(); });
   quietFix();
   var live = load(K_LIVE, null), go = load(K_GO, null);
   function restoreGo(g) {

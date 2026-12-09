@@ -993,6 +993,10 @@
     });
   }
 
+  /* Trips that came from his account (sync.js): the list shows them. */
+  root.addEventListener("kashta-sync", function (e) {
+    if (e.detail && e.detail.keys.indexOf(TRIPS_KEY) >= 0 && MODE === "list") { loadTrips(); route(); }
+  });
   loadTrips();
   wire();
   wireTrips();

@@ -36,6 +36,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=3">
+<script src="sync.js?v=1"></script>
 <link rel="stylesheet" href="home/app.css?v=21">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
@@ -338,6 +339,44 @@
   .lk-copy { flex: none; padding: 6px 14px; border-radius: 999px; border: 1.5px solid var(--accent); background: transparent;
     color: var(--accent); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .lk-main:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+
+  /* «حسابي» (sync.js): first card of المزيد, and its sheet to make one or sign in. */
+  #viewLinks .acct { border: 2px solid var(--accent); background: var(--accent-soft); gap: 0; }
+  .acct-row { display: flex; gap: 12px; align-items: center; }
+  .acct-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
+  .acct-ic svg { width: 26px; height: 26px; }
+  .acct-row strong { display: block; font-size: 17px; }
+  .acct-row p { margin: 2px 0 0; font-size: 15px; }
+  .acct-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .acct-btns button { flex: 1 1 0; margin: 0; min-height: 44px; border-radius: 12px; font-weight: 700; }
+  .acct-btns .pri { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .acct-btns .sec { background: var(--surface); color: var(--accent); border-color: var(--accent); }
+  .acct-small { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+  .acct-ok { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--accent); font-weight: 700; margin-top: 8px; }
+  .acct-ok i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; display: inline-block; }
+  .acct-ok.wait { color: var(--muted); }
+  .acct-out { display: block; flex: none; width: auto; min-height: 0; padding: 0; margin-top: 10px; border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 12px; }
+  .acsheet { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; justify-content: center; }
+  .acsheet[hidden] { display: none; }
+  .acbox { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; background: var(--surface); color: var(--ink); border-radius: 20px 20px 0 0;
+    padding: 18px 18px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .acbox h3 { margin: 0 0 4px; font-size: 20px; }
+  .acbox .sub { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+  .acbox label { display: block; padding: 0; border: 0; min-height: 0; background: none; cursor: default; font-size: 15px; font-weight: 700; margin: 14px 0 6px; }
+  .acbox input.acname { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+  .acpin { position: relative; display: flex; gap: 10px; direction: ltr; justify-content: center; }
+  .acpin span { width: 52px; height: 56px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); display: grid; place-items: center; font-size: 28px; }
+  .acpin span.f { border-color: var(--accent); }
+  .acpin input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 17px; border: 0; padding: 0; margin: 0; caret-color: transparent; }
+  .acpin:focus-within span.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  .acbox .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+  .acbox .err { font-size: 12px; color: var(--danger, #B3261E); margin: 6px 0 0; font-weight: 700; }
+  :root[data-theme="dark"] .acbox .err { color: #FF8A80; }
+  .acbox ul.acwhat { list-style: disc; margin: 0; padding: 0; padding-inline-start: 20px; border: 0; background: none; border-radius: 0; font-size: 15px; }
+  .acbox ul.acwhat li { padding: 2px 0; border: 0; }
+  .acbox .go { display: block; width: 100%; margin-top: 18px; min-height: 48px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 700; }
+  .acbox .go:disabled { opacity: .6; }
+  .acbox .alt { display: block; width: 100%; margin-top: 10px; min-height: 44px; border: 0; background: none; color: var(--accent); font-size: 15px; }
   .card {
     display: flex;
     flex-direction: column;
@@ -1207,6 +1246,17 @@
   <section id="viewLinks" class="calc" hidden aria-labelledby="linksTitle" data-view="links">
     <div>
       <h2 id="linksTitle">المزيد</h2>
+    </div>
+    <!-- «حسابي»: optional; keeps this phone's paths, trips, kashtas and settings on every device (sync.js). -->
+    <div class="card acct" id="acctCard">
+      <div class="acct-row"><span class="acct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg></span><span><strong id="acctTitle">احفظ بياناتك بحساب</strong><p id="acctSub">مساراتك ورحلاتك وأماكنك تلقاها بأي جهاز</p></span></div>
+      <div class="acct-btns" id="acctBtns"><button type="button" class="pri" id="acctNew">سوّ حساب</button><button type="button" class="sec" id="acctHave">عندي حساب</button></div>
+      <p class="acct-small" id="acctNote">اختياري. بدون حساب كل شي يبقى بتلفونك مثل الحين.</p>
+      <div id="acctOn" hidden>
+        <span class="acct-ok" id="acctOk"><i></i><span id="acctWhen"></span></span>
+        <p class="acct-small" id="acctCounts"></p>
+        <button type="button" class="acct-out" id="acctOut">اطلع من الحساب بهالجهاز</button>
+      </div>
     </div>
     <!-- «غيّر الاسم» moved here from «كشتاتي»: it is rarely used (Abdullah, 9 Dec 2026). -->
     <div class="card" id="lkNameCard" hidden>
@@ -4201,6 +4251,164 @@
       navigator.serviceWorker.register("track/sw.js", { scope: "track/" }).catch(function () {});
     } catch (e) {}
   }
+</script>
+<div class="acsheet" id="acSheet" hidden>
+  <form class="acbox" id="acForm" role="dialog" aria-modal="true" aria-labelledby="acHead" novalidate>
+    <h3 id="acHead"></h3>
+    <p class="sub" id="acSub"></p>
+    <label for="acName">الاسم</label>
+    <input class="acname" id="acName" maxlength="30" autocomplete="username" autocapitalize="off" spellcheck="false">
+    <p class="err" id="acNameErr" hidden></p>
+    <label for="acPin" id="acPinLbl"></label>
+    <div class="acpin"><span></span><span></span><span></span><span></span><input id="acPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+    <p class="err" id="acPinErr" hidden></p>
+    <p class="hint" id="acHint"></p>
+    <div id="acWhat"><label>ينحفظ بالحساب</label><ul class="acwhat"><li>مساراتك وأماكنك بمساري</li><li>رحلاتك بخطط حق رحلتك</li><li>كشتاتك وآخر كشتة فتحتها</li><li>إعداداتك مثل الثيم وشكلك على الخريطة</li></ul></div>
+    <button type="submit" class="go" id="acGo"></button>
+    <button type="button" class="alt" id="acSwap"></button>
+    <button type="button" class="alt" id="acCancel">إلغاء</button>
+  </form>
+</div>
+<script>
+/* «حسابي» on المزيد: make an account or sign in, and what it says once signed in (sync.js). */
+(function () {
+  var A = window.KashtaAcct;
+  function $(id) { return document.getElementById(id); }
+  var card = $("acctCard"), sheet = $("acSheet");
+  if (!A) { card.hidden = true; return; }
+  var MODE = "new", BUSY = false, toastT = 0;
+  function toast(t) { var e = $("toast"); e.textContent = t; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { e.hidden = true; }, 3800); }
+
+  function ago(t) {
+    if (!t) return "";
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "انحفظ الحين";
+    if (m === 1) return "انحفظ قبل دقيقة";
+    if (m === 2) return "انحفظ قبل دقيقتين";
+    if (m < 60) return "انحفظ قبل " + m + (m <= 10 ? " دقايق" : " دقيقة");
+    var h = Math.round(m / 60);
+    if (h === 1) return "انحفظ قبل ساعة";
+    if (h === 2) return "انحفظ قبل ساعتين";
+    if (h < 24) return "انحفظ قبل " + h + (h <= 10 ? " ساعات" : " ساعة");
+    var d = Math.round(h / 24);
+    return d === 1 ? "انحفظ أمس" : "انحفظ قبل " + d + (d <= 10 ? " أيام" : " يوم");
+  }
+  function many(n, one, two, few, lots) { return n === 1 ? one : n === 2 ? two : n + " " + (n <= 10 ? few : lots); }
+  function paint() {
+    var st = A.state();
+    var on = !!st;
+    $("acctBtns").hidden = on; $("acctNote").hidden = on; $("acctOn").hidden = !on;
+    if (!on) {
+      $("acctTitle").textContent = "احفظ بياناتك بحساب";
+      $("acctSub").textContent = "مساراتك ورحلاتك وأماكنك تلقاها بأي جهاز";
+      return;
+    }
+    $("acctTitle").textContent = "حسابك: " + st.name;
+    $("acctSub").textContent = "بياناتك محفوظة وتلقاها بأي جهاز";
+    var ok = $("acctOk");
+    var wait = st.busy || st.waiting || st.failed || !st.at;
+    ok.classList.toggle("wait", wait);
+    $("acctWhen").textContent = st.busy ? "يحفظ الحين…" : (st.waiting || !st.at) ? (navigator.onLine === false ? "فيه تغييرات تنحفظ أول ما يصير فيه نت" : "فيه تغييرات تنتظر الحفظ") : st.failed ? "ما قدرت أحفظ، بحاول مرة ثانية" : ago(st.at);
+    var c = A.counts(), parts = [];
+    parts.push(c.tracks ? many(c.tracks, "مسار واحد", "مسارين", "مسارات", "مسار") : "ما فيه مسارات");
+    if (c.trips) parts.push(many(c.trips, "رحلة وحدة", "رحلتين", "رحلات", "رحلة"));
+    if (c.marks) parts.push(many(c.marks, "مكان واحد", "مكانين", "أماكن", "مكان"));
+    if (c.kashtas) parts.push(many(c.kashtas, "كشتة وحدة", "كشتتين", "كشتات", "كشتة"));
+    $("acctCounts").textContent = parts.join("، ") + "، وإعداداتك";
+  }
+  A.watch(paint);
+  setInterval(function () { if (!card.offsetParent) return; paint(); }, 30000);
+  paint();
+
+  function pinBoxes() {
+    var v = $("acPin").value, sp = sheet.querySelectorAll(".acpin span");
+    for (var i = 0; i < sp.length; i++) {
+      sp[i].textContent = i < v.length ? "•" : "";
+      sp[i].classList.toggle("f", i < v.length);
+      sp[i].classList.toggle("cur", i === Math.min(v.length, 3));
+    }
+  }
+  function err(id, t) { $(id).textContent = t || ""; $(id).hidden = !t; }
+  function setMode(m) {
+    MODE = m;
+    var neu = m === "new";
+    $("acHead").textContent = neu ? "سوّ حساب" : "دخول لحسابك";
+    $("acSub").textContent = neu ? "اختار اسم ورقم سري، وبأي جهاز ثاني تكتبهم وتلقى بياناتك." : "اكتب نفس الاسم والرقم اللي سويت فيهم الحساب.";
+    $("acPinLbl").textContent = neu ? "رقم سري من أربعة أرقام" : "الرقم السري";
+    $("acHint").textContent = neu ? "لا تنساه، ما نقدر نرجعه لك." : "بياناتك اللي بهالجهاز تنضم مع الحساب، ما ينمسح شي.";
+    $("acWhat").hidden = !neu;
+    $("acGo").textContent = neu ? "سوّ الحساب" : "دخول";
+    $("acSwap").textContent = neu ? "عندي حساب، أبي أدخل" : "ما عندي حساب، أبي أسوي";
+    $("acName").setAttribute("autocomplete", neu ? "off" : "username");
+    err("acNameErr"); err("acPinErr");
+  }
+  function open(m) {
+    setMode(m);
+    if (!$("acName").value) { try { $("acName").value = localStorage.getItem("kashta-group-name") || ""; } catch (e) {} }
+    $("acPin").value = ""; pinBoxes();
+    sheet.hidden = false;
+    setTimeout(function () { ($("acName").value ? $("acPin") : $("acName")).focus(); }, 50);
+  }
+  function close() { if (!BUSY) sheet.hidden = true; }
+  $("acctNew").addEventListener("click", function () { open("new"); });
+  $("acctHave").addEventListener("click", function () { open("login"); });
+  $("acSwap").addEventListener("click", function () { setMode(MODE === "new" ? "login" : "new"); });
+  $("acCancel").addEventListener("click", close);
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) close(); });
+  $("acPin").addEventListener("input", function () {
+    var v = this.value.replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/\D/g, "").slice(0, 4);
+    if (v !== this.value) this.value = v;
+    err("acPinErr"); pinBoxes();
+  });
+  $("acPin").addEventListener("focus", pinBoxes);
+  $("acName").addEventListener("input", function () { err("acNameErr"); });
+
+  $("acForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (BUSY) return;
+    var name = $("acName").value.replace(/\s+/g, " ").trim(), pin = $("acPin").value;
+    var bad = false;
+    if (!name) { err("acNameErr", "اكتب اسم"); bad = true; }
+    if (!/^[0-9]{4}$/.test(pin)) { err("acPinErr", "الرقم السري أربعة أرقام"); bad = true; }
+    if (bad) return;
+    if (navigator.onLine === false) { err("acPinErr", "تحتاج نت عشان " + (MODE === "new" ? "تسوي الحساب" : "تدخل")); return; }
+    BUSY = true; $("acGo").disabled = true;
+    $("acGo").textContent = MODE === "new" ? "يسوي الحساب…" : "يدخل…";
+    (MODE === "new" ? A.create(name, pin) : A.login(name, pin)).then(function (res) {
+      BUSY = false; $("acGo").disabled = false; setMode(MODE);
+      if (!res.ok) {
+        if (res.reason === "taken") err("acNameErr", "هالاسم مأخوذ، اختار غيره");
+        else if (res.reason === "name") err("acNameErr", "اكتب اسم");
+        else if (res.reason === "pin") err("acPinErr", "الرقم السري أربعة أرقام");
+        else if (res.reason === "locked") err("acPinErr", "غلط واجد، جرب بعد " + (res.wait > 1 ? res.wait + " دقيقة" : "دقيقة"));
+        else err("acPinErr", "الاسم أو الرقم السري غلط" + (res.left === 1 ? "، باقي لك محاولة وحدة" : res.left === 2 ? "، باقي لك محاولتين" : ""));
+        return;
+      }
+      sheet.hidden = true;
+      $("acPin").value = "";
+      paint();
+      toast(MODE === "new" ? "انسوى حسابك، بياناتك تنحفظ فيه" : res.changed ? "دخلت، ونزلت بياناتك" : "دخلت حسابك");
+      if (MODE !== "new" && res.changed) setTimeout(function () { location.reload(); }, 1200);
+    }, function (e) {
+      BUSY = false; $("acGo").disabled = false; setMode(MODE);
+      err("acPinErr", /unknown call/.test(String(e && e.message)) ? "الحسابات للحين تجهز، جرب بعد شوي" : "ما قدرت أوصل، تأكد من النت وجرب مرة ثانية");
+    });
+  });
+
+  $("acctOut").addEventListener("click", function () {
+    var b = this;
+    if (!b.classList.contains("sure")) {
+      b.classList.add("sure"); b.textContent = "متأكد؟ بياناتك تبقى بهالجهاز وبالحساب";
+      setTimeout(function () { b.classList.remove("sure"); b.textContent = "اطلع من الحساب بهالجهاز"; }, 4000);
+      return;
+    }
+    A.logout(); b.classList.remove("sure"); b.textContent = "اطلع من الحساب بهالجهاز";
+    paint(); toast("طلعت من الحساب، بياناتك باقية بهالجهاز");
+  });
+
+  window.addEventListener("kashta-sync", function () { paint(); });
+})();
 </script>
 </body>
 </html>
