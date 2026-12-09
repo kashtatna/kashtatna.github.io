@@ -203,6 +203,63 @@
     .wx .gear { animation-duration: 4s; }
   }
 
+
+  /* «راقب الجو»: a row for each place and days, coloured by its worst box (Abdullah, 9 Dec 2026). */
+  .wx .wt { gap: 0; padding: 16px; }
+  .wx .wt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .wx button.wt-add { border: 1.5px solid var(--accent); color: var(--accent); background: transparent; border-radius: 999px;
+    padding: 4px 16px; min-height: 40px; font-weight: 600; }
+  .wx .wt-note { margin: 6px 0 2px; font-size: 12px; color: var(--muted); }
+  .wx .wt-empty { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
+  .wx .wt-row { position: relative; border-radius: 14px; padding: 12px 14px 10px; margin-top: 10px; border: 1.5px solid transparent; cursor: pointer; }
+  .wx .wt-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wx .wt-row.l0 { background: var(--l0-bg); } .wx .wt-row.l1 { background: var(--l1-bg); } .wx .wt-row.l2 { background: var(--l2-bg); }
+  .wx .wt-row.l3 { background: var(--l3-bg); } .wx .wt-row.l4 { background: var(--l4-bg); }
+  .wx .wt-row.lg { background: color-mix(in srgb, var(--bg) 70%, var(--surface)); border-color: var(--line); cursor: default; }
+  .wx .wt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .wx .wt-who { min-width: 0; }
+  .wx .wt-city { font-size: 17px; font-weight: 700; }
+  .wx .wt-when { font-size: 12px; color: var(--muted); }
+  .wx .wt-verd { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .wx .l0 .wt-verd, .wx .l0 .wt-why { color: var(--l0-ink); } .wx .l1 .wt-verd, .wx .l1 .wt-why { color: var(--l1-ink); }
+  .wx .l2 .wt-verd, .wx .l2 .wt-why { color: var(--l2-ink); } .wx .l3 .wt-verd, .wx .l3 .wt-why { color: var(--l3-ink); }
+  .wx .l4 .wt-verd, .wx .l4 .wt-why { color: var(--l4-ink); }
+  .wx .lg .wt-verd { color: var(--muted); font-weight: 600; }
+  .wx .lg .wt-why { color: var(--muted); }
+  .wx .wt-chg { display: inline-block; font-size: 12px; font-weight: 600; padding: 0 8px; border-radius: 999px; background: var(--ink); color: var(--surface);
+    margin-inline-start: 6px; vertical-align: 2px; }
+  .wx .wt-days { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .wx .wt-d { flex: 1 1 0; min-width: 44px; max-width: 64px; text-align: center; }
+  .wx .wt-box { height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; }
+  .wx .wt-box.c0 { background: var(--c0); } .wx .wt-box.c1 { background: var(--c1); color: #0B2A16; }
+  .wx .wt-box.c2 { background: var(--c2); color: #3A2A00; } .wx .wt-box.c3 { background: var(--c3); color: #3A1A00; }
+  .wx .wt-box.c4 { background: var(--c4); } .wx .wt-box.cg { background: var(--line); color: var(--muted); }
+  .wx .wt-dl { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wx .wt-why { margin: 8px 0 0; font-size: 12px; }
+  .wx button.wt-del { display: block; margin: 4px 0 0 auto; min-height: 32px; padding: 0 2px; border: 0; background: none;
+    color: var(--muted); font-size: 12px; text-decoration: underline; }
+  .wx button.wt-plan { width: 100%; margin-top: 12px; min-height: 46px; border-radius: 12px; border: 1.5px solid var(--accent);
+    color: var(--accent); background: transparent; font-weight: 600; }
+  .wx .wt-dim { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 20; }
+  .wx .wt-sheet { position: fixed; inset-inline: 0; bottom: 0; z-index: 21; max-width: 560px; margin: 0 auto; max-height: 88vh; overflow-y: auto;
+    background: var(--surface); border-radius: 22px 22px 0 0; padding: 10px 16px calc(18px + env(safe-area-inset-bottom)); }
+  .wx .wt-dim[hidden], .wx .wt-sheet[hidden] { display: none; }
+  .wx .wt-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
+  .wx .wt-sheet h3 { font-size: 20px; margin: 4px 0 6px; text-align: center; }
+  .wx .wt-lbl { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+  .wx .wt-two { display: flex; gap: 10px; }
+  .wx .wt-two > div { flex: 1; min-width: 0; }
+  .wx .wt-two input { width: 100%; min-width: 0; min-height: 48px; font: inherit; font-size: 17px; padding: 4px 10px; border-radius: 10px;
+    border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
+  .wx .wt-dw { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+  .wx .wt-err { margin: 10px 0 0; color: var(--c4); font-size: 15px; }
+  .wx button.wt-main { width: 100%; margin-top: 16px; min-height: 52px; border-radius: 14px; border: 0; background: var(--accent);
+    color: var(--on-accent); font-size: 17px; font-weight: 700; }
+  .wx .wt-or { text-align: center; color: var(--muted); font-size: 12px; margin: 14px 0 6px; }
+  .wx .wt-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .wx button.wt-chip { border-radius: 999px; min-height: 38px; padding: 4px 14px; }
+  .wx button.wt-cancel { display: block; margin: 14px auto 0; font-size: 15px; min-height: 36px; }
+
   /* On the main page, its own rules for buttons and .strip must not leak in. */
   .wx button { flex: none; }
   .wx .strip { position: static; z-index: auto; margin: 0; background: none; border: 0; flex-direction: row; }

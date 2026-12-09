@@ -6,7 +6,7 @@
   "use strict";
   /* Where this file lives, so the map library loads from here on any page. */
   var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/[^/]*$/, "");
-  var TEMPLATE = "  <div class=\"wx-tabs\" role=\"tablist\" aria-label=\"حالة الجو\">\n    <button type=\"button\" class=\"wx-tab\" role=\"tab\" id=\"wx-tabCheck\" aria-controls=\"wx-viewCheck\" aria-selected=\"true\">التوقع</button>\n    <button type=\"button\" class=\"wx-tab\" role=\"tab\" id=\"wx-tabMap\" aria-controls=\"wx-viewMap\" aria-selected=\"false\">الخريطة</button>\n  </div>\n<div id=\"wx-viewCheck\" class=\"view\" role=\"tabpanel\" aria-labelledby=\"wx-tabCheck\">\n  <div class=\"sum\" id=\"wx-sum\"><span class=\"sum-ic\" id=\"wx-sumIc\" aria-hidden=\"true\"></span><div class=\"sum-txt\" aria-live=\"polite\"><p class=\"sum-l\">وين بتكشت؟</p><p class=\"sum-t\" id=\"wx-sumText\"></p><p class=\"sum-w\" id=\"wx-sumWhen\"></p></div><button type=\"button\" class=\"sum-b\" id=\"wx-change\" aria-expanded=\"false\" aria-controls=\"wx-form\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg><span id=\"wx-changeText\">غيّر المكان أو الوقت</span></button></div>\n  <div class=\"card\" id=\"wx-form\" hidden>\n    <h2 class=\"mini\">وين؟</h2>\n    <span class=\"sel placesel\"><select id=\"wx-place\" aria-label=\"المكان\"></select></span>\n    <div class=\"acts\">\n      <button type=\"button\" id=\"wx-meBtn\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"6.5\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"currentColor\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3\"/></svg><span id=\"wx-meText\">موقعي الحين</span></button>\n      <button type=\"button\" id=\"wx-pickBtn\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg><span>من الخريطة</span></button>\n      <button type=\"button\" id=\"wx-compareBtn\" aria-pressed=\"false\" aria-label=\"قارن المناطق\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 20V11M12 20V4M19 20v-6\"/></svg><span>قارن الكل</span></button>\n    </div>\n    <form class=\"search\" id=\"wx-searchForm\" role=\"search\">\n      <input type=\"search\" id=\"wx-q\" placeholder=\"اسم مكان أو إحداثية\" enterkeyhint=\"search\" autocomplete=\"off\" aria-label=\"اسم المكان\">\n      <button type=\"submit\">دوّر</button>\n    </form>\n    <div class=\"results\" id=\"wx-results\" hidden></div>\n    <div class=\"placebar\" id=\"wx-placeBar\" hidden></div>\n    <h2 class=\"mini\">متى؟</h2>\n    <div class=\"quick\" id=\"wx-quick\" role=\"group\" aria-label=\"وقت سريع\">\n      <button type=\"button\" data-q=\"now\" aria-pressed=\"false\">الحين</button><button type=\"button\" data-q=\"tonight\" aria-pressed=\"false\">الليلة</button>\n      <button type=\"button\" data-q=\"tomorrow\" aria-pressed=\"false\">باجر</button>\n      <button type=\"button\" data-q=\"weekend\" aria-pressed=\"false\">الويكند</button>\n    </div>\n    <div class=\"when\">\n      <span class=\"lab\" id=\"wx-labFrom\">من</span>\n      <span class=\"sel\"><select id=\"wx-day\" aria-labelledby=\"wx-labFrom\"></select></span>\n      <span class=\"sel\"><select id=\"wx-from\" aria-label=\"ساعة البداية\"></select></span>\n      <span class=\"lab\" id=\"wx-labTo\">لين</span>\n      <span class=\"sel\"><select id=\"wx-toDay\" aria-labelledby=\"wx-labTo\"></select></span>\n      <span class=\"sel\"><select id=\"wx-to\" aria-label=\"ساعة النهاية\"></select></span>\n    </div>\n    <p class=\"note\" id=\"wx-span\"></p>\n  </div>\n\n  <div id=\"wx-out\" class=\"view\" aria-live=\"polite\"></div>\n\n  <div class=\"foot\">\n    <p class=\"src\"><span id=\"wx-updated\"></span> <button type=\"button\" class=\"linkish\" id=\"wx-refresh\" hidden>حدّث</button></p>\n    <p class=\"src\">مصدر البيانات:</p>\n    <p class=\"src\" dir=\"ltr\" lang=\"en\"><a href=\"https://open-meteo.com/\" rel=\"noopener\">Open-Meteo</a> · <a href=\"https://atmosphere.copernicus.eu/\" rel=\"noopener\">Copernicus CAMS</a> · <a href=\"https://www.openstreetmap.org/copyright\" rel=\"noopener\">OpenStreetMap</a></p>\n  </div>\n</div>\n\n<section id=\"wx-viewMap\" class=\"view\" role=\"tabpanel\" aria-labelledby=\"wx-tabMap\" hidden>\n  <div class=\"layers\" id=\"wx-layers\" role=\"group\" aria-label=\"طبقة الخريطة\">\n    <button type=\"button\" data-o=\"rain\" aria-pressed=\"true\">المطر والرعد</button>\n    <button type=\"button\" data-o=\"clouds\" aria-pressed=\"false\">الغيوم</button>\n    <button type=\"button\" data-o=\"wind\" aria-pressed=\"false\">الهوا</button>\n  </div>\n  <p class=\"note\" id=\"wx-mapWhere\"></p>\n  <div class=\"mapbox\"><iframe id=\"wx-map\" title=\"خريطة المطر والغيوم\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen></iframe></div>\n  \n</section>\n<div class=\"picker\" id=\"wx-picker\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wx-pickTitle\" hidden>\n<div class=\"pk-head\">\n  <h2 id=\"wx-pickTitle\">اختار مكان الكشتة</h2>\n  <button type=\"button\" class=\"pk-close\" id=\"wx-pickClose\" aria-label=\"سكّر الخريطة\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button>\n</div>\n<div class=\"pk-map\" id=\"wx-pickMap\" dir=\"ltr\"></div>\n<div class=\"pk-foot\"><button type=\"button\" class=\"pk-ok\" id=\"wx-pickOk\" disabled>اعتمد هالمكان</button></div>\n</div>\n<div id=\"wx-toast\" class=\"toast\" role=\"status\" aria-live=\"polite\" hidden></div>\n";
+  var TEMPLATE = "  <div class=\"wx-tabs\" role=\"tablist\" aria-label=\"حالة الجو\">\n    <button type=\"button\" class=\"wx-tab\" role=\"tab\" id=\"wx-tabCheck\" aria-controls=\"wx-viewCheck\" aria-selected=\"true\">التوقع</button>\n    <button type=\"button\" class=\"wx-tab\" role=\"tab\" id=\"wx-tabMap\" aria-controls=\"wx-viewMap\" aria-selected=\"false\">الخريطة</button>\n  </div>\n<div id=\"wx-viewCheck\" class=\"view\" role=\"tabpanel\" aria-labelledby=\"wx-tabCheck\">\n  <div class=\"sum\" id=\"wx-sum\"><span class=\"sum-ic\" id=\"wx-sumIc\" aria-hidden=\"true\"></span><div class=\"sum-txt\" aria-live=\"polite\"><p class=\"sum-l\">وين بتكشت؟</p><p class=\"sum-t\" id=\"wx-sumText\"></p><p class=\"sum-w\" id=\"wx-sumWhen\"></p></div><button type=\"button\" class=\"sum-b\" id=\"wx-change\" aria-expanded=\"false\" aria-controls=\"wx-form\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg><span id=\"wx-changeText\">غيّر المكان أو الوقت</span></button></div>\n  <div class=\"card\" id=\"wx-form\" hidden>\n    <h2 class=\"mini\">وين؟</h2>\n    <span class=\"sel placesel\"><select id=\"wx-place\" aria-label=\"المكان\"></select></span>\n    <div class=\"acts\">\n      <button type=\"button\" id=\"wx-meBtn\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><circle cx=\"12\" cy=\"12\" r=\"6.5\"/><circle cx=\"12\" cy=\"12\" r=\"2\" fill=\"currentColor\"/><path d=\"M12 2v3M12 19v3M2 12h3M19 12h3\"/></svg><span id=\"wx-meText\">موقعي الحين</span></button>\n      <button type=\"button\" id=\"wx-pickBtn\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z\"/><circle cx=\"12\" cy=\"9.5\" r=\"2.5\"/></svg><span>من الخريطة</span></button>\n      <button type=\"button\" id=\"wx-compareBtn\" aria-pressed=\"false\" aria-label=\"قارن المناطق\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M5 20V11M12 20V4M19 20v-6\"/></svg><span>قارن الكل</span></button>\n    </div>\n    <form class=\"search\" id=\"wx-searchForm\" role=\"search\">\n      <input type=\"search\" id=\"wx-q\" placeholder=\"اسم مكان أو إحداثية\" enterkeyhint=\"search\" autocomplete=\"off\" aria-label=\"اسم المكان\">\n      <button type=\"submit\">دوّر</button>\n    </form>\n    <div class=\"results\" id=\"wx-results\" hidden></div>\n    <div class=\"placebar\" id=\"wx-placeBar\" hidden></div>\n    <h2 class=\"mini\">متى؟</h2>\n    <div class=\"quick\" id=\"wx-quick\" role=\"group\" aria-label=\"وقت سريع\">\n      <button type=\"button\" data-q=\"now\" aria-pressed=\"false\">الحين</button><button type=\"button\" data-q=\"tonight\" aria-pressed=\"false\">الليلة</button>\n      <button type=\"button\" data-q=\"tomorrow\" aria-pressed=\"false\">باجر</button>\n      <button type=\"button\" data-q=\"weekend\" aria-pressed=\"false\">الويكند</button>\n    </div>\n    <div class=\"when\">\n      <span class=\"lab\" id=\"wx-labFrom\">من</span>\n      <span class=\"sel\"><select id=\"wx-day\" aria-labelledby=\"wx-labFrom\"></select></span>\n      <span class=\"sel\"><select id=\"wx-from\" aria-label=\"ساعة البداية\"></select></span>\n      <span class=\"lab\" id=\"wx-labTo\">لين</span>\n      <span class=\"sel\"><select id=\"wx-toDay\" aria-labelledby=\"wx-labTo\"></select></span>\n      <span class=\"sel\"><select id=\"wx-to\" aria-label=\"ساعة النهاية\"></select></span>\n    </div>\n    <p class=\"note\" id=\"wx-span\"></p>\n  </div>\n\n  <div id=\"wx-out\" class=\"view\" aria-live=\"polite\"></div>\n\n  <div class=\"card wt\" id=\"wx-watch\">\n    <div class=\"wt-head\"><h2>راقب الجو</h2><button type=\"button\" class=\"wt-add\" id=\"wx-wAdd\">+ أضف</button></div>\n    <p class=\"wt-note\">من 5 المغرب أول يوم لين 4 العصر يوم الرجعة. كل مربع من المغرب للمغرب اللي بعده، واللون حسب أسوأ مربع.</p>\n    <div class=\"wt-list\" id=\"wx-wList\"></div>\n    <button type=\"button\" class=\"wt-plan\" id=\"wx-wPlan\" hidden>من خطتي</button>\n  </div>\n\n  <div class=\"foot\">\n    <p class=\"src\"><span id=\"wx-updated\"></span> <button type=\"button\" class=\"linkish\" id=\"wx-refresh\" hidden>حدّث</button></p>\n    <p class=\"src\">مصدر البيانات:</p>\n    <p class=\"src\" dir=\"ltr\" lang=\"en\"><a href=\"https://open-meteo.com/\" rel=\"noopener\">Open-Meteo</a> · <a href=\"https://atmosphere.copernicus.eu/\" rel=\"noopener\">Copernicus CAMS</a> · <a href=\"https://www.openstreetmap.org/copyright\" rel=\"noopener\">OpenStreetMap</a></p>\n  </div>\n</div>\n\n<section id=\"wx-viewMap\" class=\"view\" role=\"tabpanel\" aria-labelledby=\"wx-tabMap\" hidden>\n  <div class=\"layers\" id=\"wx-layers\" role=\"group\" aria-label=\"طبقة الخريطة\">\n    <button type=\"button\" data-o=\"rain\" aria-pressed=\"true\">المطر والرعد</button>\n    <button type=\"button\" data-o=\"clouds\" aria-pressed=\"false\">الغيوم</button>\n    <button type=\"button\" data-o=\"wind\" aria-pressed=\"false\">الهوا</button>\n  </div>\n  <p class=\"note\" id=\"wx-mapWhere\"></p>\n  <div class=\"mapbox\"><iframe id=\"wx-map\" title=\"خريطة المطر والغيوم\" referrerpolicy=\"strict-origin-when-cross-origin\" allowfullscreen></iframe></div>\n  \n</section>\n<div class=\"picker\" id=\"wx-picker\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wx-pickTitle\" hidden>\n<div class=\"pk-head\">\n  <h2 id=\"wx-pickTitle\">اختار مكان الكشتة</h2>\n  <button type=\"button\" class=\"pk-close\" id=\"wx-pickClose\" aria-label=\"سكّر الخريطة\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 6l12 12M18 6L6 18\"/></svg></button>\n</div>\n<div class=\"pk-map\" id=\"wx-pickMap\" dir=\"ltr\"></div>\n<div class=\"pk-foot\"><button type=\"button\" class=\"pk-ok\" id=\"wx-pickOk\" disabled>اعتمد هالمكان</button></div>\n</div>\n<div class=\"wt-dim\" id=\"wx-wDim\" hidden></div>\n<div class=\"wt-sheet\" id=\"wx-wSheet\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"wx-wTitle\" hidden>\n  <div class=\"wt-grab\" aria-hidden=\"true\"></div>\n  <h3 id=\"wx-wTitle\">راقب جو مكان</h3>\n  <label class=\"wt-lbl\" for=\"wx-wPlace\">وين؟</label>\n  <span class=\"sel placesel\"><select id=\"wx-wPlace\"></select></span>\n  <div class=\"wt-two\">\n    <div><label class=\"wt-lbl\" for=\"wx-wFrom\">من</label><input type=\"date\" id=\"wx-wFrom\"><p class=\"wt-dw\" id=\"wx-wFromW\"></p></div>\n    <div><label class=\"wt-lbl\" for=\"wx-wTo\">لين</label><input type=\"date\" id=\"wx-wTo\"><p class=\"wt-dw\" id=\"wx-wToW\"></p></div>\n  </div>\n  <p class=\"wt-err\" id=\"wx-wErr\" role=\"alert\" hidden></p>\n  <button type=\"button\" class=\"wt-main\" id=\"wx-wOk\">أضفه للمراقبة</button>\n  <div id=\"wx-wTrips\" hidden><p class=\"wt-or\">أو خذها من رحلة بخطتك</p><div class=\"wt-chips\" id=\"wx-wChips\"></div></div>\n  <button type=\"button\" class=\"linkish wt-cancel\" id=\"wx-wCancel\">إلغاء</button>\n</div>\n<div id=\"wx-toast\" class=\"toast\" role=\"status\" aria-live=\"polite\" hidden></div>\n";
   var LOADING = "<div class=\"card loading\" role=\"status\"><svg class=\"gear\" viewBox=\"0 0 100 100\" aria-hidden=\"true\" focusable=\"false\"><path fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linejoin=\"round\" fill-rule=\"evenodd\" d=\"M41.9 14.92L43.88 6.43A44 44 0 0 1 56.12 6.43L58.1 14.92A36 36 0 0 1 69.08 19.47L76.48 14.86A44 44 0 0 1 85.14 23.52L80.53 30.92A36 36 0 0 1 85.08 41.9L93.57 43.88A44 44 0 0 1 93.57 56.12L85.08 58.1A36 36 0 0 1 80.53 69.08L85.14 76.48A44 44 0 0 1 76.48 85.14L69.08 80.53A36 36 0 0 1 58.1 85.08L56.12 93.57A44 44 0 0 1 43.88 93.57L41.9 85.08A36 36 0 0 1 30.92 80.53L23.52 85.14A44 44 0 0 1 14.86 76.48L19.47 69.08A36 36 0 0 1 14.92 58.1L6.43 56.12A44 44 0 0 1 6.43 43.88L14.92 41.9A36 36 0 0 1 19.47 30.92L14.86 23.52A44 44 0 0 1 23.52 14.86L30.92 19.47A36 36 0 0 1 41.9 14.92ZM65 50 A15 15 0 1 0 35 50 A15 15 0 1 0 65 50 Z\"/></svg><span>نجيب حالة الجو…</span></div>";
 
   function mount(root) {
@@ -264,6 +264,7 @@
         syncWhen();
       }
       loadFixed();
+      loadWatch(true);
       if (S.place === "pt" && S.pt) loadPt(true);
     }
 
@@ -715,6 +716,286 @@
       toastTimer = setTimeout(function () { t.hidden = true; }, 5000);
     }
 
+    /* ---------- «راقب الجو» (Abdullah, 9 Dec 2026) ----------
+       A list under the forecast: a place and the days of a coming kashta, one coloured box for
+       each evening, from 5 in the evening of the first day to 4 in the afternoon of the day they
+       go home. The row takes the colour of its worst box, and says «تغيّر» when a box moved
+       since he last opened it. Kept on this phone (kashta-wxwatch); a period that is over goes. */
+    var WATCH_KEY = "kashta-wxwatch", MAX_WATCH = 20, W_START = 17, W_END = 16, W_NIGHTS = 14;
+    var WATCH = (function () {
+      try {
+        var list = JSON.parse(lsGet(WATCH_KEY) || "[]"), ok = /^\d{4}-\d{2}-\d{2}$/;
+        return (Array.isArray(list) ? list : []).filter(function (w) {
+          return w && typeof w.name === "string" && isFinite(w.lat) && isFinite(w.lon) && ok.test(w.from) && ok.test(w.to) && w.to > w.from;
+        }).map(function (w) {
+          return { id: String(w.id || Math.random().toString(36).slice(2, 9)), name: w.name.slice(0, 40), lat: +w.lat, lon: +w.lon,
+            pid: typeof w.pid === "string" ? w.pid : null, from: w.from, to: w.to, seen: Array.isArray(w.seen) ? w.seen : null };
+        });
+      } catch (e) { return []; }
+    })();
+    var WD = {}, WERR = false, wSeq = 0;
+    function storeWatch() { lsSet(WATCH_KEY, JSON.stringify(WATCH)); }
+    function wKey(w) { return w.lat + "," + w.lon; }
+    /* Over once 4 in the afternoon of the last day has passed. */
+    function wOver(w) {
+      var now = kNow(), today = isoDay(now);
+      return w.to < today || (w.to === today && now.getUTCHours() >= W_END);
+    }
+    /* The forecast reaches the first box when the first evening is at most 14 days away. */
+    function wFar(w) { return daysBetween(S.today, w.from) > W_NIGHTS; }
+    function dateWord(iso, month) {
+      var d = new Date(iso + "T00:00:00Z");
+      return WX.dayName(iso) + " " + d.getUTCDate() + (month ? " " + MONTHS[d.getUTCMonth()] : "");
+    }
+    function wWhen(w) { return "من " + dateWord(w.from) + " المغرب لين " + dateWord(w.to) + " العصر"; }
+    /* The boxes: evening to evening, the last one to 4 in the afternoon. null where the forecast
+       does not reach yet. */
+    function wBoxes(w, data) {
+      var n = daysBetween(w.from, w.to), boxes = [];
+      for (var k = 0; k < n; k++) {
+        var eve = addDays(w.from, k), a = daysBetween(S.today, eve) * 24 + W_START, b = a + 23;
+        var label = eve === S.today ? "الليلة" : WX.dayName(eve);
+        if (b < 0) continue;   /* already behind us */
+        if (!data || b > data.hours.length - 1) { boxes.push({ label: label, eve: eve, x: null }); continue; }
+        var h = data.hours.slice(Math.max(0, a), b + 1), r = h.map(WX.rateHour), x = WX.overall(r);
+        x.reasons = WX.reasons(h, r, true, dayWordIso);
+        boxes.push({ label: label, eve: eve, x: x });
+      }
+      return boxes;
+    }
+    function wSig(boxes) { return boxes.map(function (bx) { return bx.x ? bx.x.level : null; }); }
+    /* A box he has seen whose colour moved since. Boxes that only now came in range just join. */
+    function wChanged(w, sig) {
+      var seen = w.seen || [], moved = false, add = false;
+      sig.forEach(function (l, i) {
+        if (l === null) return;
+        if (seen[i] === null || seen[i] === undefined) { add = true; return; }
+        if (seen[i] !== l) moved = true;
+      });
+      if (!moved && (add || !w.seen)) {
+        w.seen = sig.map(function (l, i) { return l === null ? (seen[i] === undefined ? null : seen[i]) : l; });
+        storeWatch();
+      }
+      return moved;
+    }
+    function renderWatch() {
+      var before = WATCH.length;
+      WATCH = WATCH.filter(function (w) { return !wOver(w); });
+      if (WATCH.length !== before) storeWatch();
+      WATCH.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+      $("wPlan").hidden = !planTrips().length;
+      var list = $("wList");
+      if (!WATCH.length) {
+        list.innerHTML = '<p class="wt-empty">ما فيه شي تراقبه. اضغط «+ أضف» وحط المكان والأيام، ونقولك شلون الجو أول ما يوصله التوقع.</p>';
+        return;
+      }
+      list.innerHTML = WATCH.map(function (w) {
+        var head = '<div class="wt-top"><div class="wt-who"><span class="wt-city">' + esc(w.name) + "</span>";
+        var when = '<div class="wt-when">' + esc(wWhen(w)) + "</div></div>";
+        var del = '<button type="button" class="wt-del" data-del="' + esc(w.id) + '" aria-label="شيل ' + esc(w.name) + ' من المراقبة">شيلها</button>';
+        if (wFar(w)) {
+          return '<div class="wt-row lg" data-id="' + esc(w.id) + '">' + head + when + '<div class="wt-verd">بعيد، نتابعها بعدين</div></div>' +
+            '<p class="wt-why">التوقع يوصل لها يوم ' + esc(dateWord(addDays(w.from, -W_NIGHTS), true)) + " تقريباً.</p>" + del + "</div>";
+        }
+        var data = WD[wKey(w)];
+        if (!data) {
+          return '<div class="wt-row lg" data-id="' + esc(w.id) + '">' + head + when + '<div class="wt-verd">' + (WERR ? "ما وصلنا" : "نجيب…") + "</div></div>" +
+            (WERR ? '<p class="wt-why">ما قدرنا نجيب الجو. شيك على النت.</p>' : "") + del + "</div>";
+        }
+        var boxes = wBoxes(w, data), got = boxes.filter(function (bx) { return bx.x; });
+        var worst = got.slice().sort(function (p, q) { return q.x.level - p.x.level || p.x.score - q.x.score; })[0];
+        var lv = worst.x.level, chg = wChanged(w, wSig(boxes));
+        var why = lv >= 2 ? (boxes.length > 1 ? worst.label + ": " : "") + (worst.x.reasons[0] || "") : "";
+        if (got.length < boxes.length) why = (why ? why + " " : "") + "الباقي بعيد، التوقع ما وصله.";
+        return '<div class="wt-row l' + lv + '" data-id="' + esc(w.id) + '" role="button" tabindex="0" aria-label="' + esc(w.name + "، " + WX.LABELS[lv] + "، افتح التوقع") + '">' +
+          head + (chg ? '<span class="wt-chg">تغيّر</span>' : "") + when +
+          '<div class="wt-verd">' + WX.LABELS[lv] + "</div></div>" +
+          '<div class="wt-days">' + boxes.map(function (bx) {
+            return '<div class="wt-d"><div class="wt-box ' + (bx.x ? "c" + bx.x.level : "cg") + '">' + (bx.x ? out10(bx.x) : "؟") +
+              '</div><div class="wt-dl">' + esc(bx.label) + "</div></div>";
+          }).join("") + "</div>" +
+          (why ? '<p class="wt-why">' + esc(why) + "</p>" : "") + del + "</div>";
+      }).join("");
+    }
+    /* One call for every place in range that has no forecast yet (or all of them on «حدّث»). */
+    function loadWatch(all) {
+      var need = [], seen = {};
+      WATCH.forEach(function (w) {
+        var k = wKey(w);
+        if (wOver(w) || wFar(w) || seen[k] || (!all && WD[k])) return;
+        seen[k] = 1;
+        need.push({ lat: w.lat, lon: w.lon, k: k });
+      });
+      renderWatch();
+      if (!need.length) return;
+      var seq = ++wSeq;
+      WERR = false;
+      load(need).then(function (res) {
+        need.forEach(function (p, i) { WD[p.k] = res[i]; });
+        if (seq === wSeq) renderWatch();
+      }, function () {
+        if (seq !== wSeq) return;
+        WERR = true;
+        renderWatch();
+      });
+    }
+    function findWatch(id) { for (var i = 0; i < WATCH.length; i++) if (WATCH[i].id === id) return WATCH[i]; return null; }
+    /* A row opens its whole forecast on top: that place, from 5 the first evening to 4 the last day. */
+    function openWatch(w) {
+      if (wFar(w)) { toast("بعيد، التوقع ما وصل لها للحين."); return; }
+      var off = daysBetween(S.today, w.from);
+      S.quick = null;
+      if (off >= 0) { S.day = off; S.from = W_START; }
+      else { S.day = 0; S.from = kNow().getUTCHours(); }
+      S.toDay = daysBetween(addDays(S.today, S.day), w.to);
+      S.to = W_END;
+      fixEnd();
+      syncWhen();
+      var data = WD[wKey(w)], boxes = wBoxes(w, data);
+      w.seen = wSig(boxes);
+      storeWatch();
+      if (w.pid && findPlace(w.pid)) choosePlace(w.pid);
+      else {
+        usePoint({ kind: "search", name: w.name, lat: w.lat, lon: w.lon });
+        if (data) { S.pt.data = data; render(); }
+      }
+      picked();
+      renderWatch();
+      root.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    /* The trips in «خطط حق رحلتك» on this phone: each stop with nights, with its own days. */
+    function planTrips() {
+      var list;
+      try { list = JSON.parse(lsGet("kashta-plans") || "[]"); } catch (e) { list = []; }
+      if (!Array.isArray(list)) return [];
+      return list.map(function (t) {
+        var p = t && t.p, stops = [];
+        if (!p || !/^\d{4}-\d{2}-\d{2}$/.test(p.d || "") || !Array.isArray(p.x)) return null;
+        var day = 0;
+        p.x.forEach(function (x) {
+          if (!Array.isArray(x) || !isFinite(x[1]) || !isFinite(x[2])) return;
+          var n = Math.max(0, Math.min(30, Math.round(+x[3] || 0)));
+          if (n >= 1) {
+            var s = { name: String(x[0] || "نقطة").slice(0, 40), lat: round2(+x[1]), lon: round2(+x[2]), from: addDays(p.d, day), to: addDays(p.d, day + Math.min(n, W_NIGHTS)) };
+            if (!wOver(s)) stops.push(s);
+          }
+          day += n;
+        });
+        return stops.length ? { name: String(t.n || "رحلة").slice(0, 40), stops: stops } : null;
+      }).filter(Boolean);
+    }
+    function addWatch(w) {
+      var same = WATCH.filter(function (o) { return o.lat === w.lat && o.lon === w.lon && o.from === w.from && o.to === w.to; });
+      if (same.length) return false;
+      w.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      w.seen = null;
+      WATCH.push(w);
+      if (WATCH.length > MAX_WATCH) WATCH.shift();
+      storeWatch();
+      return true;
+    }
+    /* The next Thursday (today when it is Thursday) to the Saturday after. */
+    function nextWeekend() {
+      var d = new Date(S.today + "T00:00:00Z"), k = (4 - d.getUTCDay() + 7) % 7;
+      return addDays(S.today, k);
+    }
+    var sheetBack = null;
+    function openSheet(toTrips) {
+      var sel = $("wPlace");
+      sel.innerHTML = "";
+      if (S.pt) sel.add(new Option(S.pt.name, "pt"));
+      allPlaces().forEach(function (p) { sel.add(new Option(p.name, p.id)); });
+      sel.value = S.place === "pt" && S.pt ? "pt" : S.place;
+      if (sel.selectedIndex < 0) sel.selectedIndex = 0;
+      var f = nextWeekend();
+      $("wFrom").min = S.today;
+      $("wTo").min = addDays(S.today, 1);
+      $("wFrom").value = f;
+      $("wTo").value = addDays(f, 2);
+      $("wErr").hidden = true;
+      dateHints();
+      var trips = planTrips();
+      $("wTrips").hidden = !trips.length;
+      $("wChips").innerHTML = trips.map(function (t, i) {
+        return '<button type="button" class="wt-chip" data-t="' + i + '">' + esc(t.name) + ": " +
+          (t.stops.length === 1 ? "محطة وحدة" : t.stops.length === 2 ? "محطتين" : t.stops.length + " محطات") + "</button>";
+      }).join("");
+      sheetBack = document.activeElement;
+      $("wDim").hidden = false;
+      $("wSheet").hidden = false;
+      if (toTrips && trips.length) $("wChips").querySelector("button").focus();
+      else sel.focus();
+    }
+    function closeSheet() {
+      $("wDim").hidden = true;
+      $("wSheet").hidden = true;
+      if (sheetBack && sheetBack.focus) sheetBack.focus();
+    }
+    /* The date under each box in words, whatever way the phone writes the date. */
+    function dateHints() {
+      ["wFrom", "wTo"].forEach(function (id) {
+        var v = $(id).value;
+        $(id + "W").textContent = /^\d{4}-\d{2}-\d{2}$/.test(v) ? dateWord(v, true) : "";
+      });
+    }
+    $("wFrom").addEventListener("input", dateHints);
+    $("wTo").addEventListener("input", dateHints);
+    $("wFrom").addEventListener("change", function () {
+      if (this.value && $("wTo").value <= this.value) $("wTo").value = addDays(this.value, 2);
+      dateHints();
+    });
+    $("wTo").addEventListener("change", dateHints);
+    function sheetErr(t) { $("wErr").textContent = t; $("wErr").hidden = false; }
+    $("wAdd").addEventListener("click", function () { openSheet(false); });
+    $("wPlan").addEventListener("click", function () { openSheet(true); });
+    $("wCancel").addEventListener("click", closeSheet);
+    $("wDim").addEventListener("click", closeSheet);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("wSheet").hidden) closeSheet(); });
+    $("wOk").addEventListener("click", function () {
+      var from = $("wFrom").value, to = $("wTo").value, v = $("wPlace").value;
+      if (!from || !to) return sheetErr("اختار «من» و«لين».");
+      if (to <= from) return sheetErr("«لين» لازم يكون بعد «من» بيوم على الأقل.");
+      if (to < S.today) return sheetErr("هالأيام راحت.");
+      if (daysBetween(from, to) > W_NIGHTS) return sheetErr("أطول شي أسبوعين.");
+      var p = v === "pt" ? S.pt : findPlace(v);
+      if (!p) return sheetErr("اختار المكان.");
+      var ok = addWatch({ name: p.name, lat: round2(p.lat), lon: round2(p.lon), pid: v === "pt" ? null : v, from: from, to: to });
+      closeSheet();
+      if (!ok) { toast("هذي موجودة بالقائمة."); return; }
+      loadWatch();
+      toast("أضفنا " + p.name + " للمراقبة.");
+    });
+    $("wChips").addEventListener("click", function (e) {
+      var b = e.target.closest("button");
+      if (!b) return;
+      var t = planTrips()[+b.getAttribute("data-t")];
+      if (!t) return;
+      var n = 0;
+      t.stops.forEach(function (s) { if (addWatch({ name: s.name, lat: s.lat, lon: s.lon, pid: null, from: s.from, to: s.to })) n++; });
+      closeSheet();
+      loadWatch();
+      toast(n ? "أضفنا " + (n === 1 ? "مكان واحد" : n === 2 ? "مكانين" : n + " أماكن") + " من «" + t.name + "»." : "أماكن هالرحلة موجودة بالقائمة.");
+    });
+    $("wList").addEventListener("click", function (e) {
+      var d = e.target.closest("[data-del]");
+      if (d) {
+        var gone = findWatch(d.getAttribute("data-del"));
+        WATCH = WATCH.filter(function (w) { return w !== gone; });
+        storeWatch();
+        renderWatch();
+        if (gone) toast("شلنا " + gone.name + " من المراقبة.");
+        return;
+      }
+      var row = e.target.closest(".wt-row[role=button]");
+      if (row) { var w = findWatch(row.getAttribute("data-id")); if (w) openWatch(w); }
+    });
+    $("wList").addEventListener("keydown", function (e) {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      var row = e.target.closest(".wt-row[role=button]");
+      if (row && e.target === row) { e.preventDefault(); var w = findWatch(row.getAttribute("data-id")); if (w) openWatch(w); }
+    });
+
     /* ---------- start ---------- */
     buildPlaces();
     $("placeBar").addEventListener("click", function (e) {
@@ -867,6 +1148,7 @@
     }
     syncWhen();
     loadFixed();
+    loadWatch();
     if (asked) {
       usePoint({ kind: "search", name: asked.name, lat: asked.lat, lon: asked.lon });
     } else {
