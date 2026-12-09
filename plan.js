@@ -238,64 +238,128 @@
   function pointOk(p) { return p && typeof p.name === "string" && isFinite(p.lat) && isFinite(p.lon); }
   function clean(p) { return { name: String(p.name).slice(0, 40), lat: round4(+p.lat), lon: round4(+p.lon) }; }
 
-  /* ---------- the plan: kept on this phone, or opened from a shared link ---------- */
-  var P = { start: KUWAIT, same: true, end: null, date: nextThursday(), dests: [], lock: false };
-  var fromLink = false;
-  function loadPlan() {
-    var raw = null;
-    var h = root.location.hash.match(/^#p=([A-Za-z0-9_-]+)/);
-    if (h) {
-      try {
-        var b64 = h[1].replace(/-/g, "+").replace(/_/g, "/");
-        raw = JSON.parse(decodeURIComponent(escape(root.atob(b64))));
-        fromLink = true;
-      } catch (e) { raw = null; }
-    }
-    if (!raw) { try { raw = JSON.parse(lsGet(KEY) || "null"); } catch (e) { raw = null; } }
-    if (!raw || typeof raw !== "object") return;
-    if (Array.isArray(raw.s) && pointOk({ name: raw.s[0], lat: raw.s[1], lon: raw.s[2] })) P.start = clean({ name: raw.s[0], lat: raw.s[1], lon: raw.s[2] });
-    P.same = !Array.isArray(raw.e);
-    if (!P.same && pointOk({ name: raw.e[0], lat: raw.e[1], lon: raw.e[2] })) P.end = clean({ name: raw.e[0], lat: raw.e[1], lon: raw.e[2] });
-    if (typeof raw.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.d)) P.date = raw.d;
+  /* ---------- the trips: many kept on this phone; one opened from a shared link is only shown ---------- */
+  var TRIPS_KEY = "kashta-plans";
+  function freshPlan() { return { start: KUWAIT, same: true, end: null, date: nextThursday(), dests: [], lock: false }; }
+  var P = freshPlan();
+  var MODE = "list";        /* "list", "edit" (his own trip), or "view" (a trip from someone's link) */
+  var TRIP = null;          /* the trip being edited: { id, n: name, a: name is automatic, t: last edit, p: the plan, km, days } */
+  var SHARED = null;        /* a trip from a link: { n, w: who sent it } */
+  var TRIPS = [];
+
+  function unpack(raw) {
+    var p = freshPlan();
+    if (!raw || typeof raw !== "object") return p;
+    if (Array.isArray(raw.s) && pointOk({ name: raw.s[0], lat: raw.s[1], lon: raw.s[2] })) p.start = clean({ name: raw.s[0], lat: raw.s[1], lon: raw.s[2] });
+    p.same = !Array.isArray(raw.e);
+    if (!p.same && pointOk({ name: raw.e[0], lat: raw.e[1], lon: raw.e[2] })) p.end = clean({ name: raw.e[0], lat: raw.e[1], lon: raw.e[2] });
+    if (typeof raw.d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(raw.d)) p.date = raw.d;
     if (Array.isArray(raw.x)) {
-      P.dests = raw.x.filter(function (x) { return Array.isArray(x) && pointOk({ name: x[0], lat: x[1], lon: x[2] }); })
+      p.dests = raw.x.filter(function (x) { return Array.isArray(x) && pointOk({ name: x[0], lat: x[1], lon: x[2] }); })
         .slice(0, MAX_DEST).map(function (x) {
-          var p = clean({ name: x[0], lat: x[1], lon: x[2] });
-          p.nights = Math.max(0, Math.min(30, Math.round(+x[3] || 0)));
-          return p;
+          var q = clean({ name: x[0], lat: x[1], lon: x[2] });
+          q.nights = Math.max(0, Math.min(30, Math.round(+x[3] || 0)));
+          return q;
         });
     }
-    P.lock = !!raw.l;
+    p.lock = !!raw.l;
+    return p;
   }
-  function packed() {
+  function packed(p) {
+    p = p || P;
     return {
-      s: [P.start.name, P.start.lat, P.start.lon],
-      e: P.same || !P.end ? null : [P.end.name, P.end.lat, P.end.lon],
-      d: P.date,
-      x: P.dests.map(function (p) { return [p.name, p.lat, p.lon, p.nights]; }),
-      l: P.lock ? 1 : 0
+      s: [p.start.name, p.start.lat, p.start.lon],
+      e: p.same || !p.end ? null : [p.end.name, p.end.lat, p.end.lon],
+      d: p.date,
+      x: p.dests.map(function (q) { return [q.name, q.lat, q.lon, q.nights]; }),
+      l: p.lock ? 1 : 0
     };
   }
-  function savePlan() {
-    lsSet(KEY, JSON.stringify(packed()));
-    if (fromLink) {
-      fromLink = false;
-      try { root.history.replaceState(null, "", root.location.pathname + root.location.search); } catch (e) {}
+  function cleanName(v) { return String(v || "").replace(/\s+/g, " ").trim().slice(0, 40); }
+  /* «رحلة الزلفي», «رحلة الزلفي وتبوك», «رحلة الزلفي وتبوك وغيرها». */
+  function autoName(p) {
+    var d = p.dests;
+    if (!d.length) return "رحلة جديدة";
+    return "رحلة " + d[0].name + (d.length > 1 ? " و" + d[1].name : "") + (d.length > 2 ? " وغيرها" : "");
+  }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function loadTrips() {
+    var list = null;
+    try { list = JSON.parse(lsGet(TRIPS_KEY) || "null"); } catch (e) { list = null; }
+    if (!Array.isArray(list)) {
+      list = [];
+      /* Before 9 Dec 2026 the page kept one plan only: it becomes the first trip in the list. */
+      var old = null;
+      try { old = JSON.parse(lsGet("kashta-plan") || "null"); } catch (e) { old = null; }
+      if (old && Array.isArray(old.x) && old.x.length) {
+        var p = unpack(old);
+        list.push({ id: newId(), n: autoName(p), a: 1, t: Date.now(), p: packed(p) });
+      }
+      TRIPS = list;
+      saveTrips();
+      try { root.localStorage.removeItem("kashta-plan"); } catch (e) {}
     }
+    TRIPS = list.filter(function (t) { return t && typeof t.id === "string" && t.p && typeof t.p === "object"; });
+  }
+  function saveTrips() { lsSet(TRIPS_KEY, JSON.stringify(TRIPS)); }
+  function tripById(id) { for (var i = 0; i < TRIPS.length; i++) if (TRIPS[i].id === id) return TRIPS[i]; return null; }
+
+  /* A new trip goes in the list once it has a place to go, or a name of his own. */
+  function savePlan() {
+    if (MODE !== "edit" || !TRIP) return;
+    TRIP.p = packed();
+    if (TRIP.a) TRIP.n = autoName(P);
+    TRIP.t = Date.now();
+    if (!tripById(TRIP.id)) {
+      if (!P.dests.length && TRIP.a) return;
+      TRIPS.unshift(TRIP);
+      try { root.history.replaceState(null, "", root.location.pathname + root.location.search + "#t=" + TRIP.id); } catch (e) {}
+    }
+    saveTrips();
+    $("tbTitle").textContent = TRIP.n;
+    if (TRIP.a) $("tripName").placeholder = TRIP.n;
+  }
+  function saveStats(km, days) {
+    if (MODE !== "edit" || !TRIP || !tripById(TRIP.id)) return;
+    if (TRIP.km === Math.round(km) && TRIP.days === days) return;
+    TRIP.km = Math.round(km);
+    TRIP.days = days;
+    saveTrips();
   }
   function shareLink() {
-    var b64 = root.btoa(unescape(encodeURIComponent(JSON.stringify(packed()))));
+    var data = packed();
+    data.n = TRIP ? TRIP.n : autoName(P);
+    var me = cleanName(lsGet("kashta-group-name"));
+    if (me) data.w = me;
+    var b64 = root.btoa(unescape(encodeURIComponent(JSON.stringify(data))));
     return root.location.origin + root.location.pathname + "#p=" + b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
+  function readLink(hash) {
+    var h = hash.match(/^#p=([A-Za-z0-9_-]+)/);
+    if (!h) return null;
+    try {
+      var b64 = h[1].replace(/-/g, "+").replace(/_/g, "/");
+      var raw = JSON.parse(decodeURIComponent(escape(root.atob(b64))));
+      return raw && typeof raw === "object" ? raw : null;
+    } catch (e) { return null; }
+  }
 
-  /* ---------- toast ---------- */
+  /* ---------- toast, with an optional button (like «تراجع») ---------- */
   var toastTimer = 0;
-  function toast(msg) {
+  function toast(msg, action, onAction) {
     var t = $("toast");
-    t.textContent = msg;
+    t.textContent = "";
+    t.appendChild(el("span", null, msg));
+    if (action) {
+      var b = el("button", "tact", action);
+      b.type = "button";
+      b.addEventListener("click", function () { t.hidden = true; clearTimeout(toastTimer); onAction(); });
+      t.appendChild(b);
+    }
     t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.hidden = true; }, 4000);
+    toastTimer = setTimeout(function () { t.hidden = true; }, action ? 6000 : 4000);
   }
 
   /* ---------- OpenStreetMap search, at most one ask a second ---------- */
@@ -609,6 +673,7 @@
     sum.appendChild(el("p", "order", (P.lock ? "ترتيبك: " : "أحسن ترتيب: ") + route.map(function (i) { return pts[i].name; }).join(" ← ")));
     if (anyRough) sum.appendChild(el("p", "note", "المسافات تقريبية، لأن حساب الشوارع ما رد. اسحب الصفحة لتحت بعد شوي علشان تتحدّث."));
     out.appendChild(sum);
+    saveStats(totalKm, days.length);
 
     var list = el("ol", "days");
     days.forEach(function (d, t) {
@@ -646,10 +711,12 @@
       a.rel = "noopener";
       acts.appendChild(a);
     });
-    var sh = el("button", "btn ghost", "شارك الخطة");
-    sh.type = "button";
-    sh.addEventListener("click", share);
-    acts.appendChild(sh);
+    if (MODE === "edit") {
+      var sh = el("button", "btn ghost", "شارك الخطة");
+      sh.type = "button";
+      sh.addEventListener("click", share);
+      acts.appendChild(sh);
+    }
     out.appendChild(acts);
 
     var mapBox = el("section", "card mapcard");
@@ -760,10 +827,174 @@
     doc.addEventListener("keydown", function (e) { if (e.key === "Escape" && !$("pickSheet").hidden) closePick(); });
   }
 
-  loadPlan();
+  /* ---------- the list of trips ---------- */
+  function editedWord(t) {
+    var day = isoDay(new Date(t + 3 * 3600 * 1000)), today = isoDay(kNow());
+    var ago = daysBetween(day, today);
+    if (ago <= 0) return "عدّلتها اليوم";
+    if (ago === 1) return "عدّلتها أمس";
+    var d = new Date(day + "T00:00:00Z");
+    return "عدّلتها " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()];
+  }
+  function tripLine(t) {
+    var p = unpack(t.p), bits = [];
+    if (t.days) bits.push(daysWord(t.days));
+    if (t.km) bits.push(kmText(t.km));
+    var d = new Date(p.date + "T00:00:00Z");
+    bits.push("تطلعون " + d.getUTCDate() + " " + MONTHS[d.getUTCMonth()]);
+    return bits.join("، ");
+  }
+  var TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>';
+  function drawTrips() {
+    var ul = $("tripList");
+    ul.textContent = "";
+    TRIPS.slice().sort(function (a, b) { return b.t - a.t; }).forEach(function (t) {
+      var li = el("li", "trip");
+      var open = el("a", "topen");
+      open.href = "#t=" + t.id;
+      open.appendChild(el("strong", "tname", t.n));
+      var p = unpack(t.p);
+      open.appendChild(el("span", "tdests", p.dests.map(function (q) { return q.name; }).join(" ← ")));
+      open.appendChild(el("span", "tline", tripLine(t)));
+      open.appendChild(el("span", "tedit", editedWord(t.t)));
+      li.appendChild(open);
+      var acts = el("div", "tacts");
+      var cp = el("button", "tbtn", "نسخ");
+      cp.type = "button";
+      cp.setAttribute("aria-label", "نسخ " + t.n);
+      cp.addEventListener("click", function () { copyTrip(t); });
+      var del = el("button", "tbtn tdel");
+      del.type = "button";
+      del.innerHTML = TRASH;
+      del.setAttribute("aria-label", "امسح " + t.n);
+      del.addEventListener("click", function () { deleteTrip(t); });
+      acts.appendChild(cp); acts.appendChild(del);
+      li.appendChild(acts);
+      ul.appendChild(li);
+    });
+  }
+  function copyTrip(t) {
+    var c = JSON.parse(JSON.stringify(t));
+    c.id = newId();
+    c.t = Date.now();
+    c.a = 0;
+    c.n = ("نسخة من " + t.n).slice(0, 40);
+    TRIPS.unshift(c);
+    saveTrips();
+    drawTrips();
+    toast("انسخت. تلقاها فوق.");
+  }
+  function deleteTrip(t) {
+    var at = TRIPS.indexOf(t);
+    if (at < 0) return;
+    TRIPS.splice(at, 1);
+    saveTrips();
+    route();
+    toast("انمسحت «" + t.n + "».", "تراجع", function () {
+      if (tripById(t.id)) return;
+      TRIPS.splice(Math.min(at, TRIPS.length), 0, t);
+      saveTrips();
+      if (MODE === "list" || MODE === "edit") route();
+    });
+  }
+
+  /* ---------- which screen: the list, one of his trips, or a trip from a link ---------- */
+  var cameFromList = false;
+  function show(mode) {
+    MODE = mode;
+    doc.body.setAttribute("data-mode", mode);
+    $("listView").hidden = mode !== "list";
+    $("editView").hidden = mode === "list";
+    $("viewHead").hidden = mode !== "view";
+    $("nameCard").hidden = mode !== "edit";
+    $("startCard").hidden = $("destCard").hidden = mode === "view";
+    if (map && mode === "list") { map.remove(); map = null; }
+    root.scrollTo(0, 0);
+  }
+  function openPlan(p) {
+    P = p;
+    $("result").textContent = "";
+    $("result").hidden = true;
+    drawTop();
+    drawDests();
+    work();
+  }
+  function route() {
+    closePick();
+    var hash = root.location.hash;
+    var raw = readLink(hash);
+    if (raw) {
+      SHARED = { n: cleanName(raw.n), w: cleanName(raw.w) };
+      TRIP = null;
+      show("view");
+      var p = unpack(raw);
+      if (!SHARED.n) SHARED.n = autoName(p);
+      $("tbTitle").textContent = "خطط حق رحلتك";
+      $("vhWho").textContent = SHARED.w ? "خطة " + SHARED.w : "خطة وصلتك";
+      $("vhName").textContent = SHARED.n;
+      $("vhLine").textContent = "من " + p.start.name + "، تطلعون " + dateLabel(p.date);
+      openPlan(p);
+      return;
+    }
+    SHARED = null;
+    var m = hash.match(/^#t=([a-z0-9]+)/);
+    var t = m && tripById(m[1]);
+    if (!t && (hash === "#new" || !TRIPS.length)) {
+      t = { id: newId(), n: "رحلة جديدة", a: 1, t: Date.now(), p: null };
+    }
+    if (t) {
+      TRIP = t;
+      show("edit");
+      $("tbTitle").textContent = t.n;
+      $("tripName").value = t.a ? "" : t.n;
+      $("tripName").placeholder = t.a ? t.n : "";
+      openPlan(unpack(t.p));
+      return;
+    }
+    TRIP = null;
+    show("list");
+    $("tbTitle").textContent = "خطط حق رحلتك";
+    drawTrips();
+  }
+  /* The arrow: from a trip back to the list; from the list (or a trip with no list) back home. */
+  root.planBack = function () {
+    if (MODE === "edit" && TRIPS.length) {
+      if (cameFromList) root.history.back();
+      else root.location.replace(root.location.pathname + root.location.search + "#");
+      return true;
+    }
+    return false;
+  };
+  function saveCopy() {
+    var t = { id: newId(), n: SHARED.n, a: 0, t: Date.now(), p: packed() };
+    TRIPS.unshift(t);
+    saveTrips();
+    root.location.replace(root.location.pathname + root.location.search + "#t=" + t.id);
+    toast("انحفظت عندك. تقدر تعدّلها الحين.");
+  }
+  function wireTrips() {
+    $("newTrip").addEventListener("click", function () { cameFromList = true; root.location.hash = "#new"; });
+    $("tripList").addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("a.topen")) cameFromList = true;
+    });
+    $("tripName").addEventListener("change", function () {
+      if (!TRIP) return;
+      var v = cleanName(this.value);
+      TRIP.a = v ? 0 : 1;
+      if (v) TRIP.n = v;
+      savePlan();
+      this.placeholder = TRIP.a ? TRIP.n : "";
+      if (!v) this.value = "";
+    });
+    $("saveCopy").addEventListener("click", saveCopy);
+    root.addEventListener("hashchange", function () {
+      if (!/^#(t=|new|p=)/.test(root.location.hash)) cameFromList = false;
+      route();
+    });
+  }
+
+  loadTrips();
   wire();
-  drawTop();
-  drawDests();
-  if (fromLink) toast("هذي خطة وصلتك. أي تعديل تسويه ينحفظ عندك.");
-  work();
+  wireTrips();
+  route();
 })(this);

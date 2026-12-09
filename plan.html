@@ -56,7 +56,7 @@
   .place .pchange { color: var(--accent); font-size: 15px; font-weight: 700; }
   .check { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; font-size: 15px; }
   .check input { width: 20px; height: 20px; accent-color: var(--accent); margin: 0; }
-  input[type="date"], .dname, .pickq, #pickNameIn { font: inherit; font-size: 17px; color: var(--ink); background: var(--bg);
+  input[type="date"], .dname, .pickq, #pickNameIn, #tripName { font: inherit; font-size: 17px; color: var(--ink); background: var(--bg);
     border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px; min-height: 46px; width: 100%; }
   /* iPhone draws the date box wider than its space unless its own look is turned off. */
   input[type="date"] { direction: rtl; display: block; -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; text-align: right; }
@@ -122,6 +122,25 @@
   .chip { padding: 6px 14px; min-height: 36px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--bg); color: var(--ink);
     font-size: 15px; cursor: pointer; }
   .pickname { margin-top: 12px; }
+  /* the list of trips */
+  .newtrip { margin-top: 14px; }
+  .trips { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .trip { display: flex; align-items: stretch; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+  .topen { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; color: var(--ink); text-decoration: none; }
+  .tname { font-size: 17px; font-weight: 700; }
+  .tdests { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tline { font-size: 15px; color: var(--muted); }
+  .tedit { font-size: 12px; color: var(--muted); }
+  .tacts { flex: none; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 8px 8px 8px 10px; }
+  .tbtn { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: transparent; color: var(--accent); font-size: 15px;
+    font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0 6px; }
+  .tbtn svg { width: 20px; height: 20px; }
+  .tdel { color: var(--muted); }
+  .vhead .vwho { margin: 0; color: var(--accent); font-weight: 700; font-size: 15px; }
+  .vhead .vname { margin: 2px 0 0; font-size: 20px; }
+  .toast { display: flex; align-items: center; gap: 14px; justify-content: center; }
+  .toast:has(.tact) { left: 16px; right: 16px; transform: none; max-width: 528px; margin: 0 auto; justify-content: space-between; text-align: start; }
+  .tact { border: 0; background: transparent; color: var(--accent-soft); font: inherit; font-weight: 700; padding: 6px 4px; min-height: 36px; cursor: pointer; }
   .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60;
     max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 15px; text-align: center; }
 </style>
@@ -130,11 +149,29 @@
 <div class="page">
   <header class="topbar">
     <div class="tb-s"><a class="iconbtn" id="back" href="./" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
-    <h1 class="tb-title">خطط حق رحلتك</h1>
+    <h1 class="tb-title" id="tbTitle">خطط حق رحلتك</h1>
     <div class="tb-e"><button type="button" id="themeBtn" class="iconbtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"></button></div>
   </header>
 
-  <section class="card">
+  <section id="listView" hidden>
+    <button type="button" id="newTrip" class="btn newtrip">+ خطط لرحلة جديدة</button>
+    <ul id="tripList" class="trips"></ul>
+  </section>
+
+  <div id="editView" hidden>
+  <section id="viewHead" class="card vhead" hidden>
+    <p id="vhWho" class="vwho"></p>
+    <h2 id="vhName" class="vname"></h2>
+    <p id="vhLine" class="note"></p>
+    <button type="button" id="saveCopy" class="btn">احفظ نسخة عندي</button>
+  </section>
+
+  <section id="nameCard" class="card" hidden>
+    <label class="lbl" for="tripName">اسم الرحلة</label>
+    <input type="text" id="tripName" maxlength="40" autocomplete="off">
+  </section>
+
+  <section class="card" id="startCard">
     <span class="lbl">تطلعون من</span>
     <button type="button" id="startBtn" class="place"></button>
     <label class="check"><input type="checkbox" id="sameEnd" checked>ترجعون لنفس المكان</label>
@@ -146,7 +183,7 @@
     <input type="date" id="date">
   </section>
 
-  <section class="card">
+  <section class="card" id="destCard">
     <h2>الوجهات</h2>
     <div class="modes" role="group" aria-label="ترتيب الوجهات">
       <button type="button" id="modeAuto" aria-pressed="true">رتّبهم تلقائي</button>
@@ -158,6 +195,7 @@
   </section>
 
   <div id="result" hidden></div>
+  </div>
 </div>
 
 <div id="pickSheet" class="sheet" hidden>
@@ -203,10 +241,11 @@
 
   document.getElementById("back").addEventListener("click", function (e) {
     /* Came from the kashta page: go back to it as it was, instead of loading it again. */
+    if (window.planBack && window.planBack()) { e.preventDefault(); return; }
     if (document.referrer.indexOf(location.origin + "/") === 0 && window.history.length > 1) { e.preventDefault(); window.history.back(); }
   });
 </script>
-<script src="plan.js?v=6"></script>
+<script src="plan.js?v=7"></script>
 <script src="ptr.js?v=1" defer></script>
 </body>
 </html>
