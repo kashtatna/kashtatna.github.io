@@ -465,6 +465,7 @@
   }
   function showAdhkar(key) {
     adhkarKey = key;
+    try { sessionStorage.setItem("kashta-sub", key); } catch (e) {}
     Array.prototype.forEach.call($("adhkarSeg").children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-k") === key)); });
     var box = $("adhkarList");
     window.Adhkar.load().then(function (d) { if (adhkarKey === key) window.Adhkar.render(box, d[key]); }, function () {
@@ -475,7 +476,7 @@
   function openAdhkar() {
     K.show("adhkar");
     showAdhkar(adhkarKey);
-    try { window.history.pushState({ k: K.code(), adhkar: 1 }, "", window.location.href); } catch (e) {}
+    if (!(window.history.state && window.history.state.adhkar)) { try { window.history.pushState({ k: K.code(), adhkar: 1 }, "", window.location.href); } catch (e) {} }
     window.scrollTo(0, 0);
   }
   function closeAdhkar() {
@@ -567,9 +568,10 @@
     ["qibla", "wind", "sun"].forEach(function (m) { $("cmpRow-" + m).hidden = m !== C.mode; });
     $("cmpCam").hidden = C.mode !== "sun";
     K.show("compass");
+    try { sessionStorage.setItem("kashta-sub", C.mode); } catch (e) {}
     startCompass();
     drawCompass();
-    try { window.history.pushState({ k: K.code(), compass: 1 }, "", window.location.href); } catch (e) {}
+    if (!(window.history.state && window.history.state.compass)) { try { window.history.pushState({ k: K.code(), compass: 1 }, "", window.location.href); } catch (e) {} }
     window.scrollTo(0, 0);
   }
   function closeCompass() {
@@ -866,7 +868,7 @@
   function openPrayers() {
     K.show("prayers");
     paintPrayers();
-    try { window.history.pushState({ k: K.code(), prayers: 1 }, "", window.location.href); } catch (e) {}
+    if (!(window.history.state && window.history.state.prayers)) { try { window.history.pushState({ k: K.code(), prayers: 1 }, "", window.location.href); } catch (e) {} }
     window.scrollTo(0, 0);
   }
 
@@ -963,7 +965,7 @@
   function openMoon() {
     K.show("moon");
     paintMoonPage();
-    try { window.history.pushState({ k: K.code(), moon: 1 }, "", window.location.href); } catch (e) {}
+    if (!(window.history.state && window.history.state.moon)) { try { window.history.pushState({ k: K.code(), moon: 1 }, "", window.location.href); } catch (e) {} }
     window.scrollTo(0, 0);
   }
 
@@ -1124,7 +1126,16 @@
       if (S.wx && Date.now() - S.wx.at > WX_MS) getWeather(true);
     });
     window.addEventListener("pageshow", function () { if (S.shown) paintTrack(); });
-    window.HomeApp = { shown: shown, kashtaChanged: function () { if (S.shown) paintLast(); } };
+    window.HomeApp = { shown: shown, kashtaChanged: function () { if (S.shown) paintLast(); },
+      /* After a refresh: the inner page he was on, as it was (which adhkar, which compass). */
+      reopen: function (v) {
+        var sub = "";
+        try { sub = sessionStorage.getItem("kashta-sub") || ""; } catch (e) {}
+        if (v === "adhkar") { if (/^(sabah|masa|nawm)$/.test(sub)) adhkarKey = sub; openAdhkar(); }
+        else if (v === "compass") openCompass({ currentTarget: { id: sub === "wind" ? "hmWindT" : sub === "sun" ? "hmSunT" : "" } });
+        else if (v === "prayers") openPrayers();
+        else if (v === "moon") openMoon();
+      } };
     shown(document.body.getAttribute("data-view") === "main");
   }
   start();

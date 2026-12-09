@@ -2744,8 +2744,12 @@
 
   /* The sections: «main» is the main page (and «adhkar» is opened from it), «items» is the open
      kashta, or «كشتاتي» when none is open. */
+  /* The page he is on, kept for this tab only, so a refresh comes back to it (Abdullah, 9 Dec
+     2026: a refresh went back to «الأغراض»). */
+  var VIEW_KEY = "kashta-view";
   function showView(key) {
     document.body.setAttribute("data-view", key);
+    try { sessionStorage.setItem(VIEW_KEY, key); } catch (e) {}
     var needName = key === "items" && !ME && !!CODE;
     document.body.classList.toggle("joining", needName);
     if (needName) nameWords(true);
@@ -3294,6 +3298,19 @@
     window.addEventListener("popstate", onAddress);
     window.addEventListener("hashchange", onAddress);
   }
+  /* A refresh comes back to the page he was on; a link or a new start opens as before. */
+  var keepView = null;
+  try {
+    var navE = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if (navE ? navE.type === "reload" : performance.navigation && performance.navigation.type === 1) keepView = sessionStorage.getItem(VIEW_KEY);
+  } catch (e) {}
+  function backToView() {
+    var v = keepView;
+    keepView = null;
+    if (!v || v === document.body.getAttribute("data-view")) return;
+    if (/^(main|items|weather|calculator|links)$/.test(v)) showView(v);
+    else if (window.HomeApp && window.HomeApp.reopen) window.HomeApp.reopen(v);   /* the adhkar, the compass, the prayers, the moon */
+  }
   /* The first view takes over the gear the page opened with. */
   var booted = false;
   function boot(code) {
@@ -3310,6 +3327,8 @@
     }
   } else {
     boot(codeFrom(hereNow()));
+    /* (after the page's own scripts, which the inner pages need) */
+    if (keepView) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", backToView); else backToView(); }
   }
   setTimeout(function () { if (!booted) boot(""); }, 8000);
 })();
@@ -3520,7 +3539,7 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=25" defer></script>
+<script src="home/app.js?v=26" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */
