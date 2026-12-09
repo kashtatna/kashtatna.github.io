@@ -11,7 +11,7 @@
    added on either side stays, what was deleted on either side goes. Anything else that changed on
    both: this phone wins, except right after signing in, when the account wins.
 
-   window.KashtaAcct: state(), create(name, pin), login(name, pin), logout(), sync(), counts(). A
+   window.KashtaAcct: state(), create(name, pin), login(name, pin), setPin(pin), logout(), sync(), counts(). A
    page that wants to redraw when something arrives listens for the "kashta-sync" event
    (detail.keys: what changed). */
 (function () {
@@ -220,7 +220,7 @@
       acct = { name: res.name, token: res.token, since: 0, at: 0 };
       meta = {};
       saveAcct(); saveMeta();
-      return sync(fn === "acctLogin").then(function (changed) { return { ok: true, changed: changed, failed: STATE === "fail" }; });
+      return sync(fn === "acctLogin").then(function (changed) { return { ok: true, changed: changed, failed: STATE === "fail", reset: !!res.reset }; });
     });
   }
 
@@ -233,6 +233,10 @@
     state: state,
     create: function (name, pin) { return signIn("acctCreate", name, pin); },
     login: function (name, pin) { return signIn("acctLogin", name, pin); },
+    setPin: function (pin) {
+      if (!acct) return Promise.resolve({ ok: false, reason: "token" });
+      return call("acctSetPin", [acct.token, pin]).then(function (res) { if (res && res.reason === "token") signedOut(res); return res; });
+    },
     logout: function () { acct = null; meta = {}; saveAcct(); put(META, null); STATE = "idle"; say(); },
     sync: sync,
     counts: counts,
