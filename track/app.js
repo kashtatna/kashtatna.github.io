@@ -416,6 +416,7 @@
     }
     box.hidden = false; svg.style.visibility = "hidden";
     satLayer(area);
+    area.parentNode.querySelector(".attr").style.bottom = pads(area).b + "px";
     d = withSaved(area, d);
     orientBox(area);
     area_rotate(area);
@@ -679,8 +680,10 @@
     }
     sheet({ title: "احفظ المسار", meta: distWord(pathLen(pts)) + "، " + timeWord(Date.now() - LIVE.start), input: "", placeholder: def,
       acts: [{ t: "احفظ", main: true, fn: function (name) {
-        if (!saveLive(name)) return false;
+        var one = saveLive(name);
+        if (!one) return false;
         endRec();
+        keepFile(one);
       } }, { t: "كمّل التسجيل" }, { t: "لا تحفظ", danger: true, fn: function () {
         sheet({ title: "أكيد ما تبي تحفظه؟", acts: [{ t: "لا تحفظ", danger: true, main: true, fn: endRec }, { t: "ارجع" }] });
         return false;
@@ -688,12 +691,22 @@
   }
   function saveLive(name) {
     var clean = simplify(LIVE.pts, 3), def = dateName(LIVE.start), tr = load(K_TRACKS, []);
-    tr.unshift({ id: LIVE.id, name: (name || "").trim() || def, at: LIVE.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) });
-    if (!save(K_TRACKS, tr)) return false;
+    var one = { id: LIVE.id, name: (name || "").trim() || def, at: LIVE.start, end: Date.now(), pts: clean, len: Math.round(pathLen(clean)) };
+    tr.unshift(one);
+    if (!save(K_TRACKS, tr)) return null;
     /* The saved path starts there, so its start mark is no longer needed. */
     if (typeof LIVE.marked === "string") save(K_MARKS, load(K_MARKS, []).filter(function (m) { return m.id !== LIVE.marked; }));
     toast("انحفظ المسار");
-    return true;
+    return one;
+  }
+  /* After every saved path, the offer to keep it on the phone as a file too (Abdullah, 9 Dec
+     2026): in the phone's Files, it stays even if the browser's data goes. (A tap is needed: the
+     phone's share sheet opens only from one.) */
+  function keepFile(tr) {
+    setTimeout(function () {
+      sheet({ title: "نزّل المسار على تلفونك؟", meta: "ينحفظ ملف المسار في ملفات التلفون، ويبقى عندك حتى لو انمسحت بيانات الموقع.",
+        acts: [{ t: "نزّل الملف", main: true, fn: function () { shareTrack(tr); } }, { t: "بعدين" }] });
+    }, 450);
   }
   function endRec() {
     LIVE = null;
@@ -885,7 +898,7 @@
       var def = dateName(LIVE.start);
       sheet({ title: arrived ? "وصلت، تحفظ المسار؟" : "تحفظ المسار اللي مشيته؟", meta: distWord(pathLen(LIVE.pts)) + "، " + timeWord(Date.now() - LIVE.start),
         input: "", placeholder: def, acts: [
-          { t: "احفظ المسار", main: true, fn: function (name) { if (!saveLive(name)) return false; endRec(); stopGo(); paintLists(); } },
+          { t: "احفظ المسار", main: true, fn: function (name) { var one = saveLive(name); if (!one) return false; endRec(); stopGo(); paintLists(); keepFile(one); } },
           { t: "لا تحفظ", fn: function () { endRec(); stopGo(); } },
           { t: arrived ? "كمّل" : "ارجع" }] });
       return;
@@ -962,6 +975,31 @@
     return { paths: [{ pts: r.slice(0, k + 1), cls: "done" }, { pts: r.slice(Math.max(0, k - 1)), cls: "route" }, { pts: me ? [me, r[r.length - 1]] : [], cls: "line" }], dots: markDots(false).concat([{ p: r[r.length - 1], cls: "end" }]) };
   }
   /* The destination, in a line, on the recording screen and the main list. */
+  /* The card on the right: what is left and when he gets there (only when going somewhere and
+     getting closer), his speed now and the average of the last three minutes; «-» for what is
+     not known yet. Filled on every fix and every second. */
+  function paintStats() {
+    if (VIEW !== "rec" && VIEW !== "go") return;
+    var two = function (n) { return (n < 10 ? "0" : "") + n; };
+    var set = function (k, v, u) {
+      Array.prototype.forEach.call(document.querySelectorAll('.stats [data-s="' + k + '"]'), function (c) {
+        c.classList.toggle("none", v === null);
+        c.querySelector(".v").textContent = v === null ? "-" : v;
+        c.querySelector(".u").textContent = v === null ? "" : u;
+      });
+    };
+    var eta = GO && !GO.here && GO.eta && Date.now() - GO.etaAt < 30000 ? GO.eta : null;
+    if (eta !== null) {
+      var m = Math.max(1, Math.round(eta / 60)), at = new Date(Date.now() + eta * 1000), h = at.getHours();
+      if (m < 60) set("left", String(m), m === 1 || m > 10 ? "دقيقة" : "دقايق");
+      else set("left", Math.floor(m / 60) + ":" + two(m % 60), "ساعة");
+      set("eta", (h % 12 || 12) + ":" + two(at.getMinutes()), h < 12 ? "AM" : "PM");
+    } else { set("left", null); set("eta", null); }
+    var vh = speedHere(), av = speedNow();
+    set("spd", vh === null ? null : String(Math.round(vh * 3.6)), "كيلو");
+    set("avg", av === null || av === undefined ? null : String(Math.round(av * 3.6)), "كيلو");
+  }
+  setInterval(paintStats, 1000);
   function paintGoBars() {
     var t = GO ? GO.name + "، " + (GO.summary || "…") : "";
     $("goChip").hidden = !GO; $("goChip").textContent = t;
@@ -1020,14 +1058,10 @@
     card.classList.toggle("off", off && !here);
     card.classList.toggle("here", here);
     $("goDist").textContent = here ? "وصلت" : "باقي " + distWord(left);
-    var v = here ? null : speedNow(), a = here || !v ? null : approachNow(tgt, me), vh = here ? null : speedHere();
+    var v = here ? null : speedNow(), a = here || !v ? null : approachNow(tgt, me);
     var near = a !== null && a > 0.3, eta = near ? left / a : null;   /* 0.3 m/s: about one km an hour */
-    $("goEta").hidden = !v || a === null;
-    $("goEta").textContent = $("goEta").hidden ? "" : near ? "توصل بعد " + etaWord(eta) + " تقريباً" : "ما تقرب منها";
-    /* Two speeds, apart: now, and the average of the last three minutes. */
-    var kmh = function (x) { return Math.round(x * 3.6); };
-    $("goSpd").hidden = vh === null && !v;
-    $("goSpd").textContent = [vh !== null ? "سرعتك الحين " + kmh(vh) + " كيلو بالساعة" : "", v ? "معدل سرعتك " + kmh(v) + " كيلو بالساعة" : ""].filter(Boolean).join("\n");   /* a line each */
+    GO.eta = eta; GO.etaAt = Date.now(); GO.here = here;   /* for the card on the right */
+    paintStats();
     GO.summary = here ? "وصلت" : "باقي " + distWord(left) + (eta ? "، توصل بعد " + etaWord(eta) : GO.brg !== null ? "، " + dir8(GO.brg) : "");
     paintGoBars();
     $("goSub").textContent = here ? "" : sub;
@@ -1660,7 +1694,7 @@
       if (busy() || !$("sheet").hidden) later = true; else reloadNow();
     });
     document.addEventListener("visibilitychange", function () { if (later && document.hidden && !busy()) reloadNow(); });
-    navigator.serviceWorker.register("sw.js").then(function (reg) { reg.update().catch(function () {}); }, function () {});
+    navigator.serviceWorker.register("sw.js").then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }, function () {});
   }
   window.TrackMe = { waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
 })();
