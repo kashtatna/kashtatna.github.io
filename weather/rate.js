@@ -51,6 +51,13 @@
   function gradeOf(score) { return score >= 9 ? 0 : score >= 7.5 ? 1 : score >= 5.5 ? 2 : score >= 3.5 ? 3 : 4; }
   /* An hour's own word: its colour, split by how good or bad it is. */
   function hourLevel(cls, raw) { return cls === GREEN ? (raw >= 9.5 ? 0 : 1) : cls === YELLOW ? 2 : (raw >= 2 ? 3 : 4); }
+  /* The score as shown, to the nearest half (Abdullah, 9 Dec 2026): 8.9 is 9 and so ممتاز جداً.
+     It stays inside its colour: a yellow night tops out at 7, a red one at 5. The word comes from
+     this number. */
+  function half(cls, s) {
+    var b = BANDS[cls], r = Math.round(s * 2) / 2;
+    return Math.min(Math.floor(b[1] * 2) / 2, Math.max(Math.ceil(b[0] * 2) / 2, r));
+  }
   function inBand(level, q) {
     var b = BANDS[level], r = SPANS[level];
     var f = Math.min(1, Math.max(0, (q - r[0]) / (r[1] - r[0])));
@@ -113,8 +120,8 @@
     });
     if (!n) return { cls: null, level: null, score: null, q: null, reds: 0, hours: 0 };
     var cls = reds >= 2 ? RED : (reds === 1 || caution || wYellow * 3 >= wAll) ? YELLOW : GREEN;
-    var score = inBand(cls, sum / wAll);
-    return { cls: cls, level: gradeOf(score), score: score, q: sum / wAll, reds: reds, hours: n };
+    var score = inBand(cls, sum / wAll), shown = half(cls, score);
+    return { cls: cls, level: gradeOf(shown), score: score, shown: shown, q: sum / wAll, reds: reds, hours: n };
   }
 
   /* Sunrise and sunset today at the place being looked at, in Kuwait time (hours), so an hour is
@@ -359,8 +366,8 @@
       sum += x.q !== undefined ? x.q : x.score;
     });
     var cls = reds * 2 > n ? RED : greens === n ? GREEN : YELLOW;
-    var score = inBand(cls, sum / n);
-    return { cls: cls, level: gradeOf(score), score: score, q: sum / n, reds: reds };
+    var score = inBand(cls, sum / n), shown = half(cls, score);
+    return { cls: cls, level: gradeOf(shown), score: score, shown: shown, q: sum / n, reds: reds };
   }
 
   /* The verdict for any stretch: one night as agreed, or a trip night by night. */
@@ -376,7 +383,7 @@
     var nights = parts.map(function (p) {
       var h = hours.slice(p.a, p.b + 1), r = rated.slice(p.a, p.b + 1), x = overall(r);
       var m = ownDay(h[0].time) !== ownDay(h[h.length - 1].time);
-      return { label: p.label, a: p.a, b: p.b, start: h[0].time, cls: x.cls, level: x.level, score: x.score, q: x.q, reasons: reasons(h, r, m, dw) };
+      return { label: p.label, a: p.a, b: p.b, start: h[0].time, cls: x.cls, level: x.level, score: x.score, shown: x.shown, q: x.q, reasons: reasons(h, r, m, dw) };
     });
     var t = tripOverall(nights);
     var counts = [0, 0, 0, 0, 0];

@@ -2798,7 +2798,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=6";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=11", "weather/sky.js?v=1", "weather/data.js?v=2", "weather/app.js?v=18"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=12", "weather/sky.js?v=1", "weather/data.js?v=2", "weather/app.js?v=19"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -2933,7 +2933,9 @@
   var INNER_TITLE = { adhkar: "adhkarTitle", compass: "cmpTitle", prayers: "prTitle", moon: "moTitle" };
   function showKashtaHead() {
     var view = document.body.getAttribute("data-view") || "", sub = INNER.test(view);
-    var away = view === "main" || sub;
+    /* The kashta's name, its share button and «أنت» show on its own page only, not on the
+       weather, calculator or links tabs (Abdullah, 9 Dec 2026). */
+    var away = view !== "items";
     var k = away ? null : KASHTA;
     /* On the main page a greeting by the time of day and his name; on an inner page its name in
        the top bar; on the other tabs no title (Abdullah, 8 Dec 2026). */
@@ -3564,13 +3566,13 @@
 
 </script>
 <script src="ptr.js?v=1" defer></script>
-<script src="weather/rate.js?v=11" defer></script>
+<script src="weather/rate.js?v=12" defer></script>
 <script src="weather/sky.js?v=1" defer></script>
 <script src="weather/data.js?v=2" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=30" defer></script>
+<script src="home/app.js?v=31" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */

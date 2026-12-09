@@ -321,12 +321,8 @@
     try { hj = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(now).replace(/\s*هـ\s*$/, ""); } catch (e) {}
     $("hmDate").textContent = g && hj ? g + "، " + hj : g || hj;
   }
-  /* The score as shown: to the nearest half (Abdullah, 9 Dec 2026: 8.9 is 9, 8.6 is 8.5), but never
-     past the next word up, so «9» and up is always ممتاز جداً. */
-  function out10(o) {
-    var r = Math.round(o.score * 2) / 2, cap = [10, 8.5, 7, 5, 3][o.level];
-    return String(cap === undefined ? r : Math.min(r, cap));
-  }
+  /* The score as shown: already to the nearest half (rate.js). */
+  function out10(o) { return String(o.shown !== undefined ? o.shown : o.score); }
   function rateRow(btn, o) {
     var v = btn.querySelector(".v");
     if (!o) {
