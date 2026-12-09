@@ -1536,6 +1536,29 @@
       ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }, kic(m.kind || "pin")));
     });
     $("tracksBox").hidden = !tr.length; $("marksBox").hidden = !mk.length;
+    paintPts(here);
+  }
+  /* The points the leader suggested on the kashta opened last (Abdullah, 9 Dec 2026), kept on
+     the phone by the kashta page; none, no box. */
+  function suggested() {
+    var k = load("kashta-points", null);
+    return k && Array.isArray(k.pts) ? { name: k.name || "", pts: k.pts.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lon) && p.name; }) } : { name: "", pts: [] };
+  }
+  function paintPts(here) {
+    var k = suggested(), ul = $("ptsList");
+    ul.textContent = "";
+    k.pts.forEach(function (p) {
+      var meta = here ? distWord(dist(here, [p.lat, p.lon])) + "، " + dir8(bearing(here, [p.lat, p.lon])) : "";
+      ul.appendChild(row(p.name, meta, function () { ptSheet(p); }, kic("pin")));
+    });
+    $("ptsFrom").textContent = k.name ? "من كشتة «" + k.name + "»" : "";
+    $("ptsBox").hidden = !k.pts.length;
+  }
+  function ptSheet(p) {
+    sheet({ title: p.name, meta: p.lat.toFixed(5) + ", " + p.lon.toFixed(5), acts: [
+      { t: "روح لها", main: true, fn: function () { goMark({ name: p.name, lat: p.lat, lon: p.lon }); } },
+      { t: "افتحها بقوقل مابس", fn: function () { window.open("https://www.google.com/maps/search/?api=1&query=" + p.lat + "," + p.lon, "_blank", "noopener"); } },
+      { t: "إلغاء" }] });
   }
   function find(k, id) { var a = load(k, []); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
   function change(k, id, fn) {
@@ -1786,6 +1809,19 @@
       $("sheet").classList.add("must");
     } else resumeLive(go, lastAt);
   } else if (restoreGo(go)) afterBack();
+  /* «روح لها» on the kashta page opens this page at #go=lat,lon,name. */
+  function goFromHash() {
+    var m = /^#go=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(.*))?$/.exec(location.hash || "");
+    if (!m) return;
+    try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+    var name = "";
+    try { name = decodeURIComponent(m[3] || ""); } catch (e) {}
+    if (Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) return;
+    if (!$("sheet").hidden && $("sheet").classList.contains("must")) return;
+    goMark({ name: name || "الإحداثية", lat: +m[1], lon: +m[2] });
+  }
+  goFromHash();
+  window.addEventListener("hashchange", goFromHash);
 
   /* Kept on the phone for no net. When a new version arrives, the page reloads itself once to
      show it (a recording carries on after the reload). */

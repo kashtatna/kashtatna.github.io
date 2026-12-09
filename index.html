@@ -560,6 +560,21 @@
   .infosave { margin-top: 10px; }
   .infoeditbtn { margin-top: 10px; min-height: 34px; padding: 2px 16px; font-size: 15px; }
   .infoeditbtn[hidden] { display: none; }
+  /* Suggested points: the owner adds them, everyone can open them in Google Maps or go there with
+     سجّل مساري (Abdullah, 9 Dec 2026). */
+  .ptsbox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .ptsbox[hidden], .ptsform[hidden] { display: none; }
+  .ptsbox h3 { margin: 0 0 8px; font-size: 15px; }
+  .ptslist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; border: 0; border-radius: 0; background: none; }
+  .ptslist li { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
+  .ptslist .pn { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+  .ptslist .pn small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+  .ptslist a, .ptslist button { flex: none; min-height: 36px; min-width: 0; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; text-decoration: none; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); }
+  .ptslist a.go { background: var(--accent); color: var(--on-accent); }
+  .ptslist button.del { border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; padding: 4px 6px; }
+  .ptsform { margin-top: 10px; }
+  .ptsform button { flex: none; }
   button.topback { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -10px 0 10px; padding: 4px 14px 4px 12px; font-size: 15px; font-weight: 600; }
   .kcard { margin-top: 14px; }
   .kcard h2 { margin: 0; }
@@ -748,6 +763,15 @@
       <textarea id="infoEdit" class="infoedit" rows="3" maxlength="2000" aria-label="معلومات عن الرحلة" hidden></textarea>
       <button type="button" id="infoSave" class="infosave" hidden>احفظ</button>
       <button type="button" id="infoEditBtn" class="infoeditbtn" hidden>عدّل</button>
+      <div id="ptsBox" class="ptsbox" hidden>
+        <h3>إحداثيات مقترحة</h3>
+        <ul id="ptsList" class="ptslist"></ul>
+        <form id="ptsForm" class="stackform ptsform" hidden>
+          <input id="ptsName" type="text" maxlength="30" placeholder="اسم المكان، مثلاً المخيم" aria-label="اسم المكان" autocomplete="off">
+          <input id="ptsWhere" type="text" maxlength="400" placeholder="إحداثية أو رابط قوقل مابس" aria-label="الإحداثية أو الرابط" autocomplete="off" dir="auto">
+          <button type="submit" id="ptsAdd">أضف</button>
+        </form>
+      </div>
     </section>
   </header>
 
@@ -1561,6 +1585,7 @@
       KASHTA = st.kashta;
       lsSet(LAST_KEY, JSON.stringify({ code: code, name: KASHTA ? KASHTA.name : "" }));
       INFO = typeof st.info === "string" ? st.info : "";
+      keepPts();
       infoDirty = false;
       infoEditing = false;
       infoOpen = false;
@@ -2987,6 +3012,101 @@
   /* «معلومات عن الرحلة»: the owner writes it here, everyone else reads it. A box with nothing in it
      is shown only to the owner. */
   var INFO = "", infoDirty = false, infoEditing = false, infoOpen = false;
+  /* The suggested points ride at the end of the trip info, after this line, one «name|lat,lon» a
+     line, so no change is needed on the server. Only the text before it is shown as the info. */
+  var PTS_MARK = "[إحداثيات مقترحة]";
+  function infoParts(raw) {
+    raw = String(raw || "");
+    var i = raw.indexOf(PTS_MARK), text = i < 0 ? raw : raw.slice(0, i).replace(/\s+$/, ""), pts = [];
+    if (i >= 0) raw.slice(i + PTS_MARK.length).split("\n").forEach(function (ln) {
+      var m = ln.match(/^\s*(.+?)\|\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/);
+      if (m && Math.abs(+m[2]) <= 90 && Math.abs(+m[3]) <= 180) pts.push({ name: m[1].trim(), lat: +m[2], lon: +m[3] });
+    });
+    return { text: text, pts: pts };
+  }
+  function infoJoin(text, pts) {
+    text = String(text || "").replace(/\s+$/, "");
+    if (!pts.length) return text;
+    return (text ? text + "\n\n" : "") + PTS_MARK + "\n" + pts.map(function (p) { return p.name.replace(/[|\n]/g, " ") + "|" + p.lat + "," + p.lon; }).join("\n");
+  }
+  function infoText() { return infoParts(INFO).text; }
+  /* What سجّل مساري shows: the points of the kashta opened last, kept on the phone so they are
+     there in the desert without net. */
+  function keepPts() {
+    if (!CODE || !KASHTA) return;
+    try { localStorage.setItem("kashta-points", JSON.stringify({ code: CODE, name: KASHTA.name || "", pts: infoParts(INFO).pts })); } catch (e) {}
+  }
+  function paintPts(owner) {
+    var pts = infoParts(INFO).pts, list = $("ptsList");
+    list.textContent = "";
+    pts.forEach(function (p, i) {
+      var li = el("li"), nm = el("span", "pn", p.name);
+      nm.appendChild(el("small", null, p.lat.toFixed(5) + ", " + p.lon.toFixed(5)));
+      nm.querySelector("small").setAttribute("dir", "ltr");
+      li.appendChild(nm);
+      var g = el("a", null, "قوقل مابس");
+      g.href = "https://www.google.com/maps/search/?api=1&query=" + p.lat + "," + p.lon; g.target = "_blank"; g.rel = "noopener";
+      var t = el("a", "go", "روح لها");
+      t.href = "track/#go=" + p.lat + "," + p.lon + "," + encodeURIComponent(p.name);
+      li.appendChild(g); li.appendChild(t);
+      if (owner) {
+        var d = el("button", "del", "شيلها");
+        d.type = "button";
+        d.setAttribute("aria-label", "شيل " + p.name);
+        d.addEventListener("click", function () { var a = infoParts(INFO).pts; a.splice(i, 1); savePts(a, "انشالت."); });
+        li.appendChild(d);
+      }
+      list.appendChild(li);
+    });
+    $("ptsForm").hidden = !owner;
+    $("ptsBox").hidden = !pts.length && !owner;
+  }
+  function savePts(pts, done) {
+    var pin = ownerPin();
+    if (!pin || !CODE) return Promise.resolve(false);
+    var code = CODE;
+    return call("setInfo", [pin, infoJoin(infoText(), pts), code]).then(function (res) {
+      if (code !== CODE) return false;
+      if (res && res.ok) { INFO = res.info; showInfo(); toast(done); return true; }
+      if (res && res.reason === "pin") { forgetPin(code); toast("رمز الإدارة تغيّر. افتح «عدّل قائمة الكشتة» ودخّل الرمز من جديد."); showInfo(); return false; }
+      toast("ما انحفظ. تأكد من النت وجرب مرة ثانية."); return false;
+    }, function () { toast("ما انحفظ. تأكد من النت وجرب مرة ثانية."); return false; });
+  }
+  /* A point from what the owner pastes: numbers, or a Google Maps link (a short one is opened by
+     the server to find where it goes). */
+  function pointOf(s) {
+    s = String(s || "").replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x660; }).replace(/٫/g, ".").replace(/[،٬]/g, ",").trim();
+    try { if (/https?:/i.test(s)) s = decodeURIComponent(s); } catch (e) {}
+    var n = "(-?\\d{1,3}\\.\\d+)", m;
+    var ok = function (a, b) { return Math.abs(a) <= 90 && Math.abs(b) <= 180 && (a || b) ? [a, b] : null; };
+    if ((m = s.match(new RegExp("!3d" + n + "!4d" + n)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("[?&](?:q|query|ll|daddr|destination|center)=(?:loc:)?\\s*" + n + "\\s*,\\s*" + n)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("@" + n + "," + n)))) return ok(+m[1], +m[2]);
+    if ((m = s.match(new RegExp("^" + n + "\\s*[, ]\\s*" + n + "$")))) return ok(+m[1], +m[2]);
+    if ((m = s.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/))) return ok(+m[1], +m[2]);
+    return null;
+  }
+  $("ptsForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("ptsName").value.trim(), where = $("ptsWhere").value.trim(), btn = $("ptsAdd");
+    if (!name) { toast("اكتب اسم المكان."); $("ptsName").focus(); return; }
+    if (!where) { toast("حط الإحداثية أو رابط قوقل مابس."); $("ptsWhere").focus(); return; }
+    var add = function (p) {
+      if (!p) { btn.disabled = false; toast("ما فهمت الإحداثية. انسخ الأرقام من قوقل مابس، مثل 29.1234, 47.5678"); return; }
+      var a = infoParts(INFO).pts;
+      a.push({ name: name, lat: Math.round(p[0] * 1e5) / 1e5, lon: Math.round(p[1] * 1e5) / 1e5 });
+      savePts(a, "انضافت «" + name + "».").then(function (done) {
+        btn.disabled = false;
+        if (done) { $("ptsName").value = ""; $("ptsWhere").value = ""; }
+      });
+    };
+    btn.disabled = true;
+    var p = pointOf(where);
+    if (p || !/https?:\/\//i.test(where)) { add(p); return; }
+    call("resolveMapLink", [where]).then(function (res) {
+      add(res && res.lat !== undefined ? [res.lat, res.lon] : res && res.url ? pointOf(res.url) : null);
+    }, function () { add(null); });
+  });
   var infoEdit = $("infoEdit"), infoSave = $("infoSave");
   function setInfoText(t) {
     var box = $("infoText");
@@ -3007,17 +3127,20 @@
     var owner = !!(CODE && KASHTA && ownerPin());
     /* Only on the kashta's own page, not on the weather, calculator or links tabs (Abdullah, 9 Dec 2026). */
     var here = document.body.getAttribute("data-view") === "items";
+    var TEXT = infoText();
+    keepPts();
     $("infoBox").hidden = !(here && CODE && KASHTA && (owner || INFO));
     /* The owner reads it like everyone, so its links open; «عدّل» opens the box. With nothing
        written yet, the box is open straight away. */
-    var editing = owner && (infoEditing || !INFO);
-    $("infoText").hidden = editing || !INFO;
+    var editing = owner && (infoEditing || !TEXT);
+    $("infoText").hidden = editing || !TEXT;
     infoEdit.hidden = !editing;
     $("infoEditBtn").hidden = !owner || editing;
     infoSave.hidden = !editing || !infoDirty;
     if (editing) {
-      if (!infoDirty && document.activeElement !== infoEdit) { infoEdit.value = INFO; growInfo(); }
-    } else setInfoText(INFO);
+      if (!infoDirty && document.activeElement !== infoEdit) { infoEdit.value = TEXT; growInfo(); }
+    } else setInfoText(TEXT);
+    paintPts(owner);
     fitInfo(editing);
   }
   function fitInfo(editing) {
@@ -3049,7 +3172,7 @@
     showInfo();
   }
   infoEdit.addEventListener("input", function () {
-    infoDirty = infoEdit.value !== INFO;
+    infoDirty = infoEdit.value !== infoText();
     infoSave.hidden = !infoDirty;
     growInfo();
   });
@@ -3058,13 +3181,13 @@
     if (!pin || !CODE) return;
     var code = CODE, text = infoEdit.value;
     infoSave.disabled = true;
-    call("setInfo", [pin, text, code]).then(function (res) {
+    call("setInfo", [pin, infoJoin(text, infoParts(INFO).pts), code]).then(function (res) {
       infoSave.disabled = false;
       if (code !== CODE) return;
       if (res && res.ok) {
         INFO = res.info;
         infoDirty = infoEdit.value !== text;
-        if (!infoDirty) { infoEdit.value = INFO; infoEditing = false; }
+        if (!infoDirty) { infoEdit.value = infoText(); infoEditing = false; }
         showInfo();
         growInfo();
         toast("انحفظت.");
