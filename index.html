@@ -577,6 +577,8 @@
   .ptsform button { flex: none; }
   button.topback { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; margin: -10px 0 10px; padding: 4px 14px 4px 12px; font-size: 15px; font-weight: 600; }
   .kcard { margin-top: 14px; }
+  button.new-open { margin-top: 14px; min-height: 50px; }
+  .new-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .kcard h2 { margin: 0; }
   .kcard > .note { margin: 0; }
   ul.klist { margin: 0; }
@@ -965,19 +967,20 @@
   </section>
 
   <div id="viewHome" data-view="items" hidden>
-    <div class="namebar" id="homeNameBar">
-      <span>أنت: <strong id="homeName"></strong></span>
-      <button type="button" id="changeName2" class="small">غيّر الاسم</button>
-    </div>
-
     <section class="card kcard" id="myCard" aria-labelledby="myTitle">
       <h2 id="myTitle">كشتاتي</h2>
       <ul id="myList" class="klist" hidden></ul>
       <p class="note" id="myNote"></p>
     </section>
 
-    <section class="card kcard" aria-labelledby="newTitle">
-      <h2 id="newTitle">إنشاء كشتة جديدة</h2>
+    <!-- «سوّ كشتة جديدة»: a button under the list; the form opens in its place (Abdullah, 9 Dec 2026).
+         Open from the start when there is no kashta yet. -->
+    <button type="button" id="newOpen" class="wide-outline new-open" hidden>+ سوّ كشتة جديدة</button>
+    <section class="card kcard" id="newCard" aria-labelledby="newTitle">
+      <div class="new-head">
+        <h2 id="newTitle">إنشاء كشتة جديدة</h2>
+        <button type="button" id="newCancel" class="small" hidden>إلغاء</button>
+      </div>
       <form id="newForm" class="stackform">
         <input id="newMe" type="text" maxlength="30" placeholder="اسمك" aria-label="اسمك" autocomplete="nickname" hidden>
         <input id="newName" type="text" maxlength="40" placeholder="اسم الكشتة، مثلاً كشتة 1 ديسمبر" aria-label="اسم الكشتة">
@@ -1204,6 +1207,15 @@
   <section id="viewLinks" class="calc" hidden aria-labelledby="linksTitle" data-view="links">
     <div>
       <h2 id="linksTitle">المزيد</h2>
+    </div>
+    <!-- «غيّر الاسم» moved here from «كشتاتي»: it is rarely used (Abdullah, 9 Dec 2026). -->
+    <div class="card" id="lkNameCard" hidden>
+      <button type="button" class="lk-main lk-btn" id="lkName">
+        <span class="lk-text">
+          <strong>اسمك: <span id="lkNameText"></span></strong>
+        </span>
+        <span class="lk-go">غيّر<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></span>
+      </button>
     </div>
     <!-- The calculator lives here now; «سجّل مساري» took its place in the bar (Abdullah, 9 Dec 2026). -->
     <div class="card">
@@ -3120,7 +3132,10 @@
     ME = n;
     lsSet(NAME_KEY, n);
     listAt = 0;
-    showView("items");
+    var back = NAME_BACK;
+    NAME_BACK = "";
+    showView(back || "items");
+    showMeInMore();
     if (CODE) {
       PERSONAL = cached() || freshPersonal(SHARED.trip);
       loaded = false;
@@ -3164,7 +3179,9 @@
     $("nameTitle").textContent = joining ? "اكتب اسمك وانضم للكشتة" : "اكتب اسمك";
     $("nameBtn").textContent = joining ? "انضم" : "احفظ";
   }
+  var NAME_BACK = "";
   function askName() {
+    NAME_BACK = "";
     nameWords(false);
     $("nameAsk").hidden = true;
     nameCard.hidden = false;
@@ -3174,7 +3191,13 @@
     nameInput.focus();
   }
   $("changeName").addEventListener("click", askName);
-  $("changeName2").addEventListener("click", askName);
+  /* From «المزيد»: the same box, and back to «المزيد» once saved. */
+  $("lkName").addEventListener("click", function () {
+    askName();
+    NAME_BACK = "links";
+    $("viewLinks").hidden = true;
+    window.scrollTo(0, 0);
+  });
 
   /* Light or dark: his choice, kept on this phone. */
   var MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>';
@@ -3681,10 +3704,35 @@
 
   /* The main page needs no name: it is asked for only when making a kashta. */
   function homeFor() {
-    $("homeNameBar").hidden = !ME;
     $("myCard").hidden = !ME;
     $("newMe").hidden = !!ME;
+    showMeInMore();
+    showNew();
   }
+  function showMeInMore() {
+    $("lkNameCard").hidden = !ME;
+    $("lkNameText").textContent = ME;
+  }
+  /* The new kashta form: behind «سوّ كشتة جديدة», or open when there is nothing to choose yet
+     (no name, or no kashta). */
+  var NEW_OPEN = false, HOME_COUNT = null;
+  function showNew() {
+    var must = !ME || HOME_COUNT === 0;
+    var open = NEW_OPEN || must;
+    $("newCard").hidden = !open;
+    $("newOpen").hidden = open;
+    $("newCancel").hidden = must;
+  }
+  $("newOpen").addEventListener("click", function () {
+    NEW_OPEN = true;
+    showNew();
+    try { $("newCard").scrollIntoView({ block: "start", behavior: "smooth" }); } catch (e) {}
+    setTimeout(function () { try { newName.focus(); } catch (e) {} }, 250);
+  });
+  $("newCancel").addEventListener("click", function () {
+    NEW_OPEN = false;
+    showNew();
+  });
 
   /* A phone that used the page before there were several kashtas has a name saved but no list
      yet: its first visit to the list also brings in the first kashta, where its ticks are. */
@@ -3706,8 +3754,9 @@
   }
 
   function renderHome(items) {
-    $("homeName").textContent = ME;
     myList.textContent = "";
+    HOME_COUNT = items === null ? null : items.length;
+    showNew();
     if (items === null) {
       myList.hidden = true;
       myNote.hidden = true;
@@ -3794,6 +3843,7 @@
         newName.value = "";
         newPin.value = "";
         $("newFrom").value = "";
+        NEW_OPEN = false;
         rememberKashta(res.kashta.code);
         savePin(res.kashta.code, pin);
         openKashta(res.kashta.code, true);
