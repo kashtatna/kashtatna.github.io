@@ -932,12 +932,29 @@
     if (now - b[2] > 15) return 0;
     return b[2] > a[2] ? dist(a, b) / (b[2] - a[2]) : null;
   }
+  /* Stops do not count (Abdullah, 9 Dec 2026: at a red light the time left grew from a quarter
+     of an hour to an hour and a half). Only the stretches where he moved at two km an hour or more
+     make the average and the time left, over his last three minutes of moving, however long ago
+     they started; so standing still keeps the last sensible numbers. Two, not five, so a walk
+     still counts. */
+  var MOVING = 2 / 3.6;   /* metres a second */
+  /* His last three minutes of moving, newest first: [from, to, metres, seconds]; «me» (where he
+     is now) closes the list. */
+  function movedLast(me) {
+    var pts = LIVE ? LIVE.pts.filter(function (p) { return p[2]; }) : [], out = [], t = 0;
+    if (me) pts = pts.concat([[me[0], me[1], Date.now() / 1000]]);
+    for (var i = pts.length - 1; i > 0 && t < SPEED_S; i--) {
+      var a = pts[i - 1], b = pts[i], dt = b[2] - a[2], d = dt > 0 ? dist(a, b) : 0;
+      if (dt > 0 && d / dt >= MOVING) { out.push([a, b, d, dt]); t += dt; }
+      else out.push([a, b, d, 0]);
+    }
+    return out;
+  }
   function speedNow() {
     if (!LIVE || LIVE.pts.length < 2) return null;
-    var now = Date.now() / 1000, pts = LIVE.pts, i = pts.length - 1;
-    while (i > 0 && pts[i - 1][2] && now - pts[i - 1][2] <= SPEED_S) i--;
-    var part = pts.slice(i), d = pathLen(part), t = now - (part[0][2] || now);
-    if (part.length < 2 || t < 60 || d < 50) return null;
+    var d = 0, t = 0;
+    movedLast(null).forEach(function (s) { if (s[3]) { d += s[2]; t += s[3]; } });
+    if (t < 60 || d < 50) return null;
     return d / t;   /* metres a second */
   }
   /* How fast the distance to the place is really shrinking (Abdullah, 8 Dec 2026), on the last
@@ -947,10 +964,10 @@
   var APPROACH_S = SPEED_S;
   function approachNow(target, me) {
     if (!LIVE || !target || !me) return null;
-    var now = Date.now() / 1000, S = [];
-    LIVE.pts.forEach(function (p) { if (p[2] && now - p[2] <= APPROACH_S) S.push([p[2], dist(p, target)]); });
-    S.push([now, dist(me, target)]);
-    if (S.length < 3 || now - S[0][0] < 60) return null;
+    /* The clock here runs only while he moves: a stop adds no time. */
+    var segs = movedLast(me), c = 0, S = [[0, dist(me, target)]];
+    segs.forEach(function (sg) { if (!sg[3]) return; c -= sg[3]; S.unshift([c, dist(sg[0], target)]); });
+    if (S.length < 3 || -c < 60) return null;
     var st = 0, sr = 0;
     S.forEach(function (x) { st += x[0]; sr += x[1]; });
     var mt = st / S.length, mr = sr / S.length, num = 0, den = 0;   /* the straight line that fits the distance over time */
