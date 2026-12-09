@@ -312,7 +312,7 @@
     if (!best) { v.textContent = "…"; sm.textContent = ""; return; }
     var iso = new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + best.d)).toISOString().slice(0, 10);
     v.textContent = best.d === 0 ? "الليلة" : best.d === 1 ? "باجر" : WX.dayName(iso);
-    sm.textContent = WX.LABELS[best.o.level] + " " + Math.floor(best.o.score) + " من 10";
+    sm.textContent = WX.LABELS[best.o.level] + " " + out10(best.o) + " من 10";
   }
   /* Today, by the calendar and by Umm al-Qura's. */
   function paintDate(now) {
@@ -320,6 +320,12 @@
     try { g = new Intl.DateTimeFormat("ar-u-nu-latn", { weekday: "long", day: "numeric", month: "long" }).format(now).replace("،", ""); } catch (e) {}
     try { hj = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(now).replace(/\s*هـ\s*$/, ""); } catch (e) {}
     $("hmDate").textContent = g && hj ? g + "، " + hj : g || hj;
+  }
+  /* The score as shown: to the nearest half (Abdullah, 9 Dec 2026: 8.9 is 9, 8.6 is 8.5), but never
+     past the next word up, so «9» and up is always ممتاز جداً. */
+  function out10(o) {
+    var r = Math.round(o.score * 2) / 2, cap = [10, 8.5, 7, 5, 3][o.level];
+    return String(cap === undefined ? r : Math.min(r, cap));
   }
   function rateRow(btn, o) {
     var v = btn.querySelector(".v");
@@ -330,7 +336,7 @@
     }
     btn.setAttribute("data-l", String(o.level));
     v.textContent = WX.LABELS[o.level] + " ";
-    v.appendChild(el("b", null, String(Math.floor(o.score))));
+    v.appendChild(el("b", null, String(out10(o))));
     v.appendChild(document.createTextNode(" من 10"));
   }
   function paintWind(h) {
