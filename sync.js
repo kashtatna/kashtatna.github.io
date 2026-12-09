@@ -19,9 +19,9 @@
   var ACCT = "kashta-acct", META = "kashta-acct-meta";
   var KEYS = ["trackme-tracks", "trackme-marks", "trackme-me", "trackme-orient", "trackme-sat", "trackme-showtracks",
     "kashta-plans", "kashta-group-list", "kashta-group-name", "kashta-last", "kashta-points", "kashta-theme",
-    "kashta-calc-v1", "wxSaved", "wxPlace"];
+    "kashta-calc-v1", "wxSaved", "wxPlace", "kashta-wxwatch"];
   var PREFIX = ["trackme-p:", "kashta-group-pin:"];
-  var LISTS = { "trackme-tracks": 1, "trackme-marks": 1, "kashta-plans": 1, "kashta-group-list": 1, "wxSaved": 1 };
+  var LISTS = { "trackme-tracks": 1, "trackme-marks": 1, "kashta-plans": 1, "kashta-group-list": 1, "wxSaved": 1, "kashta-wxwatch": 1 };
   var PUSH_MAX = 800000;     /* letters per request, so a first sync with many paths goes in parts */
 
   var LS;
