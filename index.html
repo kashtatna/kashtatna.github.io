@@ -367,11 +367,13 @@
   .acbox .sub { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
   .acbox label { display: block; padding: 0; border: 0; min-height: 0; background: none; cursor: default; font-size: 15px; font-weight: 700; margin: 14px 0 6px; }
   .acbox input.acname { width: 100%; box-sizing: border-box; font: inherit; font-size: 17px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
-  .acpin { position: relative; display: flex; gap: 10px; direction: ltr; justify-content: center; }
-  .acpin span { width: 52px; height: 56px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); display: grid; place-items: center; font-size: 28px; }
-  .acpin span.f { border-color: var(--accent); }
-  .acpin input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 17px; border: 0; padding: 0; margin: 0; caret-color: transparent; }
-  .acpin:focus-within span.cur { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+  /* The password (10 Dec 2026, was four digit boxes): a plain field, so the iPhone suggests a strong
+     one on «سوّ حساب» and fills it on «دخول». «أظهر» shows what was typed. */
+  .acpass { display: flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .acpass:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .acpass input { flex: 1 1 auto; min-width: 0; font: inherit; font-size: 17px; padding: 12px; border: 0; background: none; color: var(--ink); direction: ltr; text-align: left; outline: none; }
+  .acpass button { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 14px; border: 0; background: none; color: var(--accent); font: inherit; font-size: 15px; font-weight: 700; }
+  .acbox .vh { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap; border: 0 !important; padding: 0 !important; margin: -1px !important; }
   .acbox .hint { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
   .acbox .err { font-size: 12px; color: var(--danger, #B3261E); margin: 6px 0 0; font-weight: 700; }
   :root[data-theme="dark"] .acbox .err { color: #FF8A80; }
@@ -1290,7 +1292,7 @@
       <div id="acctOn" hidden>
         <span class="acct-ok" id="acctOk"><i></i><span id="acctWhen"></span></span>
         <p class="acct-small" id="acctCounts"></p>
-        <div class="acct-links"><button type="button" class="acct-out" id="acctPin">غيّر الرقم السري</button><button type="button" class="acct-out" id="acctOut">اطلع من الحساب بهالجهاز</button></div>
+        <div class="acct-links"><button type="button" class="acct-out" id="acctPin">غيّر كلمة السر</button><button type="button" class="acct-out" id="acctOut">اطلع من الحساب بهالجهاز</button></div>
       </div>
     </div>
     <!-- «غيّر الاسم» moved here from «كشتاتي»: it is rarely used (Abdullah, 9 Dec 2026). -->
@@ -4522,7 +4524,7 @@
     <input class="acname" id="acName" maxlength="30" autocomplete="username" autocapitalize="off" spellcheck="false">
     <p class="err" id="acNameErr" hidden></p>
     <label for="acPin" id="acPinLbl"></label>
-    <div class="acpin"><span></span><span></span><span></span><span></span><input id="acPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></div>
+    <div class="acpass"><input id="acPin" type="password" maxlength="200" autocomplete="new-password" passwordrules="minlength: 6;" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" id="acShow" aria-controls="acPin" aria-pressed="false">أظهر</button></div>
     <p class="err" id="acPinErr" hidden></p>
     <p class="hint" id="acHint"></p>
     <div id="acWhat"><label>ينحفظ بالحساب</label><ul class="acwhat"><li>مساراتك وأماكنك بمساري</li><li>رحلاتك بخطط حق رحلتك</li><li>كشتاتك وآخر كشتة فتحتها</li><li>إعداداتك مثل الثيم وشكلك على الخريطة</li></ul></div>
@@ -4582,33 +4584,28 @@
   setInterval(function () { if (!card.offsetParent) return; paint(); }, 30000);
   paint();
 
-  function pinBoxes() {
-    var v = $("acPin").value, sp = sheet.querySelectorAll(".acpin span");
-    for (var i = 0; i < sp.length; i++) {
-      sp[i].textContent = i < v.length ? "•" : "";
-      sp[i].classList.toggle("f", i < v.length);
-      sp[i].classList.toggle("cur", i === Math.min(v.length, 3));
-    }
-  }
+  function hidePass() { $("acPin").type = "password"; $("acShow").textContent = "أظهر"; $("acShow").setAttribute("aria-pressed", "false"); }
   function err(id, t) { $(id).textContent = t || ""; $(id).hidden = !t; }
   function setMode(m) {
     MODE = m;
     var neu = m === "new", pinOnly = m === "pin";
-    $("acHead").textContent = neu ? "سوّ حساب" : pinOnly ? "غيّر رقمك السري" : "دخول لحسابك";
-    $("acSub").textContent = neu ? "اختار اسم ورقم سري، وبأي جهاز ثاني تكتبهم وتلقى بياناتك." : pinOnly ? "اكتب الرقم الجديد، وبعدها تدخل فيه من أي جهاز ثاني." : "اكتب نفس الاسم والرقم اللي سويت فيهم الحساب.";
-    $("acPinLbl").textContent = neu ? "رقم سري من أربعة أرقام" : pinOnly ? "الرقم السري الجديد" : "الرقم السري";
-    $("acHint").textContent = neu || pinOnly ? "لو نسيته، كلم صاحب الموقع." : "بياناتك اللي بهالجهاز تنضم مع الحساب، ما ينمسح شي.";
+    $("acHead").textContent = neu ? "سوّ حساب" : pinOnly ? "غيّر كلمة السر" : "دخول لحسابك";
+    $("acSub").textContent = neu ? "اختار اسم وكلمة سر، وبأي جهاز ثاني تكتبهم وتلقى بياناتك." : pinOnly ? "اكتب كلمة السر الجديدة، وبعدها تدخل فيها من أي جهاز ثاني." : "اكتب نفس الاسم وكلمة السر اللي سويت فيهم الحساب.";
+    $("acPinLbl").textContent = neu ? "كلمة السر، ست خانات أو أكثر" : pinOnly ? "كلمة السر الجديدة" : "كلمة السر";
+    $("acHint").textContent = neu || pinOnly ? "لو نسيتها، كلم صاحب الموقع." : "بياناتك اللي بهالجهاز تنضم مع الحساب، ما ينمسح شي.";
     $("acWhat").hidden = !neu;
-    $("acNameLbl").hidden = pinOnly; $("acName").hidden = pinOnly; $("acSwap").hidden = pinOnly;
-    $("acGo").textContent = neu ? "سوّ الحساب" : pinOnly ? "احفظ الرقم" : "دخول";
+    /* «غيّر كلمة السر» keeps the name in the form, out of sight, so the phone updates the saved one. */
+    $("acNameLbl").hidden = pinOnly; $("acName").classList.toggle("vh", pinOnly); $("acName").readOnly = pinOnly; $("acSwap").hidden = pinOnly;
+    if (pinOnly) { var st = A.state(); if (st) $("acName").value = st.name; }
+    $("acGo").textContent = neu ? "سوّ الحساب" : pinOnly ? "احفظ كلمة السر" : "دخول";
     $("acSwap").textContent = neu ? "عندي حساب، أبي أدخل" : "ما عندي حساب، أبي أسوي";
-    $("acName").setAttribute("autocomplete", neu ? "off" : "username");
+    $("acPin").setAttribute("autocomplete", m === "login" ? "current-password" : "new-password");
     err("acNameErr"); err("acPinErr");
   }
   function open(m) {
     setMode(m);
     if (!$("acName").value) { try { $("acName").value = localStorage.getItem("kashta-group-name") || ""; } catch (e) {} }
-    $("acPin").value = ""; pinBoxes();
+    $("acPin").value = ""; hidePass();
     sheet.hidden = false;
     setTimeout(function () { ($("acName").value || m === "pin" ? $("acPin") : $("acName")).focus(); }, 50);
   }
@@ -4620,12 +4617,12 @@
   $("acCancel").addEventListener("click", close);
   sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !sheet.hidden) close(); });
-  $("acPin").addEventListener("input", function () {
-    var v = this.value.replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/\D/g, "").slice(0, 4);
-    if (v !== this.value) this.value = v;
-    err("acPinErr"); pinBoxes();
+  $("acPin").addEventListener("input", function () { err("acPinErr"); });
+  $("acShow").addEventListener("click", function () {
+    var show = $("acPin").type === "password";
+    $("acPin").type = show ? "text" : "password";
+    this.textContent = show ? "اخفها" : "أظهر"; this.setAttribute("aria-pressed", String(show));
   });
-  $("acPin").addEventListener("focus", pinBoxes);
   $("acName").addEventListener("input", function () { err("acNameErr"); });
 
   $("acForm").addEventListener("submit", function (e) {
@@ -4635,7 +4632,8 @@
     var bad = false;
     if (MODE === "pin") name = "-";
     if (!name) { err("acNameErr", "اكتب اسم"); bad = true; }
-    if (!/^[0-9]{4}$/.test(pin)) { err("acPinErr", "الرقم السري أربعة أرقام"); bad = true; }
+    if (!pin) { err("acPinErr", "اكتب كلمة السر"); bad = true; }
+    else if (MODE !== "login" && pin.length < 6) { err("acPinErr", "كلمة السر ست خانات أو أكثر"); bad = true; }
     if (bad) return;
     if (navigator.onLine === false) { err("acPinErr", "تحتاج نت عشان " + (MODE === "new" ? "تسوي الحساب" : "تدخل")); return; }
     BUSY = true; $("acGo").disabled = true;
@@ -4645,17 +4643,17 @@
       if (!res.ok) {
         if (res.reason === "taken") err("acNameErr", "هالاسم مأخوذ، اختار غيره");
         else if (res.reason === "name") err("acNameErr", "اكتب اسم");
-        else if (res.reason === "pin") err("acPinErr", "الرقم السري أربعة أرقام");
+        else if (res.reason === "pin") err("acPinErr", MODE === "login" ? "كلمة السر الجديدة ست خانات أو أكثر" : "كلمة السر ست خانات أو أكثر");
         else if (res.reason === "locked") err("acPinErr", "غلط واجد، جرب بعد " + (res.wait > 1 ? res.wait + " دقيقة" : "دقيقة"));
         else if (res.reason === "token") { sheet.hidden = true; paint(); toast("طلعت من الحساب، ادخل مرة ثانية"); }
-        else err("acPinErr", "الاسم أو الرقم السري غلط" + (res.left === 1 ? "، باقي لك محاولة وحدة" : res.left === 2 ? "، باقي لك محاولتين" : "") + ". لو نسيته، كلم صاحب الموقع.");
+        else err("acPinErr", "الاسم أو كلمة السر غلط" + (res.left === 1 ? "، باقي لك محاولة وحدة" : res.left === 2 ? "، باقي لك محاولتين" : "") + ". لو نسيتها، كلم صاحب الموقع.");
         return;
       }
       sheet.hidden = true;
       $("acPin").value = "";
       paint();
-      if (MODE === "pin") { toast("انحفظ رقمك السري الجديد"); return; }
-      toast(MODE === "new" ? "انسوى حسابك، بياناتك تنحفظ فيه" : res.reset ? "دخلت، ورقمك السري الجديد انحفظ" : res.changed ? "دخلت، ونزلت بياناتك" : "دخلت حسابك");
+      if (MODE === "pin") { toast("انحفظت كلمة السر الجديدة"); return; }
+      toast(MODE === "new" ? "انسوى حسابك، بياناتك تنحفظ فيه" : res.reset ? "دخلت، وكلمة السر الجديدة انحفظت" : res.changed ? "دخلت، ونزلت بياناتك" : "دخلت حسابك");
       if (MODE !== "new" && res.changed) setTimeout(function () { location.reload(); }, 1200);
     }, function (e) {
       BUSY = false; $("acGo").disabled = false; setMode(MODE);
@@ -4677,6 +4675,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.11" defer></script>
+<script src="ver.js?v=2.12" defer></script>
 </body>
 </html>
