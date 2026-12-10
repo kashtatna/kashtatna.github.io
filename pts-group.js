@@ -5,8 +5,8 @@
    Points less than 50 km from one another go in one group (one at a time, so a chain of points
    along a road stays together). A group is named after the town nearest its middle, from the
    list below, and groups named after the same town are one. Groups go nearest to Kuwait first. When where you are is known and you are within
-   50 km of a group, that group goes first and its points nearest to you first; otherwise the
-   points keep the order the leader added them in. */
+   50 km of a group, that group goes first. Inside each group the points go nearest to you first,
+   or nearest to Kuwait first when where you are is not known. */
 (function () {
   "use strict";
   var NEAR = 50, KUWAIT = [29.3759, 47.9774];
@@ -86,9 +86,12 @@
         mine.near = true;
         out.splice(out.indexOf(mine), 1);
         out.unshift(mine);
-        mine.pts.sort(function (x, y) { return km(here, [x.lat, x.lon]) - km(here, [y.lat, y.lon]); });
       }
     }
+    /* Inside every group, nearest to you first; where you are not known, nearest to Kuwait first
+       (Abdullah, 10 Dec 2026: «كأن في وحده مو مترتبه حسب المسافة»). */
+    var from = here || KUWAIT;
+    out.forEach(function (g) { g.pts.sort(function (x, y) { return km(from, [x.lat, x.lon]) - km(from, [y.lat, y.lon]); }); });
     return out.map(function (g) { return { name: g.name, pts: g.pts, near: g.near }; });
   }
   function count(n) { return n === 1 ? "نقطة وحدة" : n === 2 ? "نقطتين" : n + (n <= 10 ? " نقاط" : " نقطة"); }
