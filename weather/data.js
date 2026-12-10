@@ -3,12 +3,12 @@
    ground. Times are Kuwait time (Kuwait and Saudi are on UTC+3 all year). */
 (function () {
   "use strict";
-  var HOURLY = "temperature_2m,dew_point_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,cloud_cover";
+  var HOURLY = "temperature_2m,apparent_temperature,dew_point_2m,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,visibility,cloud_cover";
   /* Three weather models, averaged; when they disagree, the page says so. */
   var MODELS = [["ecmwf_ifs025", "الأوروبي"], ["gfs_seamless", "الأمريكي"], ["icon_seamless", "الألماني"]];
   var DAYS_AHEAD = 16;
   var VARS = {
-    temp: "temperature_2m", dew: "dew_point_2m", rain: "precipitation", chance: "precipitation_probability", code: "weather_code",
+    temp: "temperature_2m", feel: "apparent_temperature", dew: "dew_point_2m", rain: "precipitation", chance: "precipitation_probability", code: "weather_code",
     wind: "wind_speed_10m", dir: "wind_direction_10m", gust: "wind_gusts_10m", vis: "visibility", cloud: "cloud_cover"
   };
 
@@ -67,7 +67,7 @@
     var hours = H.time.map(function (t, i) {
       var hs = ids.map(function (id) { return models[id][i]; }).filter(function (h) { return h.wind !== null; });
       var h = { time: t, dust: dust[t] == null ? null : dust[t], dir: meanDir(hs) };
-      ["temp", "dew", "rain", "chance", "wind", "gust", "vis", "cloud"].forEach(function (k) { h[k] = mean(hs, k); });
+      ["temp", "feel", "dew", "rain", "chance", "wind", "gust", "vis", "cloud"].forEach(function (k) { h[k] = mean(hs, k); });
       /* Thunder or fog only when most of the models see it. */
       var codes = hs.map(function (x) { return x.code; }).filter(function (c) { return c !== null; });
       var thunder = codes.filter(function (c) { return c >= 95; }).length;

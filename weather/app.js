@@ -330,11 +330,25 @@
     }
     function rnd(v) { return v === null || v === undefined ? "؟" : Math.round(v); }
     function dustShort(v) { return v >= WX.T.dustRed ? "كثيف" : v >= WX.T.dustYellow ? "متوسط" : v >= WX.T.dustLight ? "خفيف" : "ما فيه"; }
+    /* «المحسوسة» under the temperature row (Abdullah, 10 Dec 2026), like the main page: only when
+       it is two degrees or more off; three or more and it turns blue (colder) or orange (hotter). */
+    function feelHTML(hs) {
+      var t = [], a = [];
+      hs.forEach(function (h) { if (h.temp !== null && h.feel != null) { t.push(h.temp); a.push(h.feel); } });
+      if (!a.length) return "";
+      var lo = Math.round(Math.min.apply(Math, a)), hi = Math.round(Math.max.apply(Math, a));
+      var tlo = Math.round(Math.min.apply(Math, t)), thi = Math.round(Math.max.apply(Math, t));
+      var d = Math.abs(lo - tlo) >= Math.abs(hi - thi) ? lo - tlo : hi - thi;
+      if (Math.abs(d) <= 1) return "";
+      var cls = d <= -3 ? " cold" : d >= 3 ? " hot" : "";
+      return '<span class="feel">المحسوسة <b class="fv' + cls + '">' + (lo === hi ? lo : "من " + lo + " إلى " + hi) + "</b></span>";
+    }
     function hourInfo(h, r) {
       var p = [];
       if (h.wind !== null) p.push("الهوا " + rnd(h.wind) + " كيلو بالساعة" + (h.dir !== null ? " " + WX.dirName(h.dir) : ""));
       if (h.gust !== null) p.push("الهبات " + rnd(h.gust));
       if (h.temp !== null) p.push("الحرارة " + WX.degrees(rnd(h.temp)));
+      if (h.temp !== null && h.feel != null && Math.abs(Math.round(h.feel) - Math.round(h.temp)) > 1) p.push("المحسوسة " + rnd(h.feel));
       if (h.code !== null && h.code >= 95) p.push("رعد");
       if (h.rain !== null && h.rain >= 0.1) p.push("مطر " + Math.round(h.rain * 10) / 10 + " ملم");
       else if (h.chance !== null) p.push("احتمال المطر " + rnd(h.chance) + " بالمية");
@@ -426,8 +440,8 @@
         (o.nights ? nightsHTML(o) : "") +
         '<div class="card"><h2>التفاصيل</h2><dl class="rows">' +
           o.det.rows.map(function (r) {
-            var m = rowMark(r[0], o);
-            return m ? '<dt class="ic">' + m + '<span class="vh">' + esc(r[0]) + "</span></dt><dd>" + esc(r[1]) + "</dd>" : "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>";
+            var m = rowMark(r[0], o), dd = "<dd>" + esc(r[1]) + (r[0] === "الحرارة" ? feelHTML(o.slice) : "") + "</dd>";
+            return m ? '<dt class="ic">' + m + '<span class="vh">' + esc(r[0]) + "</span></dt>" + dd : "<dt>" + esc(r[0]) + "</dt>" + dd;
           }).join("") +
         "</dl></div>" +
         '<div class="card"><h2>ساعة بساعة</h2><div class="strip" id="wx-strip" role="group" aria-label="ساعة بساعة">' + cells(o) + "</div>" +

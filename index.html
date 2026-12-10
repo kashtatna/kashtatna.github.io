@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="site.css?v=3">
 <script src="sync.js?v=3"></script>
 <script src="pts-group.js?v=2"></script>
-<link rel="stylesheet" href="home/app.css?v=22">
+<link rel="stylesheet" href="home/app.css?v=23">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -921,6 +921,7 @@
         <div>
           <div class="hm-temp" dir="ltr"><span id="hmTemp">–</span><sup aria-hidden="true">°</sup></div>
           <p class="hm-desc" id="hmDesc"></p>
+          <p class="hm-feel" id="hmFeel" hidden>المحسوسة <b id="hmFeelV"></b></p>
           <p class="hm-hl" id="hmHL"></p>
         </div>
         <div class="hm-ic" id="hmIcon"></div>
@@ -3360,9 +3361,9 @@
     if (wxLoad) return wxLoad;
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "weather/app.css?v=9";
+    css.href = "weather/app.css?v=10";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=12", "weather/sky.js?v=1", "weather/data.js?v=3", "weather/app.js?v=24"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=12", "weather/sky.js?v=1", "weather/data.js?v=4", "weather/app.js?v=25"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -4458,11 +4459,11 @@
 <script src="ptr.js?v=1" defer></script>
 <script src="weather/rate.js?v=12" defer></script>
 <script src="weather/sky.js?v=1" defer></script>
-<script src="weather/data.js?v=3" defer></script>
+<script src="weather/data.js?v=4" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=32" defer></script>
+<script src="home/app.js?v=33" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */
@@ -4636,6 +4637,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.6" defer></script>
+<script src="ver.js?v=2.7" defer></script>
 </body>
 </html>

@@ -237,6 +237,7 @@
       upd.textContent = S.wxErr ? "" : "ندوّر…";
       $("hmTemp").textContent = "–";
       $("hmDesc").textContent = "";
+      paintFeel(null, null);
       $("hmHL").textContent = "";
       $("hmIcon").innerHTML = "";
       /* No forecast and none kept: say so plainly instead of a card of empty boxes. */
@@ -261,6 +262,8 @@
     var h = hours[i], next = hours[i + 1] || h, f = kn.getUTCMinutes() / 60;
     var temp = h.temp === null ? null : next.temp === null ? h.temp : h.temp + (next.temp - h.temp) * f;
     $("hmTemp").textContent = temp === null ? "–" : String(Math.round(temp));
+    var feel = h.feel == null ? null : next.feel == null ? h.feel : h.feel + (next.feel - h.feel) * f;
+    paintFeel(temp, feel);
     var day = SC.getPosition(now, S.loc.lat, S.loc.lon).altitude > -0.8;
     var s = sky(h, day);
     $("hmDesc").textContent = s[1];
@@ -293,6 +296,16 @@
     paintBest(hours, kn);
     paintWind(h);
     drawCompass();
+  }
+  /* «المحسوسة N» under the sky word (Abdullah, 10 Dec 2026): only when it is two degrees or more
+     off the temperature; three or more and the number turns blue (colder) or orange (hotter). */
+  function paintFeel(temp, feel) {
+    var p = $("hmFeel"), v = $("hmFeelV");
+    var t = temp === null ? null : Math.round(temp), a = feel === null || feel === undefined ? null : Math.round(feel);
+    var d = t === null || a === null ? 0 : a - t;
+    p.hidden = Math.abs(d) <= 1;
+    v.textContent = a === null ? "" : String(a);
+    v.className = d <= -3 ? "cold" : d >= 3 ? "hot" : "";
   }
   /* «أحسن ليلة هالأسبوع»: tonight and the six nights after it, each from 5 المغرب (or now) to 2
      الفجر, rated like the weather page; the best, and the earliest of equals. */
