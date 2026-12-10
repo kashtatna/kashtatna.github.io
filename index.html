@@ -476,7 +476,7 @@
   .namecard { margin-top: 18px; }
   /* Opening a kashta's link the first time: its name, and the box for one's own name. Nothing else. */
   body[data-view="main"] #infoBox, body[data-view="adhkar"] #infoBox, body[data-view="compass"] #infoBox, body[data-view="prayers"] #infoBox, body[data-view="moon"] #infoBox,
-  body.joining .tabbar, body.joining #backHome, body.joining #themeBtn, body.joining #shareBtn,
+  body.joining .tabbar, body.joining #backHome, body.joining #themeBtn, body.joining #shareBtn, body.joining #helpBtn,
   body.joining #infoBox { display: none !important; }
   .namecard h2 { margin: 0 0 14px; }
   .namecard .addform { margin-top: 0; }
@@ -874,6 +874,19 @@
   .pk-chips button { flex: none; min-height: 40px; padding: 6px 14px; border-radius: 999px; font-size: 15px; }
   .pk-chips button[aria-checked="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--ink); font-weight: 600; }
   .pk-sheet .pk-main { width: 100%; margin-top: 18px; }
+  /* «!» beside share: a short sheet on what the link is for (Abdullah, 10 Dec 2026). With three
+     buttons on the left the title takes the free middle instead of an equal share. */
+  .topbar.three { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .shsheet { position: fixed; inset: 0; z-index: 90; background: rgba(0, 0, 0, .45); display: flex; align-items: flex-end; justify-content: center; }
+  .shsheet[hidden] { display: none; }
+  .shbox { width: 100%; max-width: 560px; background: var(--surface); color: var(--ink); border-radius: 22px 22px 0 0;
+    padding: 10px 18px calc(20px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  .shbox h3 { margin: 4px 0 8px; font-size: 20px; text-align: center; }
+  .shbox p { margin: 0; font-size: 15px; line-height: 1.7; }
+  .shbox .sh-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+  .shbox .sh-btns button { flex: none; display: block; margin: 0; width: 100%; height: 50px; min-height: 50px; padding: 0 16px; border-radius: 14px; font-size: 17px; font-weight: 700; line-height: 1; }
+  .shbox .sh-go { border: 0; background: var(--accent); color: var(--on-accent); }
+  .shbox .sh-ok { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
 </style>
 </head>
 <body class="loading">
@@ -882,7 +895,7 @@
     <div class="topbar">
       <div class="tb-s"><button type="button" id="backHome" class="iconbtn" aria-label="رجوع" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div>
       <div class="tb-mid"><h1 id="title" class="tb-title blank">&nbsp;</h1><p id="kMe" class="tb-sub" hidden></p></div>
-      <div class="tb-e"><button type="button" id="shareBtn" class="iconbtn" aria-label="شارك لنك الكشتة" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg></button><button type="button" id="themeBtn" class="iconbtn themebtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
+      <div class="tb-e"><button type="button" id="helpBtn" class="iconbtn" aria-label="شلون تشارك الكشتة مع ربعك" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v9"/><path d="M12 19.2v.1"/></svg></button><button type="button" id="shareBtn" class="iconbtn" aria-label="شارك لنك الكشتة" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5"/><path d="M8 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-2"/></svg></button><button type="button" id="themeBtn" class="iconbtn themebtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
     </div>
     <p id="kBy" class="kby" hidden></p>
     <section id="infoBox" class="infobox" hidden>
@@ -1424,6 +1437,14 @@
   <span class="sr-only">جاري التحميل…</span>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div class="shsheet" id="shHelp" hidden>
+  <div class="shbox" role="dialog" aria-modal="true" aria-labelledby="shHead">
+    <div class="pk-grab" aria-hidden="true"></div>
+    <h3 id="shHead">شارك الكشتة</h3>
+    <p>شارك رابط الكشتة مع ربعك. كل واحد يفتحه يقدر يشيل مسؤولية أو غرض بـ«عليّ»، وتبين للكل منو جايب شنو.</p>
+    <div class="sh-btns"><button type="button" class="sh-go" id="shGo">شارك الرابط</button><button type="button" class="sh-ok" id="shOk">تمام</button></div>
+  </div>
+</div>
 <script>
 (function () {
   /* The group page. Shared state (who brings which shared item, who runs the tea and the
@@ -3491,7 +3512,7 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done, fallback);
     else fallback();
   }
-  $("shareBtn").addEventListener("click", function () {
+  function shareKashta() {
     if (!CODE) return;
     var url = kashtaLink();
     /* Only the link: with a text or title, «نسخ» in the share sheet copies them along with it. */
@@ -3500,7 +3521,19 @@
         if (!err || err.name !== "AbortError") copyLink(url);
       });
     } else copyLink(url);
-  });
+  }
+  $("shareBtn").addEventListener("click", shareKashta);
+
+  /* «!»: what the link is for. It opens by itself once, for whoever made the kashta, the first
+     time its page is ready after making it (after «إضافة الأغراض» for an empty one). */
+  var HELP_KEY = "kashta-share-help";
+  function openHelp() { $("shHelp").hidden = false; $("shOk").focus(); }
+  function closeHelp() { if ($("shHelp").hidden) return; $("shHelp").hidden = true; $("helpBtn").focus(); }
+  $("helpBtn").addEventListener("click", openHelp);
+  $("shOk").addEventListener("click", closeHelp);
+  $("shGo").addEventListener("click", function () { $("shHelp").hidden = true; shareKashta(); });
+  $("shHelp").addEventListener("click", function (e) { if (e.target === $("shHelp")) closeHelp(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeHelp(); });
 
   function greeting() {
     var h = new Date().getHours(), first = (ME || "").split(/\s+/)[0];
@@ -3532,6 +3565,12 @@
     $("kMe").hidden = !(CODE && k && (ME || PICKING) && !away);
     kBy.hidden = !(CODE && k && k.by);
     $("shareBtn").hidden = !(CODE && k) || PICKING;
+    $("helpBtn").hidden = $("shareBtn").hidden;
+    titleEl.parentNode.parentNode.classList.toggle("three", !$("shareBtn").hidden);
+    if (!$("shareBtn").hidden && loaded && CODE && lsGet(HELP_KEY) === CODE && !document.body.classList.contains("joining")) {
+      try { window.localStorage.removeItem(HELP_KEY); } catch (e) {}
+      openHelp();
+    }
     $("backHome").hidden = !(sub || (CODE && !away));
     document.body.classList.toggle("inner", !$("backHome").hidden && !document.body.classList.contains("joining"));
     showInfo();
@@ -4118,6 +4157,7 @@
         NEW_OPEN = false;
         rememberKashta(res.kashta.code);
         savePin(res.kashta.code, pin);
+        lsSet(HELP_KEY, res.kashta.code);
         openKashta(res.kashta.code, true);
         if (from === FROM_NONE) { openPick(); return; }
         toast("سويت الكشتة. تقدر تعدل أغراضها من «عدّل قائمة الكشتة».");
@@ -4637,6 +4677,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.9" defer></script>
+<script src="ver.js?v=2.10" defer></script>
 </body>
 </html>
