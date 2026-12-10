@@ -3561,6 +3561,10 @@
      shown at once with «بانتظار النت», and sent up as soon as there is net (also after the page
      was closed). */
   var WAIT_KEY = "kashta-pts-wait";
+  /* The sheet keeps at most this many letters of the trip info, points included: anything past
+     it is cut off, so a point that would not fit is never sent (it would be lost). */
+  var INFO_MAX = 2000;
+  var LONG_MSG = "معلومات الرحلة طويلة وما فيه مكان لإحداثية زيادة. قصّر النص اللي فوق وجرب مرة ثانية.";
   function waitAll() { try { var o = JSON.parse(lsGet(WAIT_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   function waitPts(code) { var a = waitAll()[code]; return Array.isArray(a) ? a.filter(function (p) { return p && p.name && isFinite(p.lat) && isFinite(p.lon); }) : []; }
   function setWait(code, list) {
@@ -3573,8 +3577,11 @@
      there in the desert without net (the ones still waiting for net too). */
   function keepPts() {
     if (!CODE || !KASHTA) return;
-    var pts = infoParts(INFO).pts.concat(waitPts(CODE).map(function (p) { return { name: p.name, lat: p.lat, lon: p.lon, wait: true }; }));
-    try { localStorage.setItem("kashta-points", JSON.stringify({ code: CODE, name: KASHTA.name || "", pts: pts })); } catch (e) {}
+    keepPtsOf(CODE, KASHTA.name || "", INFO);
+  }
+  function keepPtsOf(code, name, info) {
+    var pts = infoParts(info).pts.concat(waitPts(code).map(function (p) { return { name: p.name, lat: p.lat, lon: p.lon, wait: true }; }));
+    try { localStorage.setItem("kashta-points", JSON.stringify({ code: code, name: name, pts: pts })); } catch (e) {}
   }
   /* Where you are, if the main page knew it in the last twelve hours: the area you are in goes first. */
   function whereMe() {
@@ -3590,7 +3597,7 @@
   var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
   function ptRow(p, owner) {
     var li = el("li"), nm = el("span", "pn", p.name);
-    if (p.w !== undefined) nm.appendChild(el("span", "wait", "بانتظار النت"));
+    if (p.w !== undefined) nm.appendChild(el("span", "wait", p.full ? "ما فيه مكان، قصّر المعلومات" : "بانتظار النت"));
     var sm = el("small", null, p.lat.toFixed(5) + ", " + p.lon.toFixed(5));
     sm.setAttribute("dir", "ltr");
     nm.appendChild(sm);
@@ -3621,7 +3628,7 @@
   function paintPts(owner) {
     var list = $("ptsList");
     var all = infoParts(INFO).pts.map(function (p, i) { return { name: p.name, lat: p.lat, lon: p.lon, i: i }; })
-      .concat(waitPts(CODE).map(function (p, j) { return { name: p.name, lat: p.lat, lon: p.lon, w: j }; }));
+      .concat(waitPts(CODE).map(function (p, j) { return { name: p.name, lat: p.lat, lon: p.lon, w: j, full: !!p.full }; }));
     var groups = window.KashtaPts ? KashtaPts.group(all, whereMe()) : [{ name: "", pts: all }];
     list.textContent = "";
     if (!grpOpen) grpOpen = {};
@@ -3657,25 +3664,42 @@
     var q = waitAll(), codes = Object.keys(q).filter(function (c) { return waitPts(c).length && lsGet(PIN_KEY + c); });
     if (!codes.length) return;
     flushing = true;
+    /* A call the net never answers must not block the next try for good. */
+    var guard = setTimeout(function () { flushing = false; }, 45000);
     codes.reduce(function (p, code) { return p.then(function () { return flushOne(code); }); }, Promise.resolve())
-      .then(function () { flushing = false; }, function () { flushing = false; });
+      .then(function () { clearTimeout(guard); flushing = false; }, function () { clearTimeout(guard); flushing = false; });
   }
   function flushOne(code) {
     var pin = lsGet(PIN_KEY + code), sent = waitPts(code);
-    function drop() {
-      var gone = {}; sent.forEach(function (p) { gone[ptKey(p)] = true; });
-      setWait(code, waitPts(code).filter(function (p) { return !gone[ptKey(p)]; }));
+    /* What is on the sheet now: the points there leave the queue; the rest stay, marked when
+       there was no room for them. */
+    function settle(info, full) {
+      var have = {};
+      infoParts(info).pts.forEach(function (p) { have[ptKey(p)] = true; });
+      setWait(code, waitPts(code).filter(function (p) { return !have[ptKey(p)]; }).map(function (p) {
+        var q = { name: p.name, lat: p.lat, lon: p.lon };
+        if (full) q.full = true;
+        return q;
+      }));
+      if (code === CODE) { INFO = info; showInfo(); }
+      else {
+        /* سجّل مساري shows the kashta opened last: keep its copy right even when it is not open. */
+        try { var k = JSON.parse(lsGet("kashta-points") || "null"); if (k && k.code === code) keepPtsOf(code, k.name || "", info); } catch (e) {}
+      }
     }
     return call("poll", [code]).then(function (st) {
       if (!st || st.missing) { setWait(code, []); return; }
-      var cur = infoParts(st.info), have = {};
+      var info = typeof st.info === "string" ? st.info : "", cur = infoParts(info), have = {};
       cur.pts.forEach(function (p) { have[ptKey(p)] = true; });
       var add = sent.filter(function (p) { return !have[ptKey(p)]; });
-      if (!add.length) { drop(); if (code === CODE) { INFO = typeof st.info === "string" ? st.info : INFO; showInfo(); } return; }
-      return call("setInfo", [pin, infoJoin(cur.text, cur.pts.concat(add)), code]).then(function (res) {
+      if (!add.length) { settle(info, false); return; }
+      var all = infoJoin(cur.text, cur.pts.concat(add));
+      if (all.length > INFO_MAX) { settle(info, true); return; }
+      return call("setInfo", [pin, all, code]).then(function (res) {
         if (res && res.ok) {
-          drop();
-          if (code === CODE) { INFO = res.info; showInfo(); toast(add.length === 1 ? "ارتفعت «" + add[0].name + "» للكشتة." : "ارتفعت الإحداثيات للكشتة."); }
+          settle(res.info, true);
+          var left = waitPts(code).length;
+          if (code === CODE && !left) toast(add.length === 1 ? "ارتفعت «" + add[0].name + "» للكشتة." : "ارتفعت الإحداثيات للكشتة.");
         } else if (res && res.reason === "pin") {
           forgetPin(code);
           if (code === CODE) { toast("رمز الإدارة تغيّر. افتح «عدّل قائمة الكشتة» ودخّل الرمز من جديد."); showInfo(); }
@@ -3692,7 +3716,12 @@
     var code = CODE;
     return call("setInfo", [pin, infoJoin(infoText(), pts), code]).then(function (res) {
       if (code !== CODE) return false;
-      if (res && res.ok) { INFO = res.info; showInfo(); toast(done); return true; }
+      if (res && res.ok) {
+        INFO = res.info; showInfo();
+        var kept = {}; infoParts(res.info).pts.forEach(function (p) { kept[ptKey(p)] = true; });
+        if (pts.some(function (p) { return !kept[ptKey(p)]; })) { toast(LONG_MSG); return false; }
+        toast(done); return true;
+      }
       if (res && res.reason === "pin") { forgetPin(code); toast("رمز الإدارة تغيّر. افتح «عدّل قائمة الكشتة» ودخّل الرمز من جديد."); showInfo(); return false; }
       toast("ما انحفظ. تأكد من النت وجرب مرة ثانية."); return false;
     }, function () {
@@ -3732,8 +3761,9 @@
         toast("انحفظت بجهازك، وترتفع للكشتة أول ما يرجع النت.");
         cleared();
       };
-      if (navigator.onLine === false) { later(); return; }
       var a = infoParts(INFO).pts;
+      if (infoJoin(infoText(), a.concat(waitPts(CODE), [np])).length > INFO_MAX) { btn.disabled = false; toast(LONG_MSG); return; }
+      if (navigator.onLine === false) { later(); return; }
       a.push(np);
       savePts(a, "انضافت «" + name + "».", later).then(function (done) {
         if (done === "later") return;
@@ -3822,6 +3852,7 @@
     var pin = ownerPin();
     if (!pin || !CODE) return;
     var code = CODE, text = infoEdit.value;
+    if (infoJoin(text, infoParts(INFO).pts).length > INFO_MAX) { toast("النص مع الإحداثيات أطول من اللي ينحفظ. قصّره شوي."); return; }
     infoSave.disabled = true;
     call("setInfo", [pin, infoJoin(text, infoParts(INFO).pts), code]).then(function (res) {
       infoSave.disabled = false;
@@ -4576,6 +4607,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.4" defer></script>
+<script src="ver.js?v=2.5" defer></script>
 </body>
 </html>

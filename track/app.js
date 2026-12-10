@@ -189,8 +189,10 @@
     var f = G.fix, t = !f ? "ندوّر على الإشارة…" : "دقة الموقع " + Math.round(f.acc) + " متر";
     ["gps", "gps2", "gps3"].forEach(function (id) { $(id).hidden = false; $(id).className = "gps" + (f && f.acc > MAX_ACC ? " bad" : ""); $(id).textContent = t; });
   }
+  var hereSaved = 0;
   function setFix(p) {
     var c = p.coords;
+    if (Date.now() - hereSaved > 60000) { hereSaved = Date.now(); try { localStorage.setItem("trackme-here", JSON.stringify({ p: [c.latitude, c.longitude], t: Date.now() })); } catch (e) {} }
     G.fix = { p: [c.latitude, c.longitude], acc: typeof c.accuracy === "number" && isFinite(c.accuracy) ? c.accuracy : 999, t: p.timestamp || Date.now(),
       head: c.heading !== null && !isNaN(c.heading) && c.speed !== null && c.speed >= 2.5 ? c.heading : null,
       spd: typeof c.speed === "number" && isFinite(c.speed) && c.speed >= 0 ? c.speed : null };
@@ -1536,13 +1538,33 @@
       ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }, kic(m.kind || "pin")));
     });
     $("tracksBox").hidden = !tr.length; $("marksBox").hidden = !mk.length;
-    paintPts(here);
+    paintPts(here || lastHere());
+  }
+  /* Where he was last, for the suggested points only (they are far apart, so a while-old place
+     still gives the right order and a fair distance): the last fix this page had, kept on the
+     phone, or the main page's location, up to a day old. The saved places still need a fresh fix. */
+  var K_HERE = "trackme-here";
+  function lastHere() {
+    var day = 24 * 3600e3, h = load(K_HERE, null), l = load("kashta-loc", null);
+    if (G.fix) return G.fix.p;
+    var a = h && h.p && Date.now() - h.t < day ? h : null;
+    var b = l && isFinite(l.lat) && isFinite(l.lon) && l.at && Date.now() - l.at < day ? { p: [+l.lat, +l.lon], t: l.at } : null;
+    var best = a && b ? (a.t >= b.t ? a : b) : a || b;
+    return best ? best.p : null;
   }
   /* The points the leader suggested on the kashta opened last (Abdullah, 9 Dec 2026), kept on
      the phone by the kashta page; none, no box. */
   function suggested() {
     var k = load("kashta-points", null);
-    return k && Array.isArray(k.pts) ? { name: k.name || "", pts: k.pts.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lon) && p.name; }) } : { name: "", pts: [] };
+    if (!k || !Array.isArray(k.pts)) return { name: "", pts: [] };
+    /* «بانتظار النت» only while the point is still waiting on this phone (the main page sends it
+       up and takes it off that list): the copy here may be older. */
+    var w = load("kashta-pts-wait", {}), q = {};
+    ((w && w[k.code]) || []).forEach(function (p) { if (p) q[p.name + "|" + p.lat + "," + p.lon] = p.full ? "full" : "wait"; });
+    return { name: k.name || "", pts: k.pts.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lon) && p.name; }).map(function (p) {
+      var st = q[p.name + "|" + p.lat + "," + p.lon];
+      return { name: p.name, lat: p.lat, lon: p.lon, wait: st || "" };   /* not on the list any more: sent up */
+    }) };
   }
   /* In groups by area, like the kashta page (Abdullah, 10 Dec 2026): the area you are in first,
      every group closed until tapped. A point the leader added without net says so. */
@@ -1558,7 +1580,7 @@
       sm.insertAdjacentHTML("beforeend", DOWN);
       d.appendChild(sm);
       g.pts.forEach(function (p) {
-        var meta = [here ? distWord(dist(here, [p.lat, p.lon])) + "، " + dir8(bearing(here, [p.lat, p.lon])) : "", p.wait ? "بانتظار النت" : ""];
+        var meta = [here ? distWord(dist(here, [p.lat, p.lon])) + "، " + dir8(bearing(here, [p.lat, p.lon])) : "", p.wait === "full" ? "ما انرفعت: معلومات الرحلة طويلة" : p.wait ? "بانتظار النت" : ""];
         ul.appendChild(row(p.name, meta, function () { ptSheet(p); }, kic("pin")));
       });
       d.appendChild(ul);
@@ -1748,7 +1770,7 @@
 
   /* If the phone already lets the page know where he is, ask quietly, to sort the marks. */
   function quietFix() {
-    if (!navigator.geolocation || !navigator.permissions || !load(K_MARKS, []).length || G.watch !== null) return;
+    if (!navigator.geolocation || !navigator.permissions || !(load(K_MARKS, []).length || suggested().pts.length) || G.watch !== null) return;
     navigator.permissions.query({ name: "geolocation" }).then(function (p) {
       if (p.state !== "granted") return;
       navigator.geolocation.getCurrentPosition(function (pos) { if (!G.fix || G.fix.t < pos.timestamp) setFix(pos); if (VIEW === "home") paintLists(); }, function () {}, { enableHighAccuracy: false, maximumAge: 120000, timeout: 15000 });
