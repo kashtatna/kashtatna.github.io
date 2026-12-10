@@ -348,6 +348,9 @@
   .acct-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; }
   .acct-ic svg { width: 26px; height: 26px; }
   .acct-row strong { display: block; font-size: 17px; }
+  .acct-txt { flex: 1 1 auto; min-width: 0; }
+  /* «!»: what the account is for (Abdullah, 10 Dec 2026), the same round button as the kashta page's. */
+  .acct-row .acct-help { align-self: flex-start; }
   .acct-row p { margin: 2px 0 0; font-size: 15px; }
   .acct-btns { display: flex; gap: 8px; margin-top: 12px; }
   .acct-btns button { flex: 1 1 0; margin: 0; min-height: 44px; border-radius: 12px; font-weight: 700; }
@@ -887,6 +890,7 @@
   .shbox p { margin: 0; font-size: 15px; line-height: 1.7; }
   .shbox .sh-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
   .shbox .sh-btns button { flex: none; display: block; margin: 0; width: 100%; height: 50px; min-height: 50px; padding: 0 16px; border-radius: 14px; font-size: 17px; font-weight: 700; line-height: 1; }
+  .shbox .sh-btns button[hidden] { display: none; }
   .shbox .sh-go { border: 0; background: var(--accent); color: var(--on-accent); }
   .shbox .sh-ok { border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); }
 </style>
@@ -1286,7 +1290,7 @@
     </div>
     <!-- «حسابي»: optional; keeps this phone's paths, trips, kashtas and settings on every device (sync.js). -->
     <div class="card acct" id="acctCard">
-      <div class="acct-row"><span class="acct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg></span><span><strong id="acctTitle">احفظ بياناتك بحساب</strong><p id="acctSub">مساراتك ورحلاتك وأماكنك تلقاها بأي جهاز</p></span></div>
+      <div class="acct-row"><span class="acct-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg></span><span class="acct-txt"><strong id="acctTitle">احفظ بياناتك بحساب</strong><p id="acctSub">مساراتك ورحلاتك وأماكنك تلقاها بأي جهاز</p></span><button type="button" id="acctHelp" class="iconbtn acct-help" aria-label="شنو فايدة الحساب" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v9"/><path d="M12 19.2v.1"/></svg></button></div>
       <div class="acct-btns" id="acctBtns"><button type="button" class="pri" id="acctNew">سوّ حساب</button><button type="button" class="sec" id="acctHave">عندي حساب</button></div>
       <p class="acct-small" id="acctNote">اختياري. بدون حساب كل شي يبقى بتلفونك مثل الحين.</p>
       <div id="acctOn" hidden>
@@ -4516,6 +4520,14 @@
     } catch (e) {}
   }
 </script>
+<div class="shsheet" id="acHelpSheet" hidden>
+  <div class="shbox" role="dialog" aria-modal="true" aria-labelledby="acHelpHead">
+    <div class="pk-grab" aria-hidden="true"></div>
+    <h3 id="acHelpHead">شنو فايدة الحساب؟</h3>
+    <p>الحساب اختياري. إذا سجلت، تنحفظ مساراتك ومواقعك ورحلاتك وكشتاتك وإعداداتك، وترجع لك لو غيرت تلفونك أو فتحت الموقع من جهاز ثاني. وإذا ما سجلت، كل شي يشتغل عادي ويبقى بتلفونك بس.</p>
+    <div class="sh-btns"><button type="button" class="sh-go" id="acHelpNew">سوّ حساب</button><button type="button" class="sh-ok" id="acHelpOk">تمام</button></div>
+  </div>
+</div>
 <div class="acsheet" id="acSheet" hidden>
   <form class="acbox" id="acForm" role="dialog" aria-modal="true" aria-labelledby="acHead" novalidate>
     <h3 id="acHead"></h3>
@@ -4613,6 +4625,14 @@
   $("acctNew").addEventListener("click", function () { open("new"); });
   $("acctHave").addEventListener("click", function () { open("login"); });
   $("acctPin").addEventListener("click", function () { open("pin"); });
+  /* «!» beside the card's title: why make an account. «سوّ حساب» only when not signed in. */
+  var help = $("acHelpSheet");
+  function closeHelp() { if (help.hidden) return; help.hidden = true; $("acctHelp").focus(); }
+  $("acctHelp").addEventListener("click", function () { $("acHelpNew").hidden = !!A.state(); help.hidden = false; $("acHelpOk").focus(); });
+  $("acHelpOk").addEventListener("click", closeHelp);
+  $("acHelpNew").addEventListener("click", function () { help.hidden = true; open("new"); });
+  help.addEventListener("click", function (e) { if (e.target === help) closeHelp(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeHelp(); });
   $("acSwap").addEventListener("click", function () { setMode(MODE === "new" ? "login" : "new"); });
   $("acCancel").addEventListener("click", close);
   sheet.addEventListener("click", function (e) { if (e.target === sheet) close(); });
@@ -4675,6 +4695,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.12" defer></script>
+<script src="ver.js?v=2.13" defer></script>
 </body>
 </html>
