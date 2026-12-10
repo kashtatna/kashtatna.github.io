@@ -98,6 +98,9 @@
   .dtext { display: block; font-size: 15px; }
   .dnote { display: block; color: var(--muted); font-size: 15px; }
   .sleep { margin: 6px 0 0; font-weight: 600; }
+  /* «برد شديد بالليل»: blue (Abdullah, 10 Dec 2026). */
+  .f-severe { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: #DCEAF8; color: #1D4F8C; font-size: 15px; font-weight: 600; }
+  :root[data-theme="dark"] .f-severe { background: #1B3350; color: #B5D4F5; }
   .warn { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: #FCE9C6; color: #6B4A00; font-size: 15px; }
   :root[data-theme="dark"] .warn { background: #3A2D0C; color: #F5D88E; }
   .wx { display: inline-block; margin: 4px 0 0; color: var(--accent); font-size: 15px; font-weight: 700; }
@@ -246,8 +249,10 @@
     if (document.referrer.indexOf(location.origin + "/") === 0 && window.history.length > 1) { e.preventDefault(); window.history.back(); }
   });
 </script>
-<script src="plan.js?v=8"></script>
+<script src="weather/rate.js?v=15"></script>
+<script src="weather/data.js?v=5"></script>
+<script src="plan.js?v=9"></script>
 <script src="ptr.js?v=1" defer></script>
-<script src="ver.js?v=2.14" defer></script>
+<script src="ver.js?v=2.15" defer></script>
 </body>
 </html>

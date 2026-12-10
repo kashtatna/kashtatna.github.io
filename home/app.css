@@ -48,6 +48,10 @@ button.hm-upd[aria-busy="true"] svg { animation: hm-spin 1s linear infinite; }
 .hm-ic svg { display: block; width: 100%; height: 100%; }
 .hm-rain { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
 .hm-rain svg { width: 20px; height: 20px; flex: none; color: var(--accent); }
+/* «برد شديد الليلة»: blue, one line (Abdullah, 10 Dec 2026). */
+.hm-severe { margin: 10px 0 0; padding: 8px 12px; border-radius: 10px; background: #DCEAF8; color: #1D4F8C; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.hm-severe[hidden] { display: none; }
+:root[data-theme="dark"] .hm-severe { background: #1B3350; color: #B5D4F5; }
 .hm-rain.retry { cursor: pointer; color: var(--accent); font-weight: 600; }
 /* The forecast could not be fetched and none is kept: only the message, not empty boxes. */
 .hero.wx-fail .hm-now, .hero.wx-fail .hm-rate { display: none; }

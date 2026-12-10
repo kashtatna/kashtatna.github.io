@@ -646,6 +646,39 @@
     a.href = "weather/?lat=" + p.lat + "&lon=" + p.lon + "&name=" + encodeURIComponent(p.name) + "&from=" + start + "&nights=" + (p.nights || 0);
     return a;
   }
+  /* «برد شديد بالليل» under a night of the trip when المحسوسة there gets to 5 or less, 5 in the
+     evening to 6 in the morning (Abdullah, 10 Dec 2026). Only nights the forecast reaches; nothing
+     without the net. Forecasts are kept for half an hour so editing the plan does not ask again. */
+  var COLD = {}, COLD_MS = 30 * 60 * 1000;
+  function coldMarks(list) {
+    var W = root.WX, D = root.WXData;
+    list = list.filter(function (c) { return c.ahead >= 0 && c.ahead <= 14; });
+    if (!W || !D || !W.severeCold || !list.length) return;
+    function key(p) { return p.lat + "," + p.lon; }
+    function mark() {
+      var hr = kNow().getUTCHours();
+      list.forEach(function (c) {
+        var got = COLD[key(c.p)];
+        if (!got || !got.data || !c.li.isConnected) return;
+        var a = c.ahead * 24 + 17, b = a + 13;
+        if (c.ahead === 0) a = Math.max(a, hr);
+        var h = got.data.hours.slice(a, b + 1);
+        if (h.length && W.severeCold(h)) c.li.appendChild(el("p", "f-severe", "برد شديد بالليل، " + W.SEVERE_TIP));
+      });
+    }
+    var need = [], seen = {};
+    list.forEach(function (c) {
+      var k = key(c.p), got = COLD[k];
+      if (seen[k] || (got && Date.now() - got.at < COLD_MS)) return;
+      seen[k] = 1;
+      need.push({ lat: c.p.lat, lon: c.p.lon, k: k });
+    });
+    if (!need.length) { mark(); return; }
+    D.load(need).then(function (res) {
+      need.forEach(function (p, i) { COLD[p.k] = { at: Date.now(), data: res[i] }; });
+      mark();
+    }, function () {});
+  }
   /* One Google Maps link for each leg, from one place straight to the next, with no stops in between. */
   function gmapsLinks(pts, route) {
     var ll = function (p) { return p.lat + "," + p.lon; }, out = [];
@@ -675,7 +708,7 @@
     out.appendChild(sum);
     saveStats(totalKm, days.length);
 
-    var list = el("ol", "days");
+    var list = el("ol", "days"), colds = [];
     days.forEach(function (d, t) {
       var li = el("li", "day");
       var iso = addDays(P.date, t);
@@ -698,10 +731,12 @@
       });
       if (mins > LONG_DAY_MIN) li.appendChild(el("p", "warn", "سواقة طويلة. فكروا توقفون ليلة بالنص."));
       if (d.sleep != null) li.appendChild(el("p", "sleep", (d.drives.length ? "تنامون بـ" : "بـ") + pts[d.sleep].name));
+      if (d.sleep != null && d.sleep > 0 && d.sleep <= P.dests.length) colds.push({ li: li, p: pts[d.sleep], ahead: daysBetween(isoDay(kNow()), iso) });
       else if (t === days.length - 1) li.appendChild(el("p", "sleep", "توصلون " + pts[route[route.length - 1]].name));
       list.appendChild(li);
     });
     out.appendChild(list);
+    coldMarks(colds);
 
     var acts = el("section", "card acts");
     gmapsLinks(pts, route).forEach(function (g, i, all) {

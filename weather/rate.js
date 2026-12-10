@@ -41,7 +41,8 @@
     visYellow: 1000,                     // m
     heatYellow: 38,                      // °C
     torrent: 8,                          // mm in one hour: flash-flood rain
-    coldNote: 12                         // °C: from this down, remind them of a لحاف
+    coldNote: 12,                        // °C: from this down, remind them of a لحاف
+    severeFeel: 5                        // °C المحسوسة: from this down, «برد شديد»
   };
   var GREEN = 0, YELLOW = 1, RED = 2;
   var LABELS = ["ممتاز جداً", "ممتاز", "نص ونص", "غير مناسب", "غير مناسب أبداً"];
@@ -325,10 +326,36 @@
     }
     else rows.push(["الغبار", "ما ينعرف ليلحين. توقعه يطلع قبلها بخمس أيام"]);
     if (dew && dew.max >= T.dewYellow) rows.push(["الرطوبة", "خانقة"]);
-    if (t && t.min <= T.coldNote) tips.push("برد، الحرارة تنزل لين " + degrees(round(t.min)) + ". جيبوا لحاف.");
+    var sev = coldWord(hours, dw);
+    if (!sev && t && t.min <= T.coldNote) tips.push("برد، الحرارة تنزل لين " + degrees(round(t.min)) + ". جيبوا لحاف.");
     if (thunder) tips.push("فيه رعد وبرق: وقت العاصفة خلكم بالسيارات، وابعدوا عن الأماكن العالية.");
     if (torrent) tips.push("مطر غزير: لا تخيمون بالشعبان ولا بالأماكن المنخفضة.");
-    return { rows: rows, tips: tips };
+    return { rows: rows, tips: tips, severe: sev };
+  }
+
+  /* «برد شديد» (Abdullah, 10 Dec 2026, النويصيب: «الليلة الكشتة كانت باردة برودة شديدة». The
+     models' المحسوسة went down to about 4 after midnight; علي السالم measured 7 degrees, feeling
+     like 1 to 3). Any hour whose المحسوسة is 5 or less. In place of the لحاف tip, one line, no list
+     (he did not want a list crowding the page). */
+  var SEVERE_TIP = "جيبوا لبس ثقيل ودفايات";
+  function severeCold(hours) {
+    var f = stat(hours, "feel");
+    return !!f && f.min <= T.severeFeel;
+  }
+  /* "برد شديد الليلة، جيبوا…", naming the nights it hits when the stretch has more than one. */
+  function coldWord(hours, dw) {
+    if (!hours || !hours.length || !severeCold(hours)) return null;
+    var parts = splitNights(hours, dw), hit = parts.filter(function (p) { return severeCold(hours.slice(p.a, p.b + 1)); });
+    var when;
+    if (parts.length > 1 && hit.length === parts.length) when = "كل الليالي";
+    else {
+      var night = false, names = hit.map(function (p) {
+        if (/ بالليل$/.test(p.label)) { night = true; return p.label.replace(/ بالليل$/, ""); }
+        return p.label;
+      });
+      when = names.join(" و") + (night ? " بالليل" : "");
+    }
+    return "برد شديد " + when + "، " + SEVERE_TIP;
   }
 
   /* ---------- trips of more than one night ---------- */
@@ -412,7 +439,7 @@
     rateHour: rateHour, overall: overall, reasons: reasons, details: details, confidence: confidence,
     splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord, weightOf: weightOf, gradeOf: gradeOf,
     hourLabel: hourLabel, place: place, isDayHour: isDayHour, timeLabel: timeLabel, dayName: dayName, ownDay: ownDay, dirName: dirName, mainDir: mainDir,
-    degrees: degrees, dustWord: dustWord, skyWord: skyWord
+    degrees: degrees, dustWord: dustWord, skyWord: skyWord, severeCold: severeCold, coldWord: coldWord, SEVERE_TIP: SEVERE_TIP
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WX = api;

@@ -246,6 +246,7 @@
       $("hmNow").parentNode.classList.toggle("wx-fail", S.wxErr);
       rateRow($("hmNow"), null);
       rateRow($("hmNight"), null);
+      $("hmSevere").hidden = true;
       paintWind(null);
       return;
     }
@@ -293,6 +294,10 @@
     rateRow($("hmNow"), judge(hours.slice(i, i + 3)));
     var a = hr < 2 ? i : at(0, Math.max(17, hr)), b = hr < 2 ? at(0, 2) : at(1, 2);
     rateRow($("hmNight"), judge(part(a, b)));
+    /* «برد شديد الليلة» (Abdullah, 10 Dec 2026): المحسوسة 5 or less in the same hours as «الليلة». */
+    var sev = $("hmSevere"), cold = WX.severeCold(part(a, b));
+    sev.hidden = !cold;
+    sev.textContent = cold ? "برد شديد الليلة، " + WX.SEVERE_TIP : "";
     paintBest(hours, kn);
     paintWind(h);
     drawCompass();

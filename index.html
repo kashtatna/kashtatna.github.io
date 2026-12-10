@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="site.css?v=3">
 <script src="sync.js?v=3"></script>
 <script src="pts-group.js?v=2"></script>
-<link rel="stylesheet" href="home/app.css?v=24">
+<link rel="stylesheet" href="home/app.css?v=25">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -948,6 +948,7 @@
       <p class="hm-rain" id="hmRain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 15a4 4 0 0 1 .6-8 5.5 5.5 0 0 1 10.5 2A3.5 3.5 0 0 1 17.5 15H7z"/><path d="M9 19l-1 2M13 19l-1 2M17 19l-1 2"/></svg><span id="hmRainT"></span></p>
       <button type="button" class="hm-rate" id="hmNow" data-q="now"><span class="lbl">الحين</span><span class="v">…</span></button>
       <button type="button" class="hm-rate" id="hmNight" data-q="tonight"><span class="lbl">الليلة</span><span class="v">…</span></button>
+      <p class="hm-severe" id="hmSevere" hidden></p>
     </section>
     <div class="hm-grid">
       <button type="button" class="card tile" id="hmPrayerT">
@@ -3388,9 +3389,9 @@
     if (wxLoad) return wxLoad;
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "weather/app.css?v=12";
+    css.href = "weather/app.css?v=13";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=14", "weather/sky.js?v=1", "weather/data.js?v=5", "weather/app.js?v=27"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=15", "weather/sky.js?v=1", "weather/data.js?v=5", "weather/app.js?v=28"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -4503,13 +4504,13 @@
 
 </script>
 <script src="ptr.js?v=1" defer></script>
-<script src="weather/rate.js?v=14" defer></script>
+<script src="weather/rate.js?v=15" defer></script>
 <script src="weather/sky.js?v=1" defer></script>
 <script src="weather/data.js?v=5" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=35" defer></script>
+<script src="home/app.js?v=36" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */
@@ -4695,6 +4696,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.14" defer></script>
+<script src="ver.js?v=2.15" defer></script>
 </body>
 </html>

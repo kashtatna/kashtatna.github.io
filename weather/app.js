@@ -434,6 +434,7 @@
           '<div class="vhead"><strong class="vlabel">' + WX.LABELS[o.level] + '</strong><span class="vscore">' + out10(o) + " <small>من 10</small></span></div>" +
           "</div>" + (window.Sky ? '<span class="vicon" title="' + esc(window.Sky.over(o.slice, dayOf)[1]) + '">' + skyIcon(window.Sky.over(o.slice, dayOf)[0]) + "</span>" : "") + "</div>" +
           '<ul class="reasons">' + o.reasons.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+          (o.det.severe ? '<p class="tip f-severe">' + esc(o.det.severe) + "</p>" : "") +
           o.det.tips.map(function (t) { return '<p class="tip">' + esc(t) + "</p>"; }).join("") +
           confHTML(o) +
         "</div>" +
@@ -773,10 +774,12 @@
         if (!data || b > data.hours.length - 1) { boxes.push({ label: label, eve: eve, x: null }); continue; }
         var h = data.hours.slice(Math.max(0, a), b + 1), r = h.map(WX.rateHour), x = WX.overall(r);
         x.reasons = WX.reasons(h, r, true, dayWordIso);
-        boxes.push({ label: label, eve: eve, x: x });
+        boxes.push({ label: label, eve: eve, x: x, cold: WX.severeCold(h) });
       }
       return boxes;
     }
+    /* A blue mark on a night of «برد شديد» (Abdullah, 10 Dec 2026). */
+    var COLD_MARK = '<span class="wt-cold" role="img" aria-label="برد شديد" title="برد شديد"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/></svg></span>';
     function wSig(boxes) { return boxes.map(function (bx) { return bx.x ? bx.x.level : null; }); }
     /* A box he has seen whose colour moved since. Boxes that only now came in range just join. */
     function wChanged(w, sig) {
@@ -825,7 +828,7 @@
           head + (chg ? '<span class="wt-chg">تغيّر</span>' : "") + when +
           '<div class="wt-verd">' + WX.LABELS[lv] + "</div></div>" +
           '<div class="wt-days">' + boxes.map(function (bx) {
-            return '<div class="wt-d"><div class="wt-box ' + (bx.x ? "c" + bx.x.level : "cg") + '">' + (bx.x ? out10(bx.x) : "؟") +
+            return '<div class="wt-d">' + (bx.cold ? COLD_MARK : "") + '<div class="wt-box ' + (bx.x ? "c" + bx.x.level : "cg") + '">' + (bx.x ? out10(bx.x) : "؟") +
               '</div><div class="wt-dl">' + esc(bx.label) + "</div></div>";
           }).join("") + "</div>" +
           (why ? '<p class="wt-why">' + esc(why) + "</p>" : "") + del + "</div>";
