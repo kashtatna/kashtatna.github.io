@@ -86,6 +86,8 @@
     { id: "wafra", name: "الوفرة", lat: 28.6392, lon: 47.9306, country: "kw" },
     { id: "subiya", name: "الصبية", lat: 29.60, lon: 47.90, country: "kw" },
     { id: "dhubaiya", name: "الضباعية", lat: 28.9409, lon: 48.1959, country: "kw" },
+    /* Abdullah, 10 Dec 2026. */
+    { id: "mabdullah", name: "ميناء عبدالله", lat: 28.9665158, lon: 48.1724330, country: "kw" },
     { id: "khiran", name: "الخيران", lat: 28.65, lon: 48.30, country: "kw" },
     { id: "abdali", name: "العبدلي", lat: 29.95, lon: 47.75, country: "kw" },
     { id: "mashthoba", name: "مشذوبة", lat: 26.75, lon: 45.35, country: "sa" },

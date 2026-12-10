@@ -23,7 +23,7 @@
     function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
     function each(list, fn) { Array.prototype.forEach.call(list, fn); }
 
-    var PLACES = window.WXData.PLACES;   /* the twelve places, in data.js (the main page lists them too) */
+    var PLACES = window.WXData.PLACES;   /* the thirteen places, in data.js (the main page lists them too) */
     var COUNTRY = { kw: "الكويت", sa: "السعودية", all: "الكويت والسعودية" };
     /* Kuwait or Saudi for any point: a box around Kuwait, the rest counts as Saudi. */
     function countryOf(p) {
