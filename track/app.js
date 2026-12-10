@@ -1545,7 +1545,7 @@
     return k && Array.isArray(k.pts) ? { name: k.name || "", pts: k.pts.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lon) && p.name; }) } : { name: "", pts: [] };
   }
   /* In groups by area, like the kashta page (Abdullah, 10 Dec 2026): the area you are in first,
-     only the first group open. A point the leader added without net says so. */
+     every group closed until tapped. A point the leader added without net says so. */
   var grpOpen = {}, DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
   function paintPts(here) {
     var k = suggested(), box = $("ptsList");
@@ -1562,7 +1562,8 @@
         ul.appendChild(row(p.name, meta, function () { ptSheet(p); }, kic("pin")));
       });
       d.appendChild(ul);
-      d.open = grpOpen[g.name] !== undefined ? grpOpen[g.name] : gi === 0;
+      /* All closed until tapped (Abdullah, 10 Dec 2026: «ابيها تكون مغلقة وانا افتحها»). */
+      d.open = !!grpOpen[g.name];
       sm.addEventListener("click", function () { grpOpen[g.name] = !d.open; });
       box.appendChild(d);
     });

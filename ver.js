@@ -12,8 +12,8 @@
    A page can say where the line goes with an element marked data-appver; else it goes last. */
 (function () {
   "use strict";
-  var LATEST = "2.3";
-  var DATES = { "2.0": "2026-12-09", "2.1": "2026-12-10", "2.2": "2026-12-10", "2.3": "2026-12-10" };
+  var LATEST = "2.4";
+  var DATES = { "2.0": "2026-12-09", "2.1": "2026-12-10", "2.2": "2026-12-10", "2.3": "2026-12-10", "2.4": "2026-12-10" };
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   var me = document.currentScript, src = (me && me.src) || "";
