@@ -305,7 +305,7 @@
     var d = t === null || a === null ? 0 : a - t;
     p.hidden = Math.abs(d) <= 1;
     v.textContent = a === null ? "" : String(a);
-    v.className = d <= -3 ? "cold" : d >= 3 ? "hot" : "";
+    v.className = d <= -3 ? "f-cold" : d >= 3 ? "f-hot" : "";
   }
   /* «أحسن ليلة هالأسبوع»: tonight and the six nights after it, each from 5 المغرب (or now) to 2
      الفجر, rated like the weather page; the best, and the earliest of equals. */

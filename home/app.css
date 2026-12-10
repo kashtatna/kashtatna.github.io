@@ -39,10 +39,10 @@ button.hm-upd[aria-busy="true"] svg { animation: hm-spin 1s linear infinite; }
 .hm-feel { margin: 2px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .hm-feel[hidden] { display: none; }
 .hm-feel b { font-weight: 600; }
-.hm-feel b.cold { color: #2B6CB0; }
-.hm-feel b.hot { color: #B45309; }
-:root[data-theme="dark"] .hm-feel b.cold { color: #7DB4EC; }
-:root[data-theme="dark"] .hm-feel b.hot { color: #F2A65A; }
+.hm-feel b.f-cold { color: #2B6CB0; }
+.hm-feel b.f-hot { color: #B45309; }
+:root[data-theme="dark"] .hm-feel b.f-cold { color: #7DB4EC; }
+:root[data-theme="dark"] .hm-feel b.f-hot { color: #F2A65A; }
 .hm-hl { margin: 2px 0 0; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .hm-ic { flex: none; width: 100px; height: 100px; }
 .hm-ic svg { display: block; width: 100%; height: 100%; }

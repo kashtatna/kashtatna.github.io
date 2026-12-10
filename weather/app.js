@@ -340,7 +340,7 @@
       var tlo = Math.round(Math.min.apply(Math, t)), thi = Math.round(Math.max.apply(Math, t));
       var d = Math.abs(lo - tlo) >= Math.abs(hi - thi) ? lo - tlo : hi - thi;
       if (Math.abs(d) <= 1) return "";
-      var cls = d <= -3 ? " cold" : d >= 3 ? " hot" : "";
+      var cls = d <= -3 ? " f-cold" : d >= 3 ? " f-hot" : "";
       return '<span class="feel">المحسوسة <b class="fv' + cls + '">' + (lo === hi ? lo : "من " + lo + " إلى " + hi) + "</b></span>";
     }
     function hourInfo(h, r) {

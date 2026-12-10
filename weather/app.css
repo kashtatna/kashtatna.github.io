@@ -137,10 +137,10 @@
   .wx dl.rows dd { margin: 0; }
   .wx dl.rows dd .feel { display: block; color: var(--muted); }
   .wx dl.rows dd .feel b { font-weight: 600; }
-  .wx dl.rows dd .feel b.cold { color: #2B6CB0; }
-  .wx dl.rows dd .feel b.hot { color: #B45309; }
-  :root[data-theme="dark"] .wx dl.rows dd .feel b.cold { color: #7DB4EC; }
-  :root[data-theme="dark"] .wx dl.rows dd .feel b.hot { color: #F2A65A; }
+  .wx dl.rows dd .feel b.f-cold { color: #2B6CB0; }
+  .wx dl.rows dd .feel b.f-hot { color: #B45309; }
+  :root[data-theme="dark"] .wx dl.rows dd .feel b.f-cold { color: #7DB4EC; }
+  :root[data-theme="dark"] .wx dl.rows dd .feel b.f-hot { color: #F2A65A; }
   .wx dl.rows { align-items: center; }
   .wx dl.rows dt.ic { position: relative; width: 26px; height: 26px; }
 
