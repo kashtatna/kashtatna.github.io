@@ -1544,12 +1544,27 @@
     var k = load("kashta-points", null);
     return k && Array.isArray(k.pts) ? { name: k.name || "", pts: k.pts.filter(function (p) { return p && isFinite(p.lat) && isFinite(p.lon) && p.name; }) } : { name: "", pts: [] };
   }
+  /* In groups by area, like the kashta page (Abdullah, 10 Dec 2026): the area you are in first,
+     only the first group open. A point the leader added without net says so. */
+  var grpOpen = {}, DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
   function paintPts(here) {
-    var k = suggested(), ul = $("ptsList");
-    ul.textContent = "";
-    k.pts.forEach(function (p) {
-      var meta = here ? distWord(dist(here, [p.lat, p.lon])) + "، " + dir8(bearing(here, [p.lat, p.lon])) : "";
-      ul.appendChild(row(p.name, meta, function () { ptSheet(p); }, kic("pin")));
+    var k = suggested(), box = $("ptsList");
+    box.textContent = "";
+    var groups = window.KashtaPts ? KashtaPts.group(k.pts.slice(), here) : [{ name: "", pts: k.pts }];
+    groups.forEach(function (g, gi) {
+      var d = el("details", "ptsgrp"), sm = el("summary"), ul = el("ul");
+      sm.appendChild(el("span", null, g.name));
+      sm.appendChild(el("small", null, (window.KashtaPts ? KashtaPts.count(g.pts.length) : "") + (g.near ? "، قريبة منك" : "")));
+      sm.insertAdjacentHTML("beforeend", DOWN);
+      d.appendChild(sm);
+      g.pts.forEach(function (p) {
+        var meta = [here ? distWord(dist(here, [p.lat, p.lon])) + "، " + dir8(bearing(here, [p.lat, p.lon])) : "", p.wait ? "بانتظار النت" : ""];
+        ul.appendChild(row(p.name, meta, function () { ptSheet(p); }, kic("pin")));
+      });
+      d.appendChild(ul);
+      d.open = grpOpen[g.name] !== undefined ? grpOpen[g.name] : gi === 0;
+      sm.addEventListener("click", function () { grpOpen[g.name] = !d.open; });
+      box.appendChild(d);
     });
     $("ptsFrom").textContent = k.name ? "من كشتة «" + k.name + "»" : "";
     $("ptsBox").hidden = !k.pts.length;

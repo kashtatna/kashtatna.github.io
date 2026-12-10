@@ -201,3 +201,9 @@ body.full-on .toast { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)
 
 /* The kashta's suggested points. */
 .ptsfrom { margin: -4px 0 0; color: var(--muted); font-size: 12px; }
+.ptsgroups { display: flex; flex-direction: column; gap: 8px; }
+.ptsgrp > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--accent); }
+.ptsgrp > summary::-webkit-details-marker { display: none; }
+.ptsgrp > summary small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.ptsgrp > summary svg { width: 16px; height: 16px; margin-inline-start: auto; color: var(--muted); transition: transform .2s; }
+.ptsgrp[open] > summary svg { transform: rotate(180deg); }

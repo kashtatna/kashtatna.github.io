@@ -2,8 +2,8 @@
    from the net when there is net (so a new version shows at once) and from the phone when there
    is none; its files come from the phone first. The satellite pictures are never kept.
    Change V when any of FILES changes. */
-var V = "trackme-48";
-var FILES = ["./", "app.css?v=28", "app.js?v=39", "manifest.webmanifest", "../site.css?v=3", "../sync.js?v=3",
+var V = "trackme-49";
+var FILES = ["./", "app.css?v=29", "app.js?v=40", "manifest.webmanifest", "../site.css?v=3", "../sync.js?v=3", "../pts-group.js?v=1",
   "../weather/vendor/leaflet.js?v=1.9.4", "../weather/vendor/leaflet.css?v=1.9.4",
   "../icon-32.png", "../icon-192.png", "../apple-touch-icon.png"];
 var FONTS = "trackme-fonts";

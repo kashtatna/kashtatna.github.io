@@ -37,6 +37,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=3">
 <script src="sync.js?v=3"></script>
+<script src="pts-group.js?v=1"></script>
 <link rel="stylesheet" href="home/app.css?v=22">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
@@ -282,6 +283,7 @@
     min-height: 46px;
     padding: 0 12px;
     font: inherit;
+    font-size: 17px;   /* under 16 the iPhone zooms in on a tap (Abdullah, 10 Dec 2026) */
     border: 1.5px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
@@ -407,6 +409,7 @@
     min-height: 44px;
     text-align: center;
     font: inherit;
+    font-size: 17px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     border: 1.5px solid var(--line);
@@ -543,6 +546,9 @@
     z-index: 20;
     box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
   }
+  .toast.with-act { display: flex; align-items: center; gap: 12px; padding-block: 6px; }
+  .toast.with-act[hidden] { display: none; }
+  .toast .toast-act { flex: none; min-height: 40px; min-width: 0; margin-inline-start: auto; padding: 0 14px; border: 0; border-radius: 10px; background: none; color: var(--bg); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   .row.with-action { display: flex; align-items: center; }
   .row.with-action label { flex: 1 1 auto; min-width: 0; }
   button.skip {
@@ -604,7 +610,20 @@
      سجّل مساري (Abdullah, 9 Dec 2026). */
   .ptsbox { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
   .ptsbox[hidden], .ptsform[hidden] { display: none; }
-  .ptsbox h3 { margin: 0 0 8px; font-size: 15px; }
+  .ptstoggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; font-weight: 700; text-align: right; cursor: pointer; }
+  .ptstoggle small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .ptstoggle svg { width: 18px; height: 18px; margin-inline-start: auto; color: var(--muted); transition: transform .2s; }
+  .ptstoggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+  #ptsBody[hidden] { display: none; }
+  .ptsgrp { border-top: 1px solid var(--line); }
+  .ptsgrp:first-child { border-top: 0; }
+  .ptsgrp > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--accent); }
+  .ptsgrp > summary::-webkit-details-marker { display: none; }
+  .ptsgrp > summary small { color: var(--muted); font-weight: 400; font-size: 12px; }
+  .ptsgrp > summary svg { width: 16px; height: 16px; margin-inline-start: auto; color: var(--muted); transition: transform .2s; }
+  .ptsgrp[open] > summary svg { transform: rotate(180deg); }
+  .ptsgrp .ptslist { padding-bottom: 4px; }
+  .ptslist .wait { display: inline-block; margin-inline-start: 6px; padding: 0 8px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-size: 12px; font-weight: 400; }
   .ptslist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; border: 0; border-radius: 0; background: none; }
   .ptslist li { display: flex; align-items: center; gap: 6px; padding: 8px 0; }
   .ptslist .pn { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
@@ -612,6 +631,7 @@
   .ptslist a, .ptslist button { flex: none; min-height: 36px; min-width: 0; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
     display: inline-flex; align-items: center; text-decoration: none; border: 1.5px solid var(--accent); background: var(--surface); color: var(--accent); }
   .ptslist a.go { background: var(--accent); color: var(--on-accent); }
+  .ptslist a.gm { width: 44px; padding: 0; border-color: var(--line); background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3CclipPath id='c'%3E%3Cpath d='M12 1.5a7.5 7.5 0 0 0-7.5 7.5c0 5.6 7.5 13.5 7.5 13.5s7.5-7.9 7.5-13.5A7.5 7.5 0 0 0 12 1.5z'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23c)'%3E%3Crect width='24' height='24' fill='%23FBBC04'/%3E%3Cpath d='M9.5 0H24v7L13 12.8 6.5 4z' fill='%23EA4335'/%3E%3Cpath d='M0 0h9.5l-3 4 4 6L0 20z' fill='%234285F4'/%3E%3Cpath d='M10 24h14V11.5L4 24z' fill='%2334A853'/%3E%3Cpath d='M0 24h6l12-12.5L15 9 0 21z' fill='%23FBBC04'/%3E%3C/g%3E%3Ccircle cx='12' cy='9' r='2.8' fill='%23fff'/%3E%3C/svg%3E") center / 22px 22px no-repeat; }
   .ptslist button.del { border: 0; color: var(--muted); font-weight: 400; text-decoration: underline; padding: 4px 6px; }
   .ptsform { margin-top: 10px; }
   .ptsform button { flex: none; }
@@ -643,6 +663,7 @@
     min-height: 46px;
     padding: 0 12px;
     font: inherit;
+    font-size: 17px;   /* under 16 the iPhone zooms in on a tap (Abdullah, 10 Dec 2026) */
     border: 1.5px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
@@ -757,6 +778,7 @@
     min-height: 46px;
     padding: 0 10px;
     font: inherit;
+    font-size: 17px;
     border: 1.5px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
@@ -871,13 +893,15 @@
       <button type="button" id="infoSave" class="infosave" hidden>احفظ</button>
       <button type="button" id="infoEditBtn" class="infoeditbtn" hidden>عدّل</button>
       <div id="ptsBox" class="ptsbox" hidden>
-        <h3>إحداثيات مقترحة</h3>
-        <ul id="ptsList" class="ptslist"></ul>
-        <form id="ptsForm" class="stackform ptsform" hidden>
-          <input id="ptsName" type="text" maxlength="30" placeholder="اسم المكان، مثلاً المخيم" aria-label="اسم المكان" autocomplete="off">
-          <input id="ptsWhere" type="text" maxlength="400" placeholder="إحداثية أو رابط قوقل مابس" aria-label="الإحداثية أو الرابط" autocomplete="off" dir="auto">
-          <button type="submit" id="ptsAdd">أضف</button>
-        </form>
+        <button type="button" id="ptsToggle" class="ptstoggle" aria-expanded="false" aria-controls="ptsBody"><span>إحداثيات مقترحة</span><small id="ptsCount"></small><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div id="ptsBody" hidden>
+          <div id="ptsList" class="ptsgroups"></div>
+          <form id="ptsForm" class="stackform ptsform" hidden>
+            <input id="ptsName" type="text" maxlength="30" placeholder="اسم المكان، مثلاً المخيم" aria-label="اسم المكان" autocomplete="off">
+            <input id="ptsWhere" type="text" maxlength="400" placeholder="إحداثية أو رابط قوقل مابس" aria-label="الإحداثية أو الرابط" autocomplete="off" dir="auto">
+            <button type="submit" id="ptsAdd">أضف</button>
+          </form>
+        </div>
       </div>
     </section>
   </header>
@@ -1482,11 +1506,19 @@
   }
 
   var toastTimer = null;
-  function toast(msg) {
+  /* A message at the bottom, with an optional button such as «تراجع». */
+  function toast(msg, act, fn) {
     toastEl.textContent = msg;
+    toastEl.classList.toggle("with-act", !!act);
+    if (act) {
+      var b = el("button", "toast-act", act);
+      b.type = "button";
+      b.addEventListener("click", function () { toastEl.hidden = true; fn(); });
+      toastEl.appendChild(b);
+    }
     toastEl.hidden = false;
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.hidden = true; }, 3800);
+    toastTimer = setTimeout(function () { toastEl.hidden = true; }, act ? 6000 : 3800);
   }
   document.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest(".lk-copy");
@@ -1771,6 +1803,7 @@
         return;
       }
       gotInfo(st.info);
+      flushPts();
       if (st.kashta && KASHTA && (st.kashta.name !== KASHTA.name || st.kashta.by !== KASHTA.by)) {
         KASHTA = st.kashta;
         showKashtaHead();
@@ -2462,6 +2495,11 @@
     $("pickSave").disabled = n === 0;
     $("pickSave").textContent = n ? "أضف " + pickHowMany(n) : "أضف";
   }
+  /* How the picks stand now, as a function that puts them back (for «تراجع»). */
+  function pickSnap() {
+    var p = PICK, t = JSON.parse(JSON.stringify(p.ticks)), r = JSON.parse(JSON.stringify(p.roleOn)), a = p.adds.slice();
+    return function () { if (PICK !== p) return; p.ticks = t; p.roleOn = r; p.adds = a; renderPick(); };
+  }
   function pickGroup(g) {
     var rows = pickRows(g), picked = rows.filter(function (r) { return PICK.ticks[r.key]; }).length;
     var open = !!PICK.open[g.name];
@@ -2476,11 +2514,12 @@
       tick.setAttribute("aria-label", "مسؤولية " + g.name);
       tick.appendChild(pickBox(state));
       tick.addEventListener("click", function () {
-        var all = state !== "on";
+        var all = state !== "on", undo = pickSnap();
         rows.forEach(function (r) { if (all) PICK.ticks[r.key] = true; else delete PICK.ticks[r.key]; });
         if (all) PICK.roleOn[g.name] = true; else delete PICK.roleOn[g.name];
         if (!all) PICK.adds = PICK.adds.filter(function (a) { return a.s !== g.name; });
         renderPick();
+        if (!all && picked) toast("انشالت مسؤولية «" + g.name + "» وأغراضها.", "تراجع", undo);
       });
       head.appendChild(tick);
     }
@@ -2497,13 +2536,22 @@
       renderPick();
     });
     head.appendChild(ob);
-    if (!g.role && open && picked < rows.length) {
-      var all = el("button", "pk-all", "الكل");
+    /* «اختر الكل» / «شيل الكل» on every section, open or not, with «تراجع» after (Abdullah,
+       10 Dec 2026: he ticked a whole section by mistake and had to untick one by one). */
+    if (!g.role && rows.length) {
+      var full = picked === rows.length;
+      var all = el("button", "pk-all", full ? "شيل الكل" : "اختر الكل");
       all.type = "button";
-      all.setAttribute("aria-label", "أشّر على كل " + g.name);
+      all.setAttribute("aria-label", (full ? "شيل كل " : "اختر كل ") + g.name);
       all.addEventListener("click", function () {
-        rows.forEach(function (r) { PICK.ticks[r.key] = true; });
+        var undo = pickSnap();
+        if (full) {
+          rows.forEach(function (r) { delete PICK.ticks[r.key]; });
+          var mine = rows.map(function (r) { return r.add; }).filter(Boolean);
+          PICK.adds = PICK.adds.filter(function (a) { return mine.indexOf(a) < 0; });
+        } else rows.forEach(function (r) { PICK.ticks[r.key] = true; });
         renderPick();
+        toast((full ? "انشالت أغراض «" : "انختارت أغراض «") + g.name + "».", "تراجع", undo);
       });
       head.insertBefore(all, ob.nextSibling);
       ob.style.paddingInlineEnd = "0";
@@ -3509,38 +3557,136 @@
     return (text ? text + "\n\n" : "") + PTS_MARK + "\n" + pts.map(function (p) { return p.name.replace(/[|\n]/g, " ") + "|" + p.lat + "," + p.lon; }).join("\n");
   }
   function infoText() { return infoParts(INFO).text; }
+  /* Points the owner added without net (Abdullah, 10 Dec 2026): kept on the phone by kashta,
+     shown at once with «بانتظار النت», and sent up as soon as there is net (also after the page
+     was closed). */
+  var WAIT_KEY = "kashta-pts-wait";
+  function waitAll() { try { var o = JSON.parse(lsGet(WAIT_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function waitPts(code) { var a = waitAll()[code]; return Array.isArray(a) ? a.filter(function (p) { return p && p.name && isFinite(p.lat) && isFinite(p.lon); }) : []; }
+  function setWait(code, list) {
+    var o = waitAll();
+    if (list.length) o[code] = list; else delete o[code];
+    if (Object.keys(o).length) lsSet(WAIT_KEY, JSON.stringify(o)); else { try { window.localStorage.removeItem(WAIT_KEY); } catch (e) {} }
+  }
+  function ptKey(p) { return p.name + "|" + p.lat + "," + p.lon; }
   /* What سجّل مساري shows: the points of the kashta opened last, kept on the phone so they are
-     there in the desert without net. */
+     there in the desert without net (the ones still waiting for net too). */
   function keepPts() {
     if (!CODE || !KASHTA) return;
-    try { localStorage.setItem("kashta-points", JSON.stringify({ code: CODE, name: KASHTA.name || "", pts: infoParts(INFO).pts })); } catch (e) {}
+    var pts = infoParts(INFO).pts.concat(waitPts(CODE).map(function (p) { return { name: p.name, lat: p.lat, lon: p.lon, wait: true }; }));
+    try { localStorage.setItem("kashta-points", JSON.stringify({ code: CODE, name: KASHTA.name || "", pts: pts })); } catch (e) {}
+  }
+  /* Where you are, if the main page knew it in the last twelve hours: the area you are in goes first. */
+  function whereMe() {
+    try {
+      var o = JSON.parse(lsGet("kashta-loc") || "null");
+      if (o && isFinite(o.lat) && isFinite(o.lon) && o.at && Date.now() - o.at < 12 * 3600e3) return [+o.lat, +o.lon];
+    } catch (e) {}
+    return null;
+  }
+  /* The points stay behind «إحداثيات مقترحة» until it is tapped (Abdullah, 10 Dec 2026: «مسوين
+     زحمة»); inside, one group per area, only the first open. */
+  var ptsOpen = false, grpOpen = null;
+  var CHEV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+  function ptRow(p, owner) {
+    var li = el("li"), nm = el("span", "pn", p.name);
+    if (p.w !== undefined) nm.appendChild(el("span", "wait", "بانتظار النت"));
+    var sm = el("small", null, p.lat.toFixed(5) + ", " + p.lon.toFixed(5));
+    sm.setAttribute("dir", "ltr");
+    nm.appendChild(sm);
+    li.appendChild(nm);
+    /* The Google Maps logo only (Abdullah, 10 Dec 2026: «أفضل وأرتب»). */
+    var g = el("a", "gm");
+    g.setAttribute("aria-label", "افتح " + p.name + " بقوقل مابس");
+    g.title = "قوقل مابس";
+    g.href = "https://www.google.com/maps/search/?api=1&query=" + p.lat + "," + p.lon; g.target = "_blank"; g.rel = "noopener";
+    var t = el("a", "go", "روح لها");
+    t.href = "track/#go=" + p.lat + "," + p.lon + "," + encodeURIComponent(p.name);
+    li.appendChild(g); li.appendChild(t);
+    if (owner) {
+      var d = el("button", "del", "شيلها");
+      d.type = "button";
+      d.setAttribute("aria-label", "شيل " + p.name);
+      d.addEventListener("click", function () {
+        if (p.w !== undefined) {
+          var w = waitPts(CODE); w.splice(p.w, 1); setWait(CODE, w); showInfo(); toast("انشالت.");
+          return;
+        }
+        var a = infoParts(INFO).pts; a.splice(p.i, 1); savePts(a, "انشالت.");
+      });
+      li.appendChild(d);
+    }
+    return li;
   }
   function paintPts(owner) {
-    var pts = infoParts(INFO).pts, list = $("ptsList");
+    var list = $("ptsList");
+    var all = infoParts(INFO).pts.map(function (p, i) { return { name: p.name, lat: p.lat, lon: p.lon, i: i }; })
+      .concat(waitPts(CODE).map(function (p, j) { return { name: p.name, lat: p.lat, lon: p.lon, w: j }; }));
+    var groups = window.KashtaPts ? KashtaPts.group(all, whereMe()) : [{ name: "", pts: all }];
     list.textContent = "";
-    pts.forEach(function (p, i) {
-      var li = el("li"), nm = el("span", "pn", p.name);
-      nm.appendChild(el("small", null, p.lat.toFixed(5) + ", " + p.lon.toFixed(5)));
-      nm.querySelector("small").setAttribute("dir", "ltr");
-      li.appendChild(nm);
-      var g = el("a", null, "قوقل مابس");
-      g.href = "https://www.google.com/maps/search/?api=1&query=" + p.lat + "," + p.lon; g.target = "_blank"; g.rel = "noopener";
-      var t = el("a", "go", "روح لها");
-      t.href = "track/#go=" + p.lat + "," + p.lon + "," + encodeURIComponent(p.name);
-      li.appendChild(g); li.appendChild(t);
-      if (owner) {
-        var d = el("button", "del", "شيلها");
-        d.type = "button";
-        d.setAttribute("aria-label", "شيل " + p.name);
-        d.addEventListener("click", function () { var a = infoParts(INFO).pts; a.splice(i, 1); savePts(a, "انشالت."); });
-        li.appendChild(d);
-      }
-      list.appendChild(li);
+    if (!grpOpen) grpOpen = {};
+    groups.forEach(function (g, gi) {
+      var d = el("details", "ptsgrp"), sm = el("summary"), ul = el("ul", "ptslist");
+      sm.appendChild(el("span", null, g.name));
+      sm.appendChild(el("small", null, (window.KashtaPts ? KashtaPts.count(g.pts.length) : "") + (g.near ? "، قريبة منك" : "")));
+      sm.insertAdjacentHTML("beforeend", CHEV);
+      d.appendChild(sm);
+      g.pts.forEach(function (p) { ul.appendChild(ptRow(p, owner)); });
+      d.appendChild(ul);
+      d.open = grpOpen[g.name] !== undefined ? grpOpen[g.name] : gi === 0;
+      sm.addEventListener("click", function () { grpOpen[g.name] = !d.open; });
+      list.appendChild(d);
     });
+    $("ptsCount").textContent = all.length ? String(all.length) : "";
     $("ptsForm").hidden = !owner;
-    $("ptsBox").hidden = !pts.length && !owner;
+    $("ptsBox").hidden = !all.length && !owner;
+    $("ptsBody").hidden = !ptsOpen;
+    $("ptsToggle").setAttribute("aria-expanded", ptsOpen ? "true" : "false");
   }
-  function savePts(pts, done) {
+  $("ptsToggle").addEventListener("click", function () {
+    ptsOpen = !ptsOpen;
+    $("ptsBody").hidden = !ptsOpen;
+    $("ptsToggle").setAttribute("aria-expanded", ptsOpen ? "true" : "false");
+  });
+  /* Sends up every point still waiting, kashta by kashta: reads the kashta's info as it is now,
+     adds what is not there yet, saves. Runs when the page opens, when the net comes back, and
+     with every refresh. */
+  var flushing = false;
+  function flushPts() {
+    if (flushing || navigator.onLine === false) return;
+    var q = waitAll(), codes = Object.keys(q).filter(function (c) { return waitPts(c).length && lsGet(PIN_KEY + c); });
+    if (!codes.length) return;
+    flushing = true;
+    codes.reduce(function (p, code) { return p.then(function () { return flushOne(code); }); }, Promise.resolve())
+      .then(function () { flushing = false; }, function () { flushing = false; });
+  }
+  function flushOne(code) {
+    var pin = lsGet(PIN_KEY + code), sent = waitPts(code);
+    function drop() {
+      var gone = {}; sent.forEach(function (p) { gone[ptKey(p)] = true; });
+      setWait(code, waitPts(code).filter(function (p) { return !gone[ptKey(p)]; }));
+    }
+    return call("poll", [code]).then(function (st) {
+      if (!st || st.missing) { setWait(code, []); return; }
+      var cur = infoParts(st.info), have = {};
+      cur.pts.forEach(function (p) { have[ptKey(p)] = true; });
+      var add = sent.filter(function (p) { return !have[ptKey(p)]; });
+      if (!add.length) { drop(); if (code === CODE) { INFO = typeof st.info === "string" ? st.info : INFO; showInfo(); } return; }
+      return call("setInfo", [pin, infoJoin(cur.text, cur.pts.concat(add)), code]).then(function (res) {
+        if (res && res.ok) {
+          drop();
+          if (code === CODE) { INFO = res.info; showInfo(); toast(add.length === 1 ? "ارتفعت «" + add[0].name + "» للكشتة." : "ارتفعت الإحداثيات للكشتة."); }
+        } else if (res && res.reason === "pin") {
+          forgetPin(code);
+          if (code === CODE) { toast("رمز الإدارة تغيّر. افتح «عدّل قائمة الكشتة» ودخّل الرمز من جديد."); showInfo(); }
+        }
+      });
+    }).catch(function () {});
+  }
+  window.addEventListener("online", function () { setTimeout(flushPts, 1000); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) flushPts(); });
+  setTimeout(flushPts, 2500);
+  function savePts(pts, done, offline) {
     var pin = ownerPin();
     if (!pin || !CODE) return Promise.resolve(false);
     var code = CODE;
@@ -3549,7 +3695,10 @@
       if (res && res.ok) { INFO = res.info; showInfo(); toast(done); return true; }
       if (res && res.reason === "pin") { forgetPin(code); toast("رمز الإدارة تغيّر. افتح «عدّل قائمة الكشتة» ودخّل الرمز من جديد."); showInfo(); return false; }
       toast("ما انحفظ. تأكد من النت وجرب مرة ثانية."); return false;
-    }, function () { toast("ما انحفظ. تأكد من النت وجرب مرة ثانية."); return false; });
+    }, function () {
+      if (offline && code === CODE) { offline(); return "later"; }
+      toast("ما انحفظ. تأكد من النت وجرب مرة ثانية."); return false;
+    });
   }
   /* A point from what the owner pastes: numbers, or a Google Maps link (a short one is opened by
      the server to find where it goes). */
@@ -3572,19 +3721,33 @@
     if (!where) { toast("حط الإحداثية أو رابط قوقل مابس."); $("ptsWhere").focus(); return; }
     var add = function (p) {
       if (!p) { btn.disabled = false; toast("ما فهمت الإحداثية. انسخ الأرقام من قوقل مابس، مثل 29.1234, 47.5678"); return; }
+      var np = { name: name, lat: Math.round(p[0] * 1e5) / 1e5, lon: Math.round(p[1] * 1e5) / 1e5 };
+      var cleared = function () { btn.disabled = false; $("ptsName").value = ""; $("ptsWhere").value = ""; };
+      /* No net: kept on the phone, shown with «بانتظار النت», sent up when the net is back. */
+      var later = function () {
+        var code = CODE;
+        if (!code) return;
+        setWait(code, waitPts(code).concat([np]));
+        showInfo();
+        toast("انحفظت بجهازك، وترتفع للكشتة أول ما يرجع النت.");
+        cleared();
+      };
+      if (navigator.onLine === false) { later(); return; }
       var a = infoParts(INFO).pts;
-      a.push({ name: name, lat: Math.round(p[0] * 1e5) / 1e5, lon: Math.round(p[1] * 1e5) / 1e5 });
-      savePts(a, "انضافت «" + name + "».").then(function (done) {
+      a.push(np);
+      savePts(a, "انضافت «" + name + "».", later).then(function (done) {
+        if (done === "later") return;
         btn.disabled = false;
-        if (done) { $("ptsName").value = ""; $("ptsWhere").value = ""; }
+        if (done) cleared();
       });
     };
     btn.disabled = true;
     var p = pointOf(where);
     if (p || !/https?:\/\//i.test(where)) { add(p); return; }
+    if (navigator.onLine === false) { btn.disabled = false; toast("الرابط القصير يبيله نت. حط الأرقام بداله، مثل 29.1234, 47.5678"); return; }
     call("resolveMapLink", [where]).then(function (res) {
       add(res && res.lat !== undefined ? [res.lat, res.lon] : res && res.url ? pointOf(res.url) : null);
-    }, function () { add(null); });
+    }, function () { btn.disabled = false; toast("الرابط القصير يبيله نت. حط الأرقام بداله، مثل 29.1234, 47.5678"); });
   });
   var infoEdit = $("infoEdit"), infoSave = $("infoSave");
   function setInfoText(t) {
@@ -4413,6 +4576,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.1" defer></script>
+<script src="ver.js?v=2.2" defer></script>
 </body>
 </html>
