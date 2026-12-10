@@ -1,5 +1,5 @@
 /* The forecast for any set of points, shared by the weather view and the main page: Open-Meteo's
-   three models hour by hour, each hour averaged across them, and the CAMS dust forecast near the
+   three models hour by hour, each hour averaged across them (wind and gusts: the middle one), and the CAMS dust forecast near the
    ground. Times are Kuwait time (Kuwait and Saudi are on UTC+3 all year). */
 (function () {
   "use strict";
@@ -37,6 +37,13 @@
     hs.forEach(function (h) { if (h[k] !== null) { sum += h[k]; n++; } });
     return n ? sum / n : null;
   }
+  /* Wind and gusts take the middle of the models, so one model far above the others (the American
+     one ran 7 km/h over the airport on 10 Dec 2026) does not lift the number. With two, their mean. */
+  function mid(hs, k) {
+    var v = hs.map(function (h) { return h[k]; }).filter(function (x) { return x !== null; }).sort(function (a, b) { return a - b; });
+    var n = v.length;
+    return !n ? null : n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2;
+  }
   function meanDir(hs) {
     var x = 0, y = 0;
     hs.forEach(function (h) {
@@ -67,7 +74,9 @@
     var hours = H.time.map(function (t, i) {
       var hs = ids.map(function (id) { return models[id][i]; }).filter(function (h) { return h.wind !== null; });
       var h = { time: t, dust: dust[t] == null ? null : dust[t], dir: meanDir(hs) };
-      ["temp", "feel", "dew", "rain", "chance", "wind", "gust", "vis", "cloud"].forEach(function (k) { h[k] = mean(hs, k); });
+      ["temp", "feel", "dew", "rain", "chance", "vis", "cloud"].forEach(function (k) { h[k] = mean(hs, k); });
+      h.wind = mid(hs, "wind");
+      h.gust = mid(hs, "gust");
       /* Thunder or fog only when most of the models see it. */
       var codes = hs.map(function (x) { return x.code; }).filter(function (c) { return c !== null; });
       var thunder = codes.filter(function (c) { return c >= 95; }).length;

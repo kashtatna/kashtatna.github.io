@@ -4,6 +4,10 @@
    Colours, agreed with Abdullah from his notes on real nights:
    - Red hour: wind 20 km/h or more, gusts 35 or more, or thick dust.
      (The night of 7 Nov in السالمي, wind 18 to 21 with gusts 26 to 36, was «غير محتمل».)
+     Wind from 20 to under 22 with gusts under 32 is yellow, not red: the forecast is that close
+     to the line. (النويصيب, 10 Dec 2026, 10 pm: forecast 21 with gusts 30, the airport measured
+     17, and Abdullah felt it but it did not bother him. السالمي at 9 pm on 7 Nov, wind 20 with
+     gusts 33, stays red.)
    - Yellow hour: wind above 15, gusts above 25, dust, stifling humidity, fog, heat above 38;
      and, for safety, thunder (lightning) and torrential rain (floods in the شعبان).
    - Green hour otherwise. Rain, clouds and cold never make an hour worse: he likes them.
@@ -30,6 +34,7 @@
 
   var T = {
     windYellow: 15, windRed: 20,         // km/h, sustained: yellow above 15, red from 20
+    windEdge: 22, gustEdge: 32,          // km/h: wind under 22 with gusts under 32 is still yellow
     gustYellow: 25, gustRed: 35,         // km/h: yellow above 25, red from 35
     dustLight: 150, dustYellow: 400, dustRed: 1000,   // µg/m³ near the ground
     dewYellow: 24,                       // °C dew point: stifling from here
@@ -76,7 +81,8 @@
     var flags = [];
     function flag(k, level) { flags.push({ k: k, level: level }); }
 
-    if (w !== null && w >= T.windRed) flag("wind", RED);
+    var edge = w !== null && w < T.windEdge && g !== null && g < T.gustEdge;
+    if (w !== null && w >= T.windRed && !edge) flag("wind", RED);
     else if (w !== null && w > T.windYellow) flag("wind", YELLOW);
     if (g !== null && g >= T.gustRed) flag("gust", RED);
     else if (g !== null && g > T.gustYellow) flag("gust", YELLOW);
