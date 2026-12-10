@@ -468,7 +468,7 @@
       list.sort(function (x, y) { return x.o.level - y.o.level || y.o.score - x.o.score; });
       var best = list[0];
       tint(best.o.level);
-      var head = best.o.cls === WX.RED ? "كل الأماكن سيئة بهالوقت" : "أحسن مكان: " + best.p.name;
+      var head = best.o.cls === WX.RED ? "كل الأماكن غير مناسبة بهالوقت" : "أحسن مكان: " + best.p.name;
       out.innerHTML =
         '<div class="card verdict">' + scope +
           '<p class="vwhere">' + (S.cmp === "all" ? "الكويت والسعودية" : "مناطق " + COUNTRY[S.cmp]) + "، " + esc(spanText(false)) + "</p>" +

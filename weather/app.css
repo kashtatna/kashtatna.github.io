@@ -1,6 +1,6 @@
   /* The weather view, used on its own page and as a tab on the main page. Everything is
      scoped under .wx, except the page tint: the whole page takes the colour of the verdict,
-     from deep green ممتاز جداً to red سيء جداً. The page provides the site colours
+     from deep green ممتاز جداً to red غير مناسب أبداً. The page provides the site colours
      (--bg, --surface, --ink, --muted, --line, --accent, --on-accent, --accent-soft). */
   :root {
     --l0-bg: #D6EFDD; --l0-ink: #0E5C2F;

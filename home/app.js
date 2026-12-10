@@ -325,7 +325,7 @@
     if (!best) { v.textContent = "…"; sm.textContent = ""; return; }
     var iso = new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + best.d)).toISOString().slice(0, 10);
     v.textContent = best.d === 0 ? "الليلة" : best.d === 1 ? "باجر" : WX.dayName(iso);
-    sm.textContent = WX.LABELS[best.o.level] + " " + out10(best.o) + " من 10";
+    sm.textContent = WX.LABELS[best.o.level] + " " + out10(best.o) + "\u00a0من\u00a010";
   }
   /* Today, by the calendar and by Umm al-Qura's. */
   function paintDate(now) {

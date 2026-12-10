@@ -13,9 +13,9 @@
    Dust is the CAMS forecast of dust near the ground: about 950 µg/m³ came with 3.4 km of
    visibility at Kuwait airport in rain, so 400 is where dust shows and 1000 is a dusty day.
 
-   Five words, from the score: ممتاز جداً from 9, ممتاز from 7.5, نص ونص from 5.5, سيء from
-   3.5, سيء جداً below. The colour rules above decide the range a stretch can land in: green
-   gives ممتاز جداً or ممتاز, yellow gives نص ونص, red gives سيء or سيء جداً.
+   Five words, from the score: ممتاز جداً from 9, ممتاز from 7.5, نص ونص from 5.5, غير مناسب from
+   3.5, غير مناسب أبداً below. The colour rules above decide the range a stretch can land in: green
+   gives ممتاز جداً or ممتاز, yellow gives نص ونص, red gives غير مناسب or غير مناسب أبداً.
 
    The score out of 10 stays inside its colour. Each hour starts at 10 and loses a little at a
    time for wind, gusts, dust, humidity and heat, and gains a little for cold, clouds and rain;
@@ -39,7 +39,7 @@
     coldNote: 12                         // °C: from this down, remind them of a لحاف
   };
   var GREEN = 0, YELLOW = 1, RED = 2;
-  var LABELS = ["ممتاز جداً", "ممتاز", "نص ونص", "سيء", "سيء جداً"];
+  var LABELS = ["ممتاز جداً", "ممتاز", "نص ونص", "غير مناسب", "غير مناسب أبداً"];
   var BANDS = [[7.5, 10], [5.5, 7.4], [1, 5.4]];
   /* The usual range of the hour average for each colour, spread over that colour's band. */
   var SPANS = [[7, 11], [3, 10.5], [-3, 9.5]];
@@ -391,7 +391,7 @@
     var said = [];
     counts.forEach(function (c, l) { if (c) said.push(LABELS[l] + " " + nightsWord(c)); });
     var worst = nights.slice().sort(function (x, y) { return y.level - x.level || x.score - y.score; })[0];
-    t.reasons = [said.join("، و") + ".", worst.cls === GREEN ? reasons(hours, rated, multi, dw)[0] : "أسوأها " + worst.label + ": " + worst.reasons[0]];
+    t.reasons = [said.join("، و") + ".", worst.cls === GREEN ? reasons(hours, rated, multi, dw)[0] : "أصعبها " + worst.label + ": " + worst.reasons[0]];
     t.nights = nights;
     return t;
   }

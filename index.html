@@ -3361,9 +3361,9 @@
     if (wxLoad) return wxLoad;
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "weather/app.css?v=10";
+    css.href = "weather/app.css?v=11";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=12", "weather/sky.js?v=1", "weather/data.js?v=4", "weather/app.js?v=25"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=13", "weather/sky.js?v=1", "weather/data.js?v=4", "weather/app.js?v=26"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -4457,13 +4457,13 @@
 
 </script>
 <script src="ptr.js?v=1" defer></script>
-<script src="weather/rate.js?v=12" defer></script>
+<script src="weather/rate.js?v=13" defer></script>
 <script src="weather/sky.js?v=1" defer></script>
 <script src="weather/data.js?v=4" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=33" defer></script>
+<script src="home/app.js?v=34" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */
@@ -4637,6 +4637,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.7" defer></script>
+<script src="ver.js?v=2.8" defer></script>
 </body>
 </html>
