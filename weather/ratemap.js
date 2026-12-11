@@ -1,19 +1,25 @@
-/* «التقييم» on the weather map (Abdullah, 11 Dec 2026): a real map of Kuwait you can zoom and drag,
+/* «التقييم» on the weather map (Abdullah, 11 Dec 2026): a real map you can zoom and drag,
    under a soft colour layer that says how good TONIGHT is for a kashta everywhere, by the same rule
    as the rest of the page (rate.js). Dark green ممتاز جداً, light green ممتاز, yellow نص ونص, light
    red غير مناسب, dark red غير مناسب أبداً. A tap anywhere gives the place's name and its score out
    of 10; a blue dot is where you are. A bar under the map picks the hour, from «الحين» to four
    days ahead; each hour is rated on its own, by the same rule as an hour on the page.
-   The forecast is fetched for a grid of points every 0.25° (about 25 km, the European model's own grid) over Kuwait, each point
-   rated hour by hour, and the scores are blended between the points, so there are no squares.
+   The forecast is fetched for a grid of points over whatever is on the screen (every 0.25°, about 25 km, the European model's
+   own grid, when zoomed in; farther apart when zoomed out), each point rated hour by hour, and the scores are blended between
+   the points, so there are no squares.
    Loaded by weather/app.js the first time «التقييم» is pressed. */
 (function () {
   "use strict";
-  var LA0 = 28.5, LO0 = 46.5, STEP = 0.25, NI = 8, NJ = 11;   /* 28.5 to 30.25, 46.5 to 49 */
-  var CACHE = "kashta-wxrate3", FRESH = 60 * 60 * 1000;
+  /* Whatever is on the screen is coloured (Abdullah, 11 Dec 2026: Saudi too, not only Kuwait). When
+     the map stops moving, the visible area gets a grid of points; the farther out you zoom, the
+     farther apart the points, so a view never asks for more than 100. Each point's hours are
+     kept on this phone for an hour, by place, so going back costs nothing, and a coarse point is
+     reused when you zoom in (every 0.5° point is also a 0.25° point). */
+  var STEPS = [0.25, 0.5, 1, 2, 4], MAXPTS = 100, BATCH = 50;
+  var CACHE = "kashta-wxrate4", FRESH = 60 * 60 * 1000, KEEP = 800;
   /* Only what the rating reads, so the request costs less. */
   var RATE_VARS = "temperature_2m,dew_point_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,visibility,cloud_cover";
-  /* Kuwait's border with its islands and waters (OpenStreetMap, simplified). */
+  /* Kuwait's border with its islands and waters (OpenStreetMap, simplified): only for the map's first view and the name fallback. */
   var KW = [[46.553, 29.1], [47.465, 29.0], [47.585, 28.836], [47.605, 28.655], [47.704, 28.524], [48.43, 28.534], [48.688, 28.697],
     [49.005, 28.806], [48.995, 28.877], [48.932, 28.965], [48.833, 29.013], [48.714, 29.011], [48.708, 29.146], [48.614, 29.244],
     [48.666, 29.332], [48.664, 29.431], [48.539, 29.575], [48.578, 29.639], [48.455, 29.832], [48.164, 30.022], [47.95, 29.992],
@@ -30,15 +36,51 @@
     }
     return inside;
   }
-  /* The score blended between the four grid points around a spot. */
-  function scoreAt(g, lat, lon) {
-    var fi = (lat - LA0) / STEP, fj = (lon - LO0) / STEP;
-    if (fi < 0 || fj < 0 || fi > NI - 1 || fj > NJ - 1) return null;
+  /* The grid for an area: the smallest step that keeps it at MAXPTS points or fewer, just past each edge. */
+  function gridFor(s, w, n, e) {
+    for (var k = 0; k < STEPS.length; k++) {
+      var st = STEPS[k], i0 = Math.floor(s / st), i1 = Math.ceil(n / st), j0 = Math.floor(w / st), j1 = Math.ceil(e / st);
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) <= MAXPTS || k === STEPS.length - 1)
+        return { st: st, la0: i0 * st, lo0: j0 * st, ni: i1 - i0 + 1, nj: j1 - j0 + 1 };
+    }
+  }
+  function ptKey(lat, lon) { return lat.toFixed(2) + "," + lon.toFixed(2); }
+  function points(gr) {
+    var pts = [];
+    for (var i = 0; i < gr.ni; i++) for (var j = 0; j < gr.nj; j++) {
+      var lat = gr.la0 + i * gr.st, lon = gr.lo0 + j * gr.st;
+      pts.push({ lat: +lat.toFixed(2), lon: +lon.toFixed(2), k: ptKey(lat, lon) });
+    }
+    return pts;
+  }
+  /* The score at a spot, smooth between the grid points: a cubic curve through the four points on
+     each side (so a coarse grid gives round patches, not diamonds), or the plain blend of the nearest
+     four where some of those sixteen are missing. g: a grid with v, one score per point. With cover,
+     also how much of the nearest four the phone has (0 to 1), so the colour fades where points are missing. */
+  function cubic(p0, p1, p2, p3, t) {
+    return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)));
+  }
+  function scoreAt(g, lat, lon, cover) {
+    var fi = (lat - g.la0) / g.st, fj = (lon - g.lo0) / g.st, NI = g.ni, NJ = g.nj;
+    if (fi < 0 || fj < 0 || fi > NI - 1 || fj > NJ - 1) { if (cover) cover.w = 0; return null; }
     var i = Math.min(NI - 2, Math.floor(fi)), j = Math.min(NJ - 2, Math.floor(fj)), a = fi - i, b = fj - j;
+    function V(r, c) {
+      r = Math.max(0, Math.min(NI - 1, r)); c = Math.max(0, Math.min(NJ - 1, c));
+      var v = g.v[r * NJ + c];
+      return v === undefined ? null : v;
+    }
     var pts = [[i, j, (1 - a) * (1 - b)], [i + 1, j, a * (1 - b)], [i, j + 1, (1 - a) * b], [i + 1, j + 1, a * b]];
     var s = 0, w = 0;
-    pts.forEach(function (p) { var v = g[p[0] * NJ + p[1]]; if (v !== null && v !== undefined) { s += v * p[2]; w += p[2]; } });
-    return w ? s / w : null;
+    pts.forEach(function (p) { var v = V(p[0], p[1]); if (v !== null) { s += v * p[2]; w += p[2]; } });
+    if (cover) cover.w = w;
+    if (!w) return null;
+    var rows = [];
+    for (var r = -1; r <= 2; r++) {
+      var q = [V(i + r, j - 1), V(i + r, j), V(i + r, j + 1), V(i + r, j + 2)];
+      if (q.indexOf(null) >= 0) return s / w;
+      rows.push(cubic(q[0], q[1], q[2], q[3], b));
+    }
+    return Math.max(1, Math.min(10, cubic(rows[0], rows[1], rows[2], rows[3], a)));
   }
   /* The score as the page shows it (rate.js): its colour from the score, then to the nearest half
      inside that colour, and the word from that. */
@@ -67,81 +109,77 @@
   /* One hour's score, in that hour's own colour. overall() needs two red hours for a red stretch,
      so the hour is given twice: same colour, same average. */
   function hourScore(h) { var r = window.WX.rateHour(h); return window.WX.overall([r, r]).score; }
-  /* The grid points that touch Kuwait (their own square or the next one), by index. Only these
-     are fetched: the forecast counts each point. */
-  function near(lat, lon) {
-    for (var a = -1; a <= 1; a += 0.5) for (var b = -1; b <= 1; b += 0.5) if (inKuwait(lat + a * STEP, lon + b * STEP)) return true;
-    return false;
-  }
-  function grid() {
-    var pts = [];
-    for (var i = 0; i < NI; i++) for (var j = 0; j < NJ; j++) {
-      var lat = LA0 + i * STEP, lon = LO0 + j * STEP;
-      if (near(lat, lon)) pts.push({ k: i * NJ + j, lat: +lat.toFixed(2), lon: +lon.toFixed(2) });
-    }
-    return pts;
-  }
-  function readCache() { try { return JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) { return null; } }
-  /* Each grid point's score for every hour from midnight today, five days; from this phone if
-     fetched in the last hour. G[k][i] is point k at hour i. */
-  function scores() {
-    var day = today(), c = readCache();
-    if (c && c.day === day && Date.now() - c.at < FRESH && Array.isArray(c.G)) return Promise.resolve(c.G);
-    var pts = grid();
-    return window.WXData.load(pts, DAYS, RATE_VARS).then(function (all) {
-      var G = [];
-      for (var n = 0; n < NI * NJ; n++) G.push(null);
-      all.forEach(function (d, n) {
-        G[pts[n].k] = d.hours.map(function (h) { var v = hourScore(h); return v === null ? null : Math.round(v * 10) / 10; });
-      });
-      try { localStorage.setItem(CACHE, JSON.stringify({ day: day, at: Date.now(), G: G })); } catch (e) {}
-      return G;
-    }, function (e) {
-      if (c && c.day === day && Array.isArray(c.G)) return c.G;   /* no net: the last one today */
-      throw e;
-    });
-  }
-  function at(G, i) { return G.map(function (row) { return row ? (row[i] === undefined ? null : row[i]) : null; }); }
 
-  /* The colour layer as a picture, row by row in the map's own projection, faded at the border. */
+  /* The phone's copy: { day, P: { "lat,lon": [fetched at, [score per hour from midnight today]] } }.
+     Older than an hour is fetched again; with no net, today's older ones still show. */
+  try { localStorage.removeItem("kashta-wxrate3"); } catch (e) {}   /* the old Kuwait-only copy */
+  function readCache() {
+    var c = null;
+    try { c = JSON.parse(localStorage.getItem(CACHE) || "null"); } catch (e) {}
+    return c && c.day === today() && c.P ? c : { day: today(), P: {} };
+  }
+  function writeCache(c) {
+    var ks = Object.keys(c.P);
+    if (ks.length > KEEP) ks.sort(function (a, b) { return c.P[a][0] - c.P[b][0]; }).slice(0, ks.length - KEEP).forEach(function (k) { delete c.P[k]; });
+    try { localStorage.setItem(CACHE, JSON.stringify(c)); } catch (e) {}
+  }
+  /* The points of a grid this phone does not have from the last hour, fetched BATCH at a time, one
+     after another (Open-Meteo turns away a big burst). each() after every batch. */
+  function fetchGrid(gr, each) {
+    var c = readCache(), now = Date.now();
+    var miss = points(gr).filter(function (p) { var x = c.P[p.k]; return !x || now - x[0] > FRESH; });
+    var chunks = [];
+    for (var n = 0; n < miss.length; n += BATCH) chunks.push(miss.slice(n, n + BATCH));
+    var failed = false;
+    return chunks.reduce(function (pr, ch) {
+      return pr.then(function () {
+        if (failed) return;
+        return window.WXData.load(ch, DAYS, RATE_VARS).then(function (all) {
+          var c2 = readCache(), at = Date.now();
+          all.forEach(function (d, i) {
+            c2.P[ch[i].k] = [at, d.hours.map(function (h) { var v = hourScore(h); return v === null ? null : Math.round(v * 10) / 10; })];
+          });
+          writeCache(c2);
+          if (each) each();
+        }, function () { failed = true; });
+      });
+    }, Promise.resolve()).then(function () { return { asked: miss.length, failed: failed }; });
+  }
+  /* The grid's scores at hour i (null where this phone has nothing). */
+  function at(gr, i) {
+    var P = readCache().P;
+    return { st: gr.st, la0: gr.la0, lo0: gr.lo0, ni: gr.ni, nj: gr.nj, v: points(gr).map(function (p) {
+      var x = P[p.k];
+      return x && x[1][i] !== undefined ? x[1][i] : null;
+    }) };
+  }
+
+  /* The colour layer as a picture, row by row in the map's own projection. */
   function merc(lat) { return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)); }
   function unmerc(y) { return (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * 180 / Math.PI; }
-  var TOP = LA0 + (NI - 1) * STEP, RIGHT = LO0 + (NJ - 1) * STEP;
+  function bounds(g) { return [[g.la0, g.lo0], [g.la0 + (g.ni - 1) * g.st, g.lo0 + (g.nj - 1) * g.st]]; }
   function picture(g) {
+    var bb = bounds(g), LA0 = bb[0][0], LO0 = bb[0][1], TOP = bb[1][0], RIGHT = bb[1][1];
     var W = 480, yT = merc(TOP), yB = merc(LA0), xs = (RIGHT - LO0) * Math.PI / 180;
-    var H = Math.round(W * (yT - yB) / xs);
+    var H = Math.max(2, Math.min(960, Math.round(W * (yT - yB) / xs)));
     var cv = document.createElement("canvas");
     cv.width = W; cv.height = H;
-    var ctx = cv.getContext("2d"), img = ctx.createImageData(W, H), d = img.data;
+    var ctx = cv.getContext("2d"), img = ctx.createImageData(W, H), d = img.data, cov = {};
     for (var r = 0; r < H; r++) {
       var lat = unmerc(yT - (yT - yB) * (r + 0.5) / H);
       for (var q = 0; q < W; q++) {
-        var lon = LO0 + (RIGHT - LO0) * (q + 0.5) / W, s = scoreAt(g, lat, lon);
+        var lon = LO0 + (RIGHT - LO0) * (q + 0.5) / W, s = scoreAt(g, lat, lon, cov);
         if (s === null) continue;
         var c = colourOf(s), k = (r * W + q) * 4;
-        d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+        d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = Math.round(255 * cov.w);
       }
     }
     ctx.putImageData(img, 0, 0);
-    /* Keep Kuwait only, with a soft edge: a blurred shadow of the border as the mask. */
-    var m = document.createElement("canvas");
-    m.width = W; m.height = H;
-    var mc = m.getContext("2d");
-    mc.shadowColor = "#000"; mc.shadowBlur = 5; mc.shadowOffsetX = W;
-    mc.beginPath();
-    KW.forEach(function (p, n) {
-      var x = (p[0] - LO0) / (RIGHT - LO0) * W - W, y = (yT - merc(p[1])) / (yT - yB) * H;
-      if (n) mc.lineTo(x, y); else mc.moveTo(x, y);
-    });
-    mc.closePath();
-    mc.fill();
-    ctx.globalCompositeOperation = "destination-in";
-    ctx.drawImage(m, 0, 0);
     return cv.toDataURL("image/png");
   }
 
   function create(box, bar, deps) {
-    var L = deps.L, map = null, layer = null, me = null, pop = null, G = null, busy = false, seq = 0;
+    var L = deps.L, map = null, layer = null, me = null, pop = null, cur = null, shown = null, busy = false, again = false, seq = 0, idle = 0;
     var H = nowHour(), lastLL = null, names = {}, exact = {}, frame = 0;
     var mapEl = box.querySelector(".rm-map"), msg = box.querySelector(".rm-msg");
     /* The bar: a row of days to tap, then the hours of that day to drag. */
@@ -188,13 +226,16 @@
     }
     function say(t) { msg.textContent = t || ""; msg.hidden = !t; }
     function build() {
-      map = L.map(mapEl, { zoomControl: true, minZoom: 6, maxZoom: 14, zoomSnap: 0.25, attributionControl: true });
+      map = L.map(mapEl, { zoomControl: true, minZoom: 4, maxZoom: 14, zoomSnap: 0.25, attributionControl: true });
       map.attributionControl.setPrefix("");
+      window.WXRateMap.map = map;
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 17, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Open-Meteo'
       }).addTo(map);
       map.fitBounds([[28.52, 46.55], [30.1, 48.45]], { padding: [4, 4] });
       map.on("click", function (e) { tap(e.latlng, true); });
+      /* Panned or zoomed: once it rests, colour what is on the screen. */
+      map.on("moveend", function () { clearTimeout(idle); idle = setTimeout(refresh, 350); });
       range.addEventListener("input", function () {
         H = +range.value;
         label();
@@ -212,21 +253,47 @@
         redraw();
       });
     }
+    /* The grid for what is on the screen now. */
+    function view() {
+      var b = map.getBounds();
+      return gridFor(Math.max(-80, b.getSouth()), b.getWest(), Math.min(80, b.getNorth()), b.getEast());
+    }
     function redraw() {
-      if (!G) return;
-      var url = picture(at(G, H));
-      if (layer) layer.setUrl(url);
-      else layer = L.imageOverlay(url, [[LA0, LO0], [TOP, RIGHT]], { className: "rm-layer", interactive: false }).addTo(map);
+      if (!shown) return;
+      var g = at(shown, H);
+      var url = picture(g);
+      if (layer) { layer.setUrl(url); layer.setBounds(L.latLngBounds(bounds(g))); }
+      else layer = L.imageOverlay(url, bounds(g), { className: "rm-layer", interactive: false }).addTo(map);
       if (lastLL && pop && map.hasLayer(pop)) tap(lastLL, false);
+    }
+    /* Fetch what this view lacks (a batch at a time, painting as each comes), then paint it. If the
+       map moved meanwhile, go again for the new view. */
+    function refresh() {
+      if (!map) return;
+      if (busy) { again = true; return; }
+      var gr = view();
+      cur = gr;
+      busy = true;
+      again = false;
+      var any = at(gr, H).v.some(function (v) { return v !== null; });
+      if (any) { shown = gr; redraw(); }
+      fetchGrid(gr, function () { if (cur === gr && !again) { shown = gr; redraw(); say(""); } }).then(function (r) {
+        busy = false;
+        if (again) return refresh();
+        shown = gr;
+        var has = at(gr, H).v.some(function (v) { return v !== null; });
+        if (has) redraw();
+        say(r.failed && !has ? "ما قدرنا نجيب التقييم. شيك على النت وجرب مرة ثانية." : "");
+      });
+      if (!any) say("نجيب التقييم…");
     }
     function key(ll) { return ll.lat.toFixed(2) + "," + ll.lng.toFixed(2); }
     /* The popup: the place's name and its score at the hour on the bar. The score comes from the
        forecast for that exact spot (the same one the forecast page uses), and from the blended
        grid until that arrives. */
     function tap(ll, fresh) {
-      var lat = ll.lat, lon = ll.lng, n = ++seq, k = key(ll);
+      var lat = ll.lat, lon = ll.lng, n = fresh ? ++seq : seq, k = key(ll);
       lastLL = ll;
-      var out = !inKuwait(lat, lon);
       var body = document.createElement("div");
       body.className = "rm-pop";
       body.dir = "rtl";
@@ -234,11 +301,11 @@
       nm.textContent = names[k] || "…";
       var rt = document.createElement("span");
       function fill(s) {
-        if (s === null || s === undefined) { rt.textContent = out ? "برا الكويت" : "ما فيه تقييم هني"; return; }
+        if (s === null || s === undefined) { rt.textContent = "…"; return; }
         var lv = levelOf(s);
         rt.innerHTML = '<i style="background:' + HEX[lv] + '"></i>' + window.WX.LABELS[lv] + " · " + shownOf(s) + " من 10";
       }
-      fill(out ? null : exact[k] ? exact[k][H] : G ? scoreAt(at(G, H), lat, lon) : null);
+      fill(exact[k] ? exact[k][H] : shown ? scoreAt(at(shown, H), lat, lon) : null);
       body.appendChild(nm);
       body.appendChild(rt);
       if (pop && map.hasLayer(pop) && !fresh) pop.setContent(body);
@@ -247,17 +314,17 @@
         pop = L.popup({ closeButton: false, autoPan: fresh, offset: [0, -4] }).setLatLng(ll).setContent(body).openOn(map);
       }
       if (!fresh) return;
-      if (!out && !exact[k]) window.WXData.load([{ lat: +lat.toFixed(2), lon: +lon.toFixed(2) }], DAYS, RATE_VARS).then(function (r) {
+      if (!exact[k]) window.WXData.load([{ lat: +lat.toFixed(2), lon: +lon.toFixed(2) }], DAYS, RATE_VARS).then(function (r) {
         exact[k] = r[0].hours.map(hourScore);
-        if (n === seq) fill(exact[k][H]);
-      }, function () {});
+        if (n === seq) tap(ll, false);
+      }, function () { if (n === seq && rt.textContent === "…") rt.textContent = "ما قدرنا نجيب التقييم هني"; });
       if (!names[k]) deps.osm("reverse?format=jsonv2&zoom=12&accept-language=ar&lat=" + lat.toFixed(3) + "&lon=" + lon.toFixed(3)).then(function (j) {
         var a = (j && j.address) || {};
         var near = a.village || a.town || a.city || a.hamlet || a.suburb || a.neighbourhood;
         var area = a.county || a.state_district || a.state;
-        names[k] = near ? "قرب " + near : area ? "بر " + area : out ? "نقطة على الخريطة" : "بر الكويت";
-        if (n === seq) { nm.textContent = names[k]; pop.update(); }
-      }, function () { if (n === seq) { nm.textContent = "نقطة على الخريطة"; pop.update(); } });
+        names[k] = near ? "قرب " + near : area ? "بر " + area : inKuwait(lat, lon) ? "بر الكويت" : "نقطة على الخريطة";
+        if (n === seq) tap(ll, false);
+      }, function () { names[k] = names[k] || "نقطة على الخريطة"; if (n === seq) tap(ll, false); });
     }
     function locate() {
       if (!navigator.geolocation) return;
@@ -272,23 +339,10 @@
       setupBar();
       setTimeout(function () { map.invalidateSize(); }, 30);
       locate();
-      if (busy) return;
-      var c = readCache();
-      if (G && c && c.day === today() && Date.now() - c.at < FRESH) { redraw(); return; }
-      busy = true;
-      if (!G) say("نجيب التقييم…");
-      scores().then(function (res) {
-        busy = false;
-        G = res;
-        say("");
-        redraw();
-      }, function () {
-        busy = false;
-        if (!G) say("ما قدرنا نجيب التقييم. شيك على النت وجرب مرة ثانية.");
-      });
+      refresh();
     }
     return { show: show };
   }
 
-  window.WXRateMap = { create: create, at: at, hourScore: hourScore, scoreAt: scoreAt, shownOf: shownOf, levelOf: levelOf, inKuwait: inKuwait, colourOf: colourOf, HEX: HEX };
+  window.WXRateMap = { create: create, at: at, gridFor: gridFor, points: points, hourScore: hourScore, scoreAt: scoreAt, shownOf: shownOf, levelOf: levelOf, inKuwait: inKuwait, colourOf: colourOf, HEX: HEX };
 })();

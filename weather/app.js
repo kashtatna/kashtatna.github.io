@@ -709,7 +709,7 @@
       var c = here();
       return { lat: c.lat, lon: c.lon, zoom: 6, marker: true, name: c.name };
     }
-    /* «التقييم» (Abdullah, 11 Dec 2026): tonight's rating over all of Kuwait, on our own map
+    /* «التقييم» (Abdullah, 11 Dec 2026): the rating over whatever is on the screen (Kuwait, Saudi…), on our own map
        (weather/ratemap.js, loaded the first time). */
     var rateMap = null, rateLoading = null;
     function rateUpdate(on) {
@@ -725,7 +725,7 @@
         return new Promise(function (ok, bad) {
           if (window.WXRateMap) return ok(L);
           var js = document.createElement("script");
-          js.src = BASE + "ratemap.js?v=4";
+          js.src = BASE + "ratemap.js?v=5";
           js.onload = function () { ok(L); };
           js.onerror = function () { bad(new Error("ratemap")); };
           document.head.appendChild(js);
