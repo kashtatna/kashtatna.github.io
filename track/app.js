@@ -283,7 +283,8 @@
     { k: "ring", t: "سهم بدائرة", px: 36, svg: '<circle r="24" fill="#0E6B5B" stroke="#fff" stroke-width="3"/><path d="M0,-16 L11,12 L0,5 L-11,12 Z" fill="#fff"/>' },
     { k: "pickup", t: "وانيت أسود", px: 50, svg: '<g class="truck"><rect x="-21.5" y="-47.5" width="43" height="95" rx="8" fill="#fff" opacity=".9"/><rect x="-24" y="-30" width="5" height="4" rx="1.5" fill="#121212" stroke="#fff" stroke-width="1"/><rect x="19" y="-30" width="5" height="4" rx="1.5" fill="#121212" stroke="#fff" stroke-width="1"/><rect x="-20" y="-46" width="40" height="92" rx="7" fill="#121212" stroke="#3a3a3a" stroke-width="1"/><rect x="-17" y="-45" width="34" height="9" rx="3" fill="#1a1a1a"/><path d="M-18 -44.5 h6 v3 h-7 z M18 -44.5 h-6 v3 h7 z" fill="#f4f4f4"/><path d="M-16,-34 Q0,-38 16,-34 L14,-24 L-14,-24 Z" fill="#5d6b75"/><rect x="-15" y="-24" width="30" height="20" rx="2" fill="#1c1c1c"/><rect x="-14" y="-5" width="28" height="5" rx="1.5" fill="#5d6b75"/><rect x="-17" y="4" width="34" height="38" rx="2" fill="#0a0a0a" stroke="#2a2a2a" stroke-width="1"/><path d="M-12 8 v30 M0 8 v30 M12 8 v30" stroke="#262626" stroke-width="1.5"/><rect x="-19" y="42.5" width="6" height="3" rx="1" fill="#d42a2a"/><rect x="13" y="42.5" width="6" height="3" rx="1" fill="#d42a2a"/></g>' }
   ];
-  function meShape() { var k = load("trackme-me", "dot"); for (var i = 0; i < ME_SHAPES.length; i++) if (ME_SHAPES[i].k === k) return ME_SHAPES[i]; return ME_SHAPES[0]; }
+  /* The arrow unless he picked another (Abdullah, 11 Dec 2026). */
+  function meShape() { var k = load("trackme-me", "arrow"); for (var i = 0; i < ME_SHAPES.length; i++) if (ME_SHAPES[i].k === k) return ME_SHAPES[i]; return ME_SHAPES[1]; }
   /* The shape as a picture: «size» px wide, turned «deg» degrees from north. */
   function meSvg(sh, size, deg) {
     var box = sh.k === "pickup" ? 104 : sh.k === "dot" ? 26 : 56;

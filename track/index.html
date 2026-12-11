@@ -75,6 +75,11 @@
       </div>
     </div>
 
+    <section class="saved mepick">
+      <h2>شكلك على الخريطة</h2>
+      <div class="mepick-row" id="mePick" role="group" aria-label="شكلك على الخريطة"></div>
+    </section>
+
     <section class="saved" id="ptsBox" hidden>
       <div class="h2row"><h2>إحداثيات مقترحة</h2></div>
       <p class="ptsfrom" id="ptsFrom"></p>
@@ -89,11 +94,6 @@
     <section class="saved" id="marksBox" hidden>
       <div class="h2row"><h2>مواقعي المحفوظة</h2><button type="button" class="small" id="allBtn">شوفهم على الخريطة</button></div>
       <ul id="markList"></ul>
-    </section>
-
-    <section class="saved mepick">
-      <h2>شكلك على الخريطة</h2>
-      <div class="mepick-row" id="mePick" role="group" aria-label="شكلك على الخريطة"></div>
     </section>
 
     <section class="saved files">
@@ -218,7 +218,7 @@
   <a class="tab" href="../" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>المزيد</a>
 </nav>
 <script src="../pts-group.js?v=2"></script>
-<script src="app.js?v=49"></script>
+<script src="app.js?v=50"></script>
 <script>
   /* Light or dark: his choice, the same one as the rest of دليل الكشتة, kept on this phone. */
   (function () {
@@ -241,6 +241,6 @@
     apply(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
   })();
 </script>
-<script src="../ver.js?v=2.34" defer></script>
+<script src="../ver.js?v=2.35" defer></script>
 </body>
 </html>
