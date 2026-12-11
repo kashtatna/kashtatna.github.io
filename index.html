@@ -2408,6 +2408,8 @@
      a search over all of them, and «غرض جديد» for what the list does not have. One press of
      «أضف» saves it all (listPick). */
   var PICKING = false, PICK = null;
+  /* Items picked and not added yet: the site waits with its update (ver.js) till they are. */
+  (window.KashtaBusy = window.KashtaBusy || []).push(function () { var b = $("pickSave"); return PICKING && !!b && !b.disabled; });
   var PICK_WHO = [["كل واحد", "كل واحد"], ["كل واحد إذا يحتاجه", "اختياري"], ["واحد يكفي", "واحد يكفي"], ["اثنين يكفون", "اثنين يكفون"]];
   var CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var CHEV_SVG = '<svg class="pk-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
@@ -4696,6 +4698,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.27" defer></script>
+<script src="ver.js?v=2.28" defer></script>
 </body>
 </html>

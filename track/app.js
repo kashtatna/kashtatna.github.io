@@ -1922,7 +1922,7 @@
     document.addEventListener("visibilitychange", function () { if (later && document.hidden && !busy()) reloadNow(); });
     navigator.serviceWorker.register("sw.js").then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }, function () {});
   }
-  window.TrackMe = { waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord,
+  window.TrackMe = { busy: busy, waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord,
     /* for the tests: how fast he closes in, on a given recording */
     approach: function (pts, me, tgt) { var o = LIVE; LIVE = { pts: pts }; try { return approachNow(tgt, me); } finally { LIVE = o; } } };
 })();
