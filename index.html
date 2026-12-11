@@ -4574,7 +4574,7 @@
   function paint() {
     var st = A.state();
     var on = !!st;
-    $("acctBtns").hidden = on; $("acctNote").hidden = on; $("acctOn").hidden = !on;
+    $("acctBtns").hidden = on; $("acctNote").hidden = on; $("acctOn").hidden = !on; $("acctHelp").hidden = on;
     if (!on) {
       $("acctTitle").textContent = "احفظ بياناتك بحساب";
       $("acctSub").textContent = "مساراتك ورحلاتك وأماكنك تلقاها بأي جهاز";
@@ -4696,6 +4696,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.23" defer></script>
+<script src="ver.js?v=2.24" defer></script>
 </body>
 </html>
