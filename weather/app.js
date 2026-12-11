@@ -843,31 +843,31 @@
         return;
       }
       list.innerHTML = WATCH.map(function (w) {
-        var head = '<div class="wt-top"><div class="wt-who"><span class="wt-city">' + esc(w.name) + "</span>";
-        var when = '<div class="wt-when">' + esc(wWhen(w)) + "</div></div>";
-        var del = '<button type="button" class="wt-del" data-del="' + esc(w.id) + '" aria-label="شيل ' + esc(w.name) + ' من المراقبة">شيلها</button>';
+        /* Compact rows (Abdullah, 11 Dec 2026): name + word on one line, the dates under it small,
+           then the nights as small pills with the day inside; «×» in the corner removes it. */
+        var head = '<div class="wt-top"><span class="wt-who"><span class="wt-city">' + esc(w.name) + "</span>";
+        var when = '<div class="wt-when">' + esc(wWhen(w)) + "</div>";
+        var del = '<button type="button" class="wt-del" data-del="' + esc(w.id) + '" aria-label="شيل ' + esc(w.name) + ' من المراقبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg></button>';
         if (wFar(w)) {
-          return '<div class="wt-row lg" data-id="' + esc(w.id) + '">' + head + when + '<div class="wt-verd">بعيد، نتابعها بعدين</div></div>' +
-            '<p class="wt-why">التوقع يوصل لها يوم ' + esc(dateWord(addDays(w.from, -W_NIGHTS), true)) + " تقريباً.</p>" + del + "</div>";
+          var reach = new Date(addDays(w.from, -W_NIGHTS) + "T00:00:00Z");
+          return '<div class="wt-row lg" data-id="' + esc(w.id) + '">' + del + head + '</span><span class="wt-verd">يوصلها التوقع ' + reach.getUTCDate() + " " + MONTHS[reach.getUTCMonth()] + "</span></div>" + when + "</div>";
         }
         var data = WD[wKey(w)];
         if (!data) {
-          return '<div class="wt-row lg" data-id="' + esc(w.id) + '">' + head + when + '<div class="wt-verd">' + (WERR ? "ما وصلنا" : "نجيب…") + "</div></div>" +
-            (WERR ? '<p class="wt-why">ما قدرنا نجيب الجو. شيك على النت.</p>' : "") + del + "</div>";
+          return '<div class="wt-row lg" data-id="' + esc(w.id) + '">' + del + head + '</span><span class="wt-verd">' + (WERR ? "ما وصلنا" : "نجيب…") + "</span></div>" + when +
+            (WERR ? '<p class="wt-why">ما قدرنا نجيب الجو. شيك على النت.</p>' : "") + "</div>";
         }
         var boxes = wBoxes(w, data), got = boxes.filter(function (bx) { return bx.x; });
         var worst = got.slice().sort(function (p, q) { return q.x.level - p.x.level || p.x.score - q.x.score; })[0];
         var lv = worst.x.level, chg = wChanged(w, wSig(boxes));
         var why = lv >= 2 ? (boxes.length > 1 ? worst.label + ": " : "") + (worst.x.reasons[0] || "") : "";
-        if (got.length < boxes.length) why = (why ? why + " " : "") + "الباقي بعيد، التوقع ما وصله.";
         return '<div class="wt-row l' + lv + '" data-id="' + esc(w.id) + '" role="button" tabindex="0" aria-label="' + esc(w.name + "، " + WX.LABELS[lv] + "، افتح التوقع") + '">' +
-          head + (chg ? '<span class="wt-chg">تغيّر</span>' : "") + when +
-          '<div class="wt-verd">' + WX.LABELS[lv] + "</div></div>" +
+          del + head + (chg ? '<span class="wt-chg">تغيّر</span>' : "") + "</span>" +
+          '<span class="wt-verd">' + WX.LABELS[lv] + "</span></div>" + when +
           '<div class="wt-days">' + boxes.map(function (bx) {
-            return '<div class="wt-d">' + (bx.cold ? COLD_MARK : "") + '<div class="wt-box ' + (bx.x ? "c" + bx.x.level : "cg") + '">' + (bx.x ? out10(bx.x) : "؟") +
-              '</div><div class="wt-dl">' + esc(bx.label) + "</div></div>";
+            return '<div class="wt-d wt-box ' + (bx.x ? "c" + bx.x.level : "cg") + '">' + (bx.cold ? COLD_MARK : "") + '<span class="wt-dl">' + esc(bx.label) + '</span><span class="wt-n">' + (bx.x ? out10(bx.x) : "؟") + "</span></div>";
           }).join("") + "</div>" +
-          (why ? '<p class="wt-why">' + esc(why) + "</p>" : "") + del + "</div>";
+          (why ? '<p class="wt-why">' + esc(why) + "</p>" : "") + "</div>";
       }).join("");
     }
     /* One call for every place in range that has no forecast yet (or all of them on «حدّث»). */

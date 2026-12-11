@@ -263,37 +263,37 @@
     padding: 4px 16px; min-height: 40px; font-weight: 600; }
   .wx .wt-note { margin: 6px 0 2px; font-size: 12px; color: var(--muted); }
   .wx .wt-empty { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
-  .wx .wt-row { position: relative; border-radius: 14px; padding: 12px 14px 10px; margin-top: 10px; border: 1.5px solid transparent; cursor: pointer; }
+  .wx .wt-row { position: relative; border-radius: 14px; padding: 9px 12px 10px; margin-top: 8px; border: 1.5px solid transparent; cursor: pointer; }
   .wx .wt-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
   .wx .wt-row.l0 { background: var(--l0-bg); } .wx .wt-row.l1 { background: var(--l1-bg); } .wx .wt-row.l2 { background: var(--l2-bg); }
   .wx .wt-row.l3 { background: var(--l3-bg); } .wx .wt-row.l4 { background: var(--l4-bg); }
   .wx .wt-row.lg { background: color-mix(in srgb, var(--bg) 70%, var(--surface)); border-color: var(--line); cursor: default; }
-  .wx .wt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .wx .wt-who { min-width: 0; }
+  .wx .wt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-inline-end: 26px; }
+  .wx .wt-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wx .wt-city { font-size: 17px; font-weight: 700; }
-  .wx .wt-when { font-size: 12px; color: var(--muted); }
+  .wx .wt-when { font-size: 12px; color: var(--muted); margin-top: 1px; }
   .wx .wt-verd { font-weight: 700; font-size: 15px; white-space: nowrap; }
   .wx .l0 .wt-verd, .wx .l0 .wt-why { color: var(--l0-ink); } .wx .l1 .wt-verd, .wx .l1 .wt-why { color: var(--l1-ink); }
   .wx .l2 .wt-verd, .wx .l2 .wt-why { color: var(--l2-ink); } .wx .l3 .wt-verd, .wx .l3 .wt-why { color: var(--l3-ink); }
   .wx .l4 .wt-verd, .wx .l4 .wt-why { color: var(--l4-ink); }
-  .wx .lg .wt-verd { color: var(--muted); font-weight: 600; }
+  .wx .lg .wt-verd { color: var(--muted); font-weight: 600; font-size: 12px; }
   .wx .lg .wt-why { color: var(--muted); }
   .wx .wt-chg { display: inline-block; font-size: 12px; font-weight: 600; padding: 0 8px; border-radius: 999px; background: var(--ink); color: var(--surface);
     margin-inline-start: 6px; vertical-align: 2px; }
-  .wx .wt-days { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .wx .wt-d { flex: 1 1 0; min-width: 44px; max-width: 64px; text-align: center; }
-  .wx .wt-box { height: 30px; border-radius: 9px; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; }
+  .wx .wt-days { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .wx .wt-box { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; font-size: 12px; color: #fff; white-space: nowrap; }
+  .wx .wt-dl { font-weight: 500; }
+  .wx .wt-n { font-weight: 700; }
   .wx .wt-box.c0 { background: var(--c0); } .wx .wt-box.c1 { background: var(--c1); color: #0B2A16; }
   .wx .wt-box.c2 { background: var(--c2); color: #3A2A00; } .wx .wt-box.c3 { background: var(--c3); color: #3A1A00; }
   .wx .wt-box.c4 { background: var(--c4); } .wx .wt-box.cg { background: var(--line); color: var(--muted); }
-  .wx .wt-d { position: relative; }
-  .wx .wt-cold { position: absolute; top: -6px; inset-inline-start: -5px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #2B6CB0; color: #fff; box-shadow: 0 0 0 2px var(--surface); }
-  .wx .wt-cold svg { width: 12px; height: 12px; }
+  .wx .wt-cold { width: 16px; height: 16px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #2B6CB0; color: #fff; margin-inline-start: -4px; }
+  .wx .wt-cold svg { width: 11px; height: 11px; }
   :root[data-theme="dark"] .wx .wt-cold { background: #7DB4EC; color: #0B1A2B; }
-  .wx .wt-dl { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wx .wt-why { margin: 8px 0 0; font-size: 12px; }
-  .wx button.wt-del { display: block; margin: 4px 0 0 auto; min-height: 32px; padding: 0 2px; border: 0; background: none;
-    color: var(--muted); font-size: 12px; text-decoration: underline; }
+  .wx .wt-why { margin: 6px 0 0; font-size: 12px; }
+  .wx button.wt-del { position: absolute; top: 2px; inset-inline-end: 2px; width: 40px; height: 40px; min-height: 0; padding: 0; margin: 0; border: 0; background: none;
+    display: grid; place-items: center; color: var(--muted); flex: none; z-index: 1; }
+  .wx button.wt-del svg { width: 22px; height: 22px; padding: 4px; box-sizing: border-box; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); }
   .wx button.wt-plan { width: 100%; margin-top: 12px; min-height: 46px; border-radius: 12px; border: 1.5px solid var(--accent);
     color: var(--accent); background: transparent; font-weight: 600; }
   .wx .wt-dim { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 20; }
