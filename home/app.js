@@ -1133,7 +1133,7 @@
       reopen: function (v) {
         var sub = "";
         try { sub = sessionStorage.getItem("kashta-sub") || ""; } catch (e) {}
-        if (v === "adhkar") { if (/^(sabah|masa|nawm)$/.test(sub)) adhkarKey = sub; openAdhkar(); }
+        if (v === "adhkar") { if (/^(sabah|masa|nawm|dua)$/.test(sub)) adhkarKey = sub; openAdhkar(); }
         else if (v === "compass") openCompass({ currentTarget: { id: sub === "wind" ? "hmWindT" : sub === "sun" ? "hmSunT" : "" } });
         else if (v === "prayers") openPrayers();
         else if (v === "moon") openMoon();

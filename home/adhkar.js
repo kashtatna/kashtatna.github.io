@@ -1,18 +1,18 @@
-/* Morning, evening and bedtime adhkar. Every text in adhkar.json is copied letter for letter from
+/* Morning, evening and bedtime adhkar, and «أدعية أخرى» (riding, stopping at a place, travel). Every text in adhkar.json is copied letter for letter from
    the book named under it (Bukhari, Muslim, Abu Dawud, at-Tirmidhi, Ibn Majah, Ahmad, an-Nasa'i),
    and only what is sahih or hasan is in; the verses are the Madinah mushaf text (King Fahd
    Complex), shown in the Amiri Quran font. The texts are drawn as text, never as markup. */
 (function () {
   "use strict";
   var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/[^/]*$/, "");
-  var KEYS = ["sabah", "masa", "nawm"];
-  var NAMES = { sabah: "الصباح", masa: "المساء", nawm: "النوم" };
+  var KEYS = ["sabah", "masa", "nawm", "dua"];
+  var NAMES = { sabah: "الصباح", masa: "المساء", nawm: "النوم", dua: "أدعية أخرى" };
   var data = null, loading = null, fontAsked = false;
 
   function load() {
     if (data) return Promise.resolve(data);
     if (!loading) {
-      loading = fetch(BASE + "adhkar.json?v=1").then(function (r) {
+      loading = fetch(BASE + "adhkar.json?v=2").then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       }).then(function (d) { data = d; return d; });

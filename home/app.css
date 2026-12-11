@@ -133,8 +133,8 @@ button.hm-last[hidden] { display: none; }
 /* ---------- the adhkar ---------- */
 .adhkar { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }
 .adhkar h2 { margin: 0; font-size: 28px; }
-.dk-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.dk-seg button { min-width: 0; padding: 6px 4px; font-weight: 600; }
+.seg.dk-seg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.seg.dk-seg button { min-width: 0; padding: 6px 4px; font-weight: 600; }
 .dk { position: relative; padding: 16px 16px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
 .dk::after { content: ""; display: table; clear: both; }
 .dk-n { float: left; margin: 4px 12px 6px 0; padding: 2px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 15px; font-weight: 600; white-space: nowrap; }

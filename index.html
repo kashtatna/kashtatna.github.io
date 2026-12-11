@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="site.css?v=3">
 <script src="sync.js?v=3"></script>
 <script src="pts-group.js?v=2"></script>
-<link rel="stylesheet" href="home/app.css?v=26">
+<link rel="stylesheet" href="home/app.css?v=27">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -1028,6 +1028,7 @@
       <button type="button" data-k="sabah" aria-pressed="false">الصباح</button>
       <button type="button" data-k="masa" aria-pressed="false">المساء</button>
       <button type="button" data-k="nawm" aria-pressed="false">النوم</button>
+      <button type="button" data-k="dua" aria-pressed="false">أدعية أخرى</button>
     </div>
     <div id="adhkarList" aria-live="polite"></div>
   </section>
@@ -4516,8 +4517,8 @@
 <script src="weather/data.js?v=6" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
-<script src="home/adhkar.js?v=1" defer></script>
-<script src="home/app.js?v=38" defer></script>
+<script src="home/adhkar.js?v=2" defer></script>
+<script src="home/app.js?v=39" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */
@@ -4703,6 +4704,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.31" defer></script>
+<script src="ver.js?v=2.32" defer></script>
 </body>
 </html>
