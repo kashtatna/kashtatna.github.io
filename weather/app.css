@@ -136,8 +136,14 @@
   /* «برد شديد»: blue, in place of the لحاف tip (Abdullah, 10 Dec 2026). */
   .wx .tip.f-severe { background: #DCEAF8; color: #1D4F8C; font-weight: 600; }
   :root[data-theme="dark"] .wx .tip.f-severe { background: #1B3350; color: #B5D4F5; }
+  .wx .brief { margin: 0; font-size: 15px; }
   .wx .conf { margin: 0; font-size: 15px; color: var(--muted); }
   .wx .conf b { color: var(--ink); }
+  .wx details.conf summary { cursor: pointer; list-style: none; display: inline-block; padding: 4px 0; }
+  .wx details.conf summary::-webkit-details-marker { display: none; }
+  .wx details.conf summary::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-start: 8px; vertical-align: 3px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); transition: transform .15s; }
+  .wx details.conf[open] summary::after { transform: rotate(135deg); vertical-align: -1px; }
+  .wx details.conf p { margin: 2px 0 0; }
 
   .wx dl.rows { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 15px; }
   .wx dl.rows dt { color: var(--muted); font-weight: 600; }

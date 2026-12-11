@@ -3391,9 +3391,9 @@
     if (wxLoad) return wxLoad;
     var css = document.createElement("link");
     css.rel = "stylesheet";
-    css.href = "weather/app.css?v=16";
+    css.href = "weather/app.css?v=17";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=15", "weather/sky.js?v=1", "weather/data.js?v=6", "weather/app.js?v=33"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=16", "weather/sky.js?v=1", "weather/data.js?v=6", "weather/app.js?v=34"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -4511,7 +4511,7 @@
 
 </script>
 <script src="ptr.js?v=1" defer></script>
-<script src="weather/rate.js?v=15" defer></script>
+<script src="weather/rate.js?v=16" defer></script>
 <script src="weather/sky.js?v=1" defer></script>
 <script src="weather/data.js?v=6" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
@@ -4703,6 +4703,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.29" defer></script>
+<script src="ver.js?v=2.30" defer></script>
 </body>
 </html>

@@ -290,6 +290,65 @@
     return out;
   }
 
+  /* The one short line under the verdict on the weather page (Abdullah, 11 Dec 2026: the boxes
+     were crowded): "هبات لين 29، غبار لين 8 بالليل". Numbers say how strong, without the time;
+     the rest say when, only when it is not the whole stretch. The long sentences stay for the
+     main page, the nights and «راقب الجو». */
+  function brief(hours, rated, withDay, dw) {
+    var byKind = {}, order = [];
+    rated.forEach(function (r, i) {
+      r.flags.forEach(function (f) {
+        var e = byKind[f.k];
+        if (!e) { e = byKind[f.k] = { k: f.k, level: 0, idx: [] }; order.push(e); }
+        if (f.level > e.level) e.level = f.level;
+        e.idx.push(i);
+      });
+    });
+    if (byKind.dustHeavy && byKind.dust) order.splice(order.indexOf(byKind.dust), 1);
+    var safety = { thunder: 1, torrent: 1 };
+    order.sort(function (a, b) { return b.level - a.level || (safety[b.k] || 0) - (safety[a.k] || 0) || b.idx.length - a.idx.length; });
+    var n = hours.length;
+    function when(idx) {
+      var a = idx[0], b = idx[idx.length - 1];
+      if (a === 0 && b === n - 1) return "";
+      if (withDay) return " " + span(idx, hours, true, dw);
+      var ha = +hours[a].time.slice(11, 13), hb = +hours[b].time.slice(11, 13);
+      if (a === b) return " الساعة " + hourLabel(ha);
+      if (a === 0) return " لين " + hourLabel(hb);
+      if (b === n - 1) return " من " + hourLabel(ha);
+      return " من " + hourLabel(ha) + " لين " + hourLabel(hb);
+    }
+    var out = order.map(function (e) {
+      switch (e.k) {
+        case "wind": return (e.level === RED ? "هوا قوي لين " : "هوا لين ") + round(peak(hours, e.idx, "wind"));
+        case "gust": return "هبات لين " + round(peak(hours, e.idx, "gust"));
+        case "heat": return "حر لين " + round(peak(hours, e.idx, "temp"));
+        case "thunder": return "رعد وبرق" + when(e.idx);
+        case "torrent": return "مطر غزير" + when(e.idx);
+        case "dustHeavy": return "غبار كثيف" + when(e.idx);
+        case "dust": return "غبار" + when(e.idx);
+        case "humid": return "رطوبة خانقة" + when(e.idx);
+        case "fog": return "ضباب" + when(e.idx);
+        case "vis": return "رؤية ضعيفة" + when(e.idx);
+      }
+      return "";
+    }).filter(Boolean);
+    if (!out.length) {
+      /* A calm stretch: "هوا خفيف لين 9، بارد وغايم، ما فيه غبار". */
+      var w = stat(hours, "wind"), t = stat(hours, "temp"), c = stat(hours, "cloud"), d = stat(hours, "dust");
+      out.push("هوا خفيف لين " + round(w ? w.max : 0));
+      var sky = [];
+      /* «بارد» only when the cold tip («برد جيبوا لحاف» or the blue line) does not say it already. */
+      if (t && t.min <= 16 && t.min > T.coldNote && !severeCold(hours)) sky.push("بارد");
+      if (rainSum(hours) >= 0.1) sky.push("فيه مطر");
+      else if (c && c.mean >= 60) sky.push("غايم");
+      else if (c && c.mean >= 30) sky.push("فيه غيوم");
+      if (sky.length) out.push(sky.join(" و"));
+      if (d && d.max < T.dustYellow) out.push("ما فيه غبار");
+    }
+    return out;
+  }
+
   /* The detail rows under the verdict, and the tips (cold, lightning, floods). */
   function details(hours, dw) {
     var t = stat(hours, "temp"), w = stat(hours, "wind"), g = stat(hours, "gust"), c = stat(hours, "cloud");
@@ -328,9 +387,11 @@
     if (dew && dew.max >= T.dewYellow) rows.push(["الرطوبة", "خانقة"]);
     var sev = coldWord(hours, dw);
     if (!sev && t && t.min <= T.coldNote) tips.push("برد، الحرارة تنزل لين " + degrees(round(t.min)) + ". جيبوا لحاف.");
+    /* The same cold tip, short, for the one line on the weather page. */
+    var coldShort = !sev && t && t.min <= T.coldNote ? "برد جيبوا لحاف" : "";
     if (thunder) tips.push("فيه رعد وبرق: وقت العاصفة خلكم بالسيارات، وابعدوا عن الأماكن العالية.");
     if (torrent) tips.push("مطر غزير: لا تخيمون بالشعبان ولا بالأماكن المنخفضة.");
-    return { rows: rows, tips: tips, severe: sev };
+    return { rows: rows, tips: tips, severe: sev, coldShort: coldShort, thunder: thunder, torrent: torrent };
   }
 
   /* «برد شديد» (Abdullah, 10 Dec 2026, النويصيب: «الليلة الكشتة كانت باردة برودة شديدة». The
@@ -410,6 +471,7 @@
     if (parts.length < 2) {
       var o = overall(rated);
       o.reasons = reasons(hours, rated, multi, dw);
+      o.brief = brief(hours, rated, multi, dw);
       o.nights = null;
       return o;
     }
@@ -436,7 +498,7 @@
 
   var api = {
     T: T, GREEN: GREEN, YELLOW: YELLOW, RED: RED, LABELS: LABELS, DAYS: DAYS,
-    rateHour: rateHour, overall: overall, reasons: reasons, details: details, confidence: confidence,
+    rateHour: rateHour, overall: overall, reasons: reasons, brief: brief, details: details, confidence: confidence,
     splitNights: splitNights, tripOverall: tripOverall, judge: judge, nightsWord: nightsWord, weightOf: weightOf, gradeOf: gradeOf,
     hourLabel: hourLabel, place: place, isDayHour: isDayHour, timeLabel: timeLabel, dayName: dayName, ownDay: ownDay, dirName: dirName, mainDir: mainDir,
     degrees: degrees, dustWord: dustWord, skyWord: skyWord, severeCold: severeCold, coldWord: coldWord, SEVERE_TIP: SEVERE_TIP

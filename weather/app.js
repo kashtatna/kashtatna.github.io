@@ -331,7 +331,19 @@
         " النماذج مختلفة: " + ms.map(function (m) { return m.name + " " + WX.LABELS[m.level]; }).join("، و") + ".";
       /* «Check again two days before» only means something when it is further off than that. */
       var more = c === 0 || S.day <= 2 ? "" : c === 1 ? " شيك عليه مرة ثانية قبلها بيومين." : " خذه كفكرة وشيك عليه قبلها بيومين.";
-      return '<p class="conf">دقة التوقع: <b>' + CONF[c] + "</b>." + said + more + "</p>";
+      /* Only the word shows; a tap opens what each model says (Abdullah, 11 Dec 2026). */
+      var why = (said + more).trim();
+      if (!why) return '<p class="conf">دقة التوقع: <b>' + CONF[c] + "</b></p>";
+      return '<details class="conf"><summary>دقة التوقع: <b>' + CONF[c] + "</b></summary><p>" + why + "</p></details>";
+    }
+    /* One short plain line in place of the reasons list and the لحاف box (Abdullah, 11 Dec 2026):
+       "هبات لين 29، غبار لين 8 بالليل، برد جيبوا لحاف". A trip of several nights keeps its two
+       sentences (the nights list under it says the rest). */
+    function briefHTML(o) {
+      var parts = o.brief ? o.brief.slice() : null;
+      if (parts && o.det.coldShort) parts.push(o.det.coldShort);
+      var text = parts ? parts.join("، ") : o.reasons.join(" ");
+      return '<p class="brief">' + esc(text) + "</p>";
     }
     function rnd(v) { return v === null || v === undefined ? "؟" : Math.round(v); }
     function dustShort(v) { return v >= WX.T.dustRed ? "كثيف" : v >= WX.T.dustYellow ? "متوسط" : v >= WX.T.dustLight ? "خفيف" : "ما فيه"; }
@@ -438,9 +450,9 @@
           '<p class="vwhere">' + esc(name) + "، " + esc(spanText(false)) + "</p>" +
           '<div class="vhead"><strong class="vlabel">' + WX.LABELS[o.level] + '</strong><span class="vscore">' + out10(o) + " <small>من 10</small></span></div>" +
           "</div>" + (window.Sky ? '<span class="vicon" title="' + esc(window.Sky.over(o.slice, dayOf)[1]) + '">' + skyIcon(window.Sky.over(o.slice, dayOf)[0]) + "</span>" : "") + "</div>" +
-          '<ul class="reasons">' + o.reasons.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>" +
+          briefHTML(o) +
           (o.det.severe ? '<p class="tip f-severe">' + esc(o.det.severe) + "</p>" : "") +
-          o.det.tips.map(function (t) { return '<p class="tip">' + esc(t) + "</p>"; }).join("") +
+          o.det.tips.filter(function (t) { return t.indexOf("برد") !== 0; }).map(function (t) { return '<p class="tip">' + esc(t) + "</p>"; }).join("") +
           confHTML(o) +
         "</div>" +
         (o.nights ? nightsHTML(o) : "") +
