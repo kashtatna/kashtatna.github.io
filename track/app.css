@@ -202,9 +202,18 @@ body.full-on .toast { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)
 .mepick-row svg { display: block; }
 
 /* The kashta's suggested points. */
-.ptsfrom { margin: -4px 0 0; color: var(--muted); font-size: 12px; }
-.ptsgroups { display: flex; flex-direction: column; gap: 8px; }
-.ptsgrp > summary { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 4px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--accent); }
+.ptsall > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px; list-style: none; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.ptsall > summary::-webkit-details-marker { display: none; }
+.ptsall .pa-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ptsall .pa-t h2 { line-height: 1.35; }
+.ptsfrom { margin: 0; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ptsall > summary > svg { width: 18px; height: 18px; flex: none; color: var(--muted); transition: transform .2s; }
+.ptsall[open] > summary > svg { transform: rotate(180deg); }
+.ptsall[open] > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.ptsgroups { display: flex; flex-direction: column; gap: 0; padding: 2px 10px 6px; background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 14px 14px; }
+.ptsgroups .ptsgrp + .ptsgrp { border-top: 1px solid var(--line); }
+.ptsgrp > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--accent); }
 .ptsgrp > summary::-webkit-details-marker { display: none; }
 .ptsgrp > summary small { color: var(--muted); font-weight: 400; font-size: 12px; }
 .ptsgrp > summary svg { width: 16px; height: 16px; margin-inline-start: auto; color: var(--muted); transition: transform .2s; }
@@ -235,3 +244,5 @@ body:not(.full-on) .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 /* Picking a place on the map: the pin stays in the middle, its tip on the place. */
 .pickpin { position: absolute; z-index: 1000; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
 .pickpin svg { display: block; }
+@media (prefers-reduced-motion: reduce) { .ptsall > summary > svg { transition: none; } }
+.ptsgrp > ul { margin-bottom: 8px; }

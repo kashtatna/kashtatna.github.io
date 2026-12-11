@@ -1639,7 +1639,8 @@
       sm.addEventListener("click", function () { grpOpen[g.name] = !d.open; });
       box.appendChild(d);
     });
-    $("ptsFrom").textContent = k.name ? "من كشتة «" + k.name + "»" : "";
+    var cnt = window.KashtaPts ? KashtaPts.count(k.pts.length) : k.pts.length + "";
+    $("ptsFrom").textContent = cnt + (k.name ? " من «" + k.name + "»" : "");
     $("ptsBox").hidden = !k.pts.length;
   }
   /* ---------- sharing (Abdullah, 11 Dec 2026) ---------- */
