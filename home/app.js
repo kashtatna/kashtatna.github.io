@@ -277,14 +277,18 @@
       return indexOf(hours, hourKey(new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + dayOff, hour))));
     }
     function part(a, b) { return a < 0 || b < 0 || b < a ? [] : hours.slice(a, b + 1); }
+    /* «العظمى 18، الصغرى 10» (Abdullah, 11 Dec 2026: «أعلى» did not read well in the sentence). */
+    function minMax(hi, lo) {
+      return [hi !== null ? "العظمى " + hi : "", lo !== null ? "الصغرى " + lo : ""].filter(Boolean).join("، ");
+    }
     var hl = "";
     if (hr >= 4 && hr < 15) {
       var hi = stat(part(i, at(0, 17)), "temp", Math.max), lo = stat(part(at(0, 18), at(1, 7)), "temp", Math.min);
-      hl = (hi !== null ? "أعلى " + hi : "") + (lo !== null ? (hi !== null ? "، والليلة تنزل لين " : "الليلة تنزل لين ") + lo : "");
+      hl = minMax(hi, lo);
     } else {
       var off = hr >= 15 ? 1 : 0;
       var lo2 = stat(part(hr >= 18 || hr < 4 ? i : at(0, 18), at(off, 7)), "temp", Math.min), hi2 = stat(part(at(off, 9), at(off, 17)), "temp", Math.max);
-      hl = (lo2 !== null ? "الليلة تنزل لين " + lo2 : "") + (hi2 !== null ? (lo2 !== null ? "، و" : "") + (off ? "باجر يوصل " : "النهار يوصل ") + hi2 : "");
+      hl = minMax(hi2, lo2);
     }
     $("hmHL").textContent = hl;
     /* Rain in the next five hours, said yes or no (Abdullah, 8 Dec 2026): rain in the forecast,
