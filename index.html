@@ -4277,6 +4277,11 @@
     var navE = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
     if (navE ? navE.type === "reload" : performance.navigation && performance.navigation.type === 1) keepView = sessionStorage.getItem(VIEW_KEY);
   } catch (e) {}
+  /* A tab tapped on «سجّل مساري» (its own page) opens that tab here, once. */
+  try {
+    var openTab = sessionStorage.getItem("kashta-open");
+    if (openTab) { sessionStorage.removeItem("kashta-open"); if (/^(main|items|weather|links)$/.test(openTab)) keepView = openTab; }
+  } catch (e) {}
   function backToView() {
     var v = keepView;
     keepView = null;
@@ -4698,6 +4703,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.28" defer></script>
+<script src="ver.js?v=2.29" defer></script>
 </body>
 </html>

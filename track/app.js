@@ -138,7 +138,7 @@
           var a = p.pts[i - 1];
           out.push({ pts: seg, cls: p.cls, tid: p.tid }, { pts: [a, q], cls: "gap" });
           seg = [];
-          if (p.cls !== "done" && p.cls !== "saved") dots.push({ p: [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], cls: "gapdot", label: "انقطع التسجيل " + gapWord((q[2] || 0) - (a[2] || 0)) });
+          if (p.cls !== "done" && p.cls !== "saved") dots.push({ p: [(a[0] + q[0]) / 2, (a[1] + q[1]) / 2], cls: "gapdot", label: "" });   /* just the grey dots, no words (Abdullah, 11 Dec 2026) */
         }
         seg.push(q);
       });
@@ -1863,10 +1863,23 @@
   /* Carry on with a recording (and the place he was going to) where it stopped; the time away
      shows as a gap once he moves on. */
   function resumeLive(g, lastAt) {
+    if (hopped) try { history.replaceState({ v: g ? "go" : "rec" }, "", location.href); } catch (e) {}
     LIVE = live; if (restoreGo(g)) liveOn(); else startRec(true);
+    if (hopped) { show("home"); try { history.replaceState(null, "", location.href); } catch (e) {} }   /* back where he left, the list */
     if (lastAt) setTimeout(function () { cutNote((Date.now() - lastAt) / 1000); }, 1200);
     afterBack();
   }
+  /* Left by the bar at the bottom while recording (Abdullah, 11 Dec 2026): back here it carries on
+     without asking; the time on the other page shows as the grey dots. */
+  var hopped = false;
+  try { hopped = !!sessionStorage.getItem("trackme-hop"); sessionStorage.removeItem("trackme-hop"); } catch (e) {}
+  Array.prototype.forEach.call(document.querySelectorAll(".tabbar .tab"), function (t) {
+    t.addEventListener("click", function (e) {
+      var k = t.getAttribute("data-tab");
+      if (!k) { e.preventDefault(); window.scrollTo(0, 0); return; }   /* this page */
+      try { sessionStorage.setItem("kashta-open", k); if (LIVE) sessionStorage.setItem("trackme-hop", "1"); } catch (x) {}
+    });
+  });
   if (live && live.pts) {
     /* Away since the page was last seen, or since the last point if it closed without a word
        (standing still adds no points, so the last point alone would claim a cut that was not). */
@@ -1880,7 +1893,7 @@
       try { localStorage.removeItem(K_LIVE); localStorage.removeItem(K_GO); } catch (e) {}
       paintLists();
       setTimeout(function () { toast(kept ? "مسارك اللي ما خلص من قبل انحفظ بمساراتك" : "مسارك اللي ما خلص من قبل كان فاضي"); }, 600);
-    } else if (gone >= 60) {
+    } else if (gone >= 60 && !hopped) {
       /* The page was gone a while (the phone shut it): ask before carrying on (Abdullah, 9 Dec 2026). */
       sheet({ title: "عندك مسار ما خلص، كمّل؟", meta: distWord(pathLen(live.pts)) + "، وقف قبل " + gapWord(gone) + (go && go.name ? "، ورايح لـ«" + go.name + "»" : ""),
         acts: [{ t: "كمّل", main: true, fn: function () { resumeLive(go, lastAt); } },

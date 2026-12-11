@@ -26,7 +26,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css?v=3">
 <script src="../sync.js?v=3"></script>
-<link rel="stylesheet" href="app.css?v=31">
+<link rel="stylesheet" href="app.css?v=32">
 <style>/* the update bar (ver.js): under the top row of the map, not over it */ :root { --av-top: 70px; }</style>
 </head>
 <body>
@@ -35,7 +35,7 @@
   <!-- The home of the page: record, mark, send, and what is saved. -->
   <section id="vHome">
     <header class="topbar">
-      <div class="tb-s"><a class="iconbtn" id="back" href="../" aria-label="رجوع"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+      <div class="tb-s"></div>
       <h1 class="tb-title">سجّل مساري</h1>
       <div class="tb-e"><button type="button" id="themeBtn" class="iconbtn" aria-pressed="false" aria-label="شغّل الوضع الداكن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></button></div>
     </header>
@@ -205,8 +205,16 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 </main>
+<!-- The sections of the site, the same bar as the main page; hidden under the full maps. -->
+<nav class="tabbar" aria-label="أقسام الموقع">
+  <a class="tab" href="../" data-tab="main"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</a>
+  <a class="tab" href="../" data-tab="items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="8" width="14" height="13" rx="2"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>الأغراض</a>
+  <a class="tab" href="../" data-tab="weather"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 10.5 3.8 3.8 0 0 1 17.5 18z"/></svg>الجو</a>
+  <a class="tab" href="./" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg>سجّل مساري</a>
+  <a class="tab" href="../" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>المزيد</a>
+</nav>
 <script src="../pts-group.js?v=2"></script>
-<script src="app.js?v=46"></script>
+<script src="app.js?v=47"></script>
 <script>
   /* Light or dark: his choice, the same one as the rest of دليل الكشتة, kept on this phone. */
   (function () {
@@ -227,12 +235,8 @@
       apply(t);
     });
     apply(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
-    /* Back: to the page he came from on the site, else the main page. */
-    document.getElementById("back").addEventListener("click", function (e) {
-      if (document.referrer.indexOf(location.origin + "/") === 0 && window.history.length > 1) { e.preventDefault(); window.history.back(); }
-    });
   })();
 </script>
-<script src="../ver.js?v=2.28" defer></script>
+<script src="../ver.js?v=2.29" defer></script>
 </body>
 </html>
