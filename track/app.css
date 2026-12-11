@@ -231,3 +231,7 @@ body:not(.full-on) .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 
 /* A place someone sent: one big «يلا روح لها». */
 .sheet-acts.incoming .main { min-height: 58px; font-size: 20px; }
+
+/* Picking a place on the map: the pin stays in the middle, its tip on the place. */
+.pickpin { position: absolute; z-index: 1000; transform: translate(-50%, -100%); pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.pickpin svg { display: block; }

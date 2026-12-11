@@ -26,7 +26,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css?v=3">
 <script src="../sync.js?v=3"></script>
-<link rel="stylesheet" href="app.css?v=34">
+<link rel="stylesheet" href="app.css?v=35">
 <style>/* the update bar (ver.js): under the top row of the map, not over it */ :root { --av-top: 70px; }</style>
 </head>
 <body>
@@ -189,6 +189,11 @@
       <button type="button" class="topback" id="allBack"><span aria-hidden="true">→</span> رجوع</button>
       <span class="pill">مواقعي المحفوظة</span>
     </div>
+    <div class="pickpin" id="pickPin" hidden aria-hidden="true"><svg viewBox="0 0 32 44" width="36" height="50"><path d="M16 43C16 43 3 26.5 3 16a13 13 0 0 1 26 0C29 26.5 16 43 16 43z" fill="#D32F2F" stroke="#fff" stroke-width="2.5"/><circle cx="16" cy="16" r="5" fill="#fff"/></svg></div>
+    <div class="bottom shared" id="pickBar" hidden>
+      <p class="sh-name"><strong>المكان اللي تحت الدبوس</strong> <span id="pickDist"></span></p>
+      <div class="row"><button type="button" class="main" id="pickGo">روح لها</button><button type="button" id="pickSave">احفظها في مواقعي</button></div>
+    </div>
     <div class="bottom shared" id="sharedBar" hidden>
       <p class="sh-name"><strong id="sharedName"></strong> <span id="sharedLen"></span></p>
       <div class="row"><button type="button" class="main" id="sharedSave">احفظه عندي</button><button type="button" id="sharedGo">روح لأوله</button></div>
@@ -218,7 +223,7 @@
   <a class="tab" href="../" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>المزيد</a>
 </nav>
 <script src="../pts-group.js?v=2"></script>
-<script src="app.js?v=50"></script>
+<script src="app.js?v=51"></script>
 <script>
   /* Light or dark: his choice, the same one as the rest of دليل الكشتة, kept on this phone. */
   (function () {
@@ -241,6 +246,6 @@
     apply(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
   })();
 </script>
-<script src="../ver.js?v=2.35" defer></script>
+<script src="../ver.js?v=2.36" defer></script>
 </body>
 </html>

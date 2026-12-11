@@ -550,6 +550,7 @@
       else if (!M.free) centerOn(d.me, M.map.getZoom());
       return;
     }
+    if (area._pickAt) { centerOn(area._pickAt, 15); M.fitted = true; area._pickAt = null; return; }
     if (!M.fitted) {
       var all = [];
       d.paths.forEach(function (p) { p.pts.forEach(function (q) { all.push(ll(q)); }); });
@@ -1458,6 +1459,7 @@
     var named = function () { return gotName || got[0].toFixed(5) + "، " + got[1].toFixed(5); };
     sheet({ title: "روح لإحداثية", input: "", placeholder: "إحداثية، رابط، أو اسم مكان", onInput: meta, acts: [
       { t: "روح", main: true, fn: function (v) { if (!got && !waiting) meta(v); if (!need()) return false; goMark({ name: named(), lat: got[0], lon: got[1] }); } },
+      { t: "اختر من الخريطة", fn: openPick },
       { t: "احفظها في مواقعي", fn: function (v) {
         if (!got && !waiting) meta(v); if (!need()) return false;
         placeSheet(gotName ? "احفظ المكان" : "احفظ الإحداثية", got[0].toFixed(5) + "، " + got[1].toFixed(5), got, null, gotName);
@@ -1713,6 +1715,7 @@
   /* A path someone sent: on the map, read only, with «احفظه عندي» and «روح لأوله». */
   var SHARED = null;
   function openShared(name, pts) {
+    pickOff();
     SHARED = { name: name, pts: pts };
     var a = $("allArea");
     if (a._map) a._map.fitted = a._map.follow = false;
@@ -1723,7 +1726,46 @@
     show("all", true);
     paint(a, a._d);
   }
-  function closeShared() { SHARED = null; $("sharedBar").hidden = true; allTitle(); }
+  function closeShared() { SHARED = null; $("sharedBar").hidden = true; pickOff(); allTitle(); }
+  /* A place picked on the map (Abdullah, 11 Dec 2026): a pin stays in the middle, he moves the
+     map under it, and goes there or keeps it. */
+  var PICK = false;
+  function pickOff() { PICK = false; $("pickBar").hidden = true; $("pickPin").hidden = true; }
+  function pickXY() {
+    var a = $("allArea"), r = a.getBoundingClientRect(), P = pads(a);
+    return [r.width / 2, P.t + (r.height - P.t - P.b) / 2];
+  }
+  function pickAt() {
+    var M = $("allArea")._map;
+    if (!M) return null;
+    var ll = M.map.containerPointToLatLng(pickXY());
+    return [ll.lat, ll.lng];
+  }
+  function pickPaint() {
+    if (!PICK) return;
+    var xy = pickXY(), pin = $("pickPin"), p = pickAt();
+    pin.style.left = xy[0] + "px"; pin.style.top = xy[1] + "px"; pin.hidden = false;
+    $("pickDist").textContent = p && G.fix ? (dist(G.fix.p, p) < 20 ? "مكانك" : distWord(dist(G.fix.p, p)) + "، " + dir8(bearing(G.fix.p, p))) : p ? p[0].toFixed(5) + "، " + p[1].toFixed(5) : "";
+  }
+  function openPick() {
+    closeShared();
+    var a = $("allArea"), me = G.fix ? G.fix.p : null;
+    if (a._map) a._map.fitted = a._map.follow = false;
+    a._pickAt = me || [29.3375, 47.6581];   /* where he is, or the middle of Kuwait */
+    a._d = { paths: [], dots: markDots(true), me: me, follow: false };
+    PICK = true;
+    $("vAll").querySelector(".pill").textContent = "اختر مكان";
+    $("pickBar").hidden = false;
+    show("all", true);
+    paint(a, a._d);
+    loadLeaflet().then(function () {
+      var M = a._map;
+      if (M && !M.pickOn) { M.pickOn = true; M.map.on("move", pickPaint); }
+      pickPaint();
+    }, function () { toast("الخريطة تحتاج نت أول مرة"); });
+    roughFix().then(function (f) { if (PICK && f && !me) { a._d.me = f.p; a._pickAt = f.p; if (a._map) a._map.fitted = false; paint(a, a._d); } pickPaint(); });
+  }
+  function pickName(p) { return p[0].toFixed(5) + "، " + p[1].toFixed(5); }
   function saveShared() {
     if (!SHARED) return;
     var tracks = load(K_TRACKS, []), sh = SHARED;
@@ -1883,6 +1925,8 @@
   $("goBack").addEventListener("click", back);
   $("allBack").addEventListener("click", back);
   $("sharedSave").addEventListener("click", saveShared);
+  $("pickGo").addEventListener("click", function () { var p = pickAt(); if (!p) return; pickOff(); goMark({ name: pickName(p), lat: r5(p[0]), lon: r5(p[1]) }); });
+  $("pickSave").addEventListener("click", function () { var p = pickAt(); if (p) placeSheet("احفظ المكان", pickName(p), p, null, ""); });
   $("sharedGo").addEventListener("click", function () { if (SHARED) { var sh = SHARED; closeShared(); goTrack({ name: sh.name, pts: sh.pts }, "start"); } });
   $("allBtn").addEventListener("click", openAll);
   AREAS.forEach(function (id) { svgGestures($(id).querySelector(".draw")); });
