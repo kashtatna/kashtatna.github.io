@@ -452,7 +452,7 @@
 
   /* How much of the screen the bar on top and the panel at the bottom cover. */
   function pads(area) {
-    var v = area.parentNode, top = v.querySelector(".top"), bot = v.querySelector(".bottom"), r = area.getBoundingClientRect();
+    var v = area.parentNode, top = v.querySelector(".top"), bot = v.querySelector(".bottom:not([hidden])"), r = area.getBoundingClientRect();
     return { t: top ? top.getBoundingClientRect().bottom - r.top + 10 : 20, b: bot ? r.bottom - bot.getBoundingClientRect().top + 10 : 20 };
   }
   function paint(area, d) {
@@ -686,6 +686,7 @@
     if (push) try { history.pushState({ v: v }, "", location.href); } catch (e) {}
   }
   function openAll() {
+    closeShared();
     var a = $("allArea");
     if (a._map) a._map.fitted = a._map.follow = false;
     a._d = { paths: [], dots: markDots(true), me: G.fix && Date.now() - G.fix.t < 300000 ? G.fix.p : null, follow: false };
@@ -1638,9 +1639,72 @@
     $("ptsFrom").textContent = k.name ? "من كشتة «" + k.name + "»" : "";
     $("ptsBox").hidden = !k.pts.length;
   }
+  /* ---------- sharing (Abdullah, 11 Dec 2026) ---------- */
+  /* The phone's own share (WhatsApp, messages, and the rest); without it the text is copied. */
+  function shareText(text) {
+    if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function () { toast("انسخ، الصقه وين ما تبي"); }, function () { sendWa(text); }); return; }
+    sendWa(text);
+  }
+  /* A path in a link: its points as one short line of letters (Google's polyline), thinned till
+     the link stays short enough for WhatsApp. Opened, it shows on the map here. */
+  function polyEnc(pts) {
+    var out = "", pl = 0, pn = 0;
+    var one = function (v) { v = v < 0 ? ~(v << 1) : v << 1; var r = ""; while (v >= 0x20) { r += String.fromCharCode((0x20 | (v & 0x1f)) + 63); v >>= 5; } return r + String.fromCharCode(v + 63); };
+    pts.forEach(function (p) { var la = Math.round(p[0] * 1e5), lo = Math.round(p[1] * 1e5); out += one(la - pl) + one(lo - pn); pl = la; pn = lo; });
+    return out;
+  }
+  function polyDec(str) {
+    var pts = [], i = 0, la = 0, lo = 0;
+    var one = function () { var r = 0, sh = 0, b; do { if (i >= str.length) throw new Error("short"); b = str.charCodeAt(i++) - 63; r |= (b & 0x1f) << sh; sh += 5; } while (b >= 0x20); return r & 1 ? ~(r >> 1) : r >> 1; };
+    while (i < str.length) { la += one(); lo += one(); pts.push([la / 1e5, lo / 1e5]); }
+    return pts;
+  }
+  var LINK_MAX = 1800;   /* letters of the path in the link */
+  function trackLink(tr) {
+    var pts = tr.pts.map(function (p) { return [p[0], p[1]]; }), tol = 3, enc = polyEnc(pts);
+    while (enc.length > LINK_MAX && tol < 5000) { tol *= 2; enc = polyEnc(simplify(pts, tol)); }
+    return location.origin + location.pathname.replace(/[^/]*$/, "") + "#trk=" + encodeURIComponent(tr.name) + "/" + encodeURIComponent(enc);
+  }
+  function shareTrackSheet(t) {
+    sheet({ title: "شارك المسار", meta: "الرابط يفتح المسار على الخريطة هني، والملف ينفتح ببرامج الخرائط مثل قايا", acts: [
+      { t: "ارسل رابط المسار", main: true, fn: function () { shareText("مسار «" + t.name + "»، افتحه وتشوفه على الخريطة:\n" + trackLink(t)); } },
+      { t: "ارسل ملف المسار", fn: function () { shareTrack(t); } },
+      { t: "إلغاء" }] });
+  }
+  /* A path someone sent: on the map, read only, with «احفظه عندي» and «روح لأوله». */
+  var SHARED = null;
+  function openShared(name, pts) {
+    SHARED = { name: name, pts: pts };
+    var a = $("allArea");
+    if (a._map) a._map.fitted = a._map.follow = false;
+    a._d = { paths: [{ pts: pts, cls: "route" }], dots: [{ p: pts[0], cls: "start" }, { p: pts[pts.length - 1], cls: "end" }], me: G.fix && Date.now() - G.fix.t < 300000 ? G.fix.p : null, follow: false };
+    $("vAll").querySelector(".pill").textContent = name;
+    $("sharedName").textContent = name; $("sharedLen").textContent = distWord(pathLen(pts));
+    $("sharedBar").hidden = false; $("sharedSave").disabled = false; $("sharedSave").textContent = "احفظه عندي";
+    show("all", true);
+    paint(a, a._d);
+  }
+  function closeShared() { SHARED = null; $("sharedBar").hidden = true; allTitle(); }
+  function saveShared() {
+    if (!SHARED) return;
+    var tracks = load(K_TRACKS, []), sh = SHARED;
+    var have = tracks.filter(function (t) { return t.name === sh.name && t.pts.length === sh.pts.length; })[0];
+    var isNew = !have;
+    if (isNew) {
+      have = { id: uid(), name: sh.name, at: Date.now(), pts: sh.pts.map(function (p) { return [r5(p[0]), r5(p[1])]; }), imported: true };
+      have.len = Math.round(pathLen(have.pts));
+      tracks.unshift(have);
+      if (!save(K_TRACKS, tracks)) return;
+      paintLists();
+    }
+    toast(isNew ? "انحفظ بمساراتك" : "عندك هالمسار من قبل");
+    $("sharedSave").disabled = true; $("sharedSave").textContent = "محفوظ عندك";
+  }
   function ptSheet(p) {
     sheet({ title: p.name, meta: p.lat.toFixed(5) + ", " + p.lon.toFixed(5), acts: [
       { t: "روح لها", main: true, fn: function () { goMark({ name: p.name, lat: p.lat, lon: p.lon }); } },
+      { t: "شارك الموقع", fn: function () { shareText(message([p.lat, p.lon], p.name)); } },
       { t: "افتحها بقوقل مابس", fn: function () { window.open("https://www.google.com/maps/search/?api=1&query=" + p.lat + "," + p.lon, "_blank", "noopener"); } },
       { t: "إلغاء" }] });
   }
@@ -1674,7 +1738,7 @@
     sheet({ title: t.name, meta: distWord(t.len || pathLen(t.pts)) + (t.imported ? "" : "، " + dateName(t.at)), acts: [
       { t: "ردّني لأوله", main: true, fn: function () { goTrack(t, "start"); } },
       { t: "ودّني لآخره", fn: function () { goTrack(t, "end"); } },
-      { t: "ارسل الملف", fn: function () { shareTrack(t); } },
+      { t: "شارك المسار", fn: function () { shareTrackSheet(t); return false; } },
       { t: "غيّر الاسم", fn: function () { renameSheet(K_TRACKS, t); return false; } },
       { t: "امسح", danger: true, fn: function () { delSheet(K_TRACKS, t); return false; } },
       { t: "إلغاء" }] });
@@ -1685,8 +1749,7 @@
     var text = function () { return message([m.lat, m.lon], m.name); };
     sheet({ title: m.name, meta: dateName(m.at), acts: [
       { t: "ودّني له", main: true, fn: function () { goMark(m); } },
-      { t: "ارسله واتساب", fn: function () { waMessage([m.lat, m.lon], m.name).then(sendWa); } },
-      { t: "ارسله برسالة نصية", fn: function () { sendSms(text()); } },
+      { t: "شارك الموقع", fn: function () { shareText(text()); } },
       { t: "غيّر الاسم أو النوع", fn: function () { renameMark(m); return false; } },
       { t: "امسح", danger: true, fn: function () { delSheet(K_MARKS, m); return false; } },
       { t: "إلغاء" }] });
@@ -1781,6 +1844,8 @@
   });
   $("goBack").addEventListener("click", back);
   $("allBack").addEventListener("click", back);
+  $("sharedSave").addEventListener("click", saveShared);
+  $("sharedGo").addEventListener("click", function () { if (SHARED) { var sh = SHARED; closeShared(); goTrack({ name: sh.name, pts: sh.pts }, "start"); } });
   $("allBtn").addEventListener("click", openAll);
   AREAS.forEach(function (id) { svgGestures($(id).querySelector(".draw")); });
   $("allArea").querySelector(".draw").addEventListener("click", function (e) { var c = e.target.closest("[data-id]"); if (c) markSheet(c.getAttribute("data-id")); });
@@ -1910,6 +1975,17 @@
   } else if (restoreGo(go)) afterBack();
   /* «روح لها» on the kashta page opens this page at #go=lat,lon,name. */
   function goFromHash() {
+    var tk = /^#trk=([^/]*)\/(.+)$/.exec(location.hash || "");
+    if (tk) {
+      try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+      var tn = "", tp = [];
+      try { tn = decodeURIComponent(tk[1]); tp = polyDec(decodeURIComponent(tk[2])); } catch (e) { tp = []; }
+      tp = tp.filter(function (p) { return Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180; });
+      if (tp.length < 2) { toast("الرابط ناقص، اطلب منه يرسله مرة ثانية"); return; }
+      if (!$("sheet").hidden && $("sheet").classList.contains("must")) return;
+      openShared(tn || "مسار وصلك", tp);
+      return;
+    }
     var m = /^#go=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(.*))?$/.exec(location.hash || "");
     if (!m) return;
     try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
@@ -1935,7 +2011,7 @@
     document.addEventListener("visibilitychange", function () { if (later && document.hidden && !busy()) reloadNow(); });
     navigator.serviceWorker.register("sw.js").then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }, function () {});
   }
-  window.TrackMe = { busy: busy, waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord,
+  window.TrackMe = { busy: busy, waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord, trackLink: trackLink, polyDec: polyDec,
     /* for the tests: how fast he closes in, on a given recording */
     approach: function (pts, me, tgt) { var o = LIVE; LIVE = { pts: pts }; try { return approachNow(tgt, me); } finally { LIVE = o; } } };
 })();

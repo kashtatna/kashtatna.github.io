@@ -26,7 +26,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../site.css?v=3">
 <script src="../sync.js?v=3"></script>
-<link rel="stylesheet" href="app.css?v=32">
+<link rel="stylesheet" href="app.css?v=33">
 <style>/* the update bar (ver.js): under the top row of the map, not over it */ :root { --av-top: 70px; }</style>
 </head>
 <body>
@@ -189,6 +189,10 @@
       <button type="button" class="topback" id="allBack"><span aria-hidden="true">→</span> رجوع</button>
       <span class="pill">مواقعي المحفوظة</span>
     </div>
+    <div class="bottom shared" id="sharedBar" hidden>
+      <p class="sh-name"><strong id="sharedName"></strong> <span id="sharedLen"></span></p>
+      <div class="row"><button type="button" class="main" id="sharedSave">احفظه عندي</button><button type="button" id="sharedGo">روح لأوله</button></div>
+    </div>
   </section>
 
   <!-- One sheet for names, choices and the yes-or-no before deleting. -->
@@ -214,7 +218,7 @@
   <a class="tab" href="../" data-tab="links"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>المزيد</a>
 </nav>
 <script src="../pts-group.js?v=2"></script>
-<script src="app.js?v=47"></script>
+<script src="app.js?v=48"></script>
 <script>
   /* Light or dark: his choice, the same one as the rest of دليل الكشتة, kept on this phone. */
   (function () {
@@ -237,6 +241,6 @@
     apply(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
   })();
 </script>
-<script src="../ver.js?v=2.30" defer></script>
+<script src="../ver.js?v=2.31" defer></script>
 </body>
 </html>

@@ -221,3 +221,10 @@ body.full-on .toast { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)
 .tabbar .tab:focus-visible { outline-offset: -3px; }
 body.full-on .tabbar { display: none; }
 body:not(.full-on) .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+
+/* A path someone sent: its name and length, «احفظه عندي» and «روح لأوله». */
+.bottom.shared .sh-name { margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bottom.shared .sh-name span { color: var(--muted); font-size: 15px; font-weight: 600; }
+.bottom.shared button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.bottom.shared button { min-height: 48px; }
+.bottom.shared button:disabled { opacity: .6; }
