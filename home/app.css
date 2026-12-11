@@ -101,8 +101,20 @@ button.hm-rate { flex: none; display: flex; align-items: center; justify-content
 .tile .v[dir="ltr"] { text-align: right; }
 .kaaba { fill: #1B2420; }
 :root[data-theme="dark"] .kaaba { fill: #050807; stroke: #56625C; stroke-width: 1; }
-.tile .go { position: absolute; bottom: 12px; inset-inline-end: 12px; width: 16px; height: 16px; color: var(--muted); }
-button.tile .s, a.tile .s { padding-inline-end: 22px; }
+/* Tappable hint (Abdullah, 11 Dec: «الشباب ما يدرون إنها تنضغط»): the chevron sits in a small
+   accent-green circle at the card's bottom corner, and the card darkens and shrinks a bit on touch. */
+.tile .go { position: absolute; bottom: 10px; inset-inline-end: 10px; width: 26px; height: 26px; padding: 6px;
+  border-radius: 50%; background: var(--accent); color: var(--on-accent); box-sizing: border-box; }
+button.tile .s, a.tile .s { padding-inline-end: 34px; }
+.dash .tile, button.hm-last, button.hm-rate { -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease, background-color .12s ease, box-shadow .12s ease; }
+.dash .tile:active, button.hm-last:active { transform: scale(.97); box-shadow: inset 0 0 0 999px rgba(0, 0, 0, .06); }
+button.hm-rate:active { transform: scale(.98); box-shadow: inset 0 0 0 999px rgba(0, 0, 0, .06); }
+:root[data-theme="dark"] .dash .tile:active, :root[data-theme="dark"] button.hm-last:active,
+:root[data-theme="dark"] button.hm-rate:active { box-shadow: inset 0 0 0 999px rgba(0, 0, 0, .28); }
+@media (prefers-reduced-motion: reduce) {
+  .dash .tile:active, button.hm-last:active, button.hm-rate:active { transform: none; }
+}
 a.hm-link { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 /* «سجّل مساري» in green, so it stands out from the other tiles (Abdullah). */
 
@@ -115,7 +127,8 @@ button.hm-last[hidden] { display: none; }
 .hm-last .m { flex: none; color: #8A5300; font-weight: 600; }
 :root[data-theme="dark"] .hm-last .m { color: #E3B25E; }
 .hm-last .m.ok, :root[data-theme="dark"] .hm-last .m.ok { color: var(--muted); font-weight: 400; }
-.hm-last svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.hm-last svg { width: 24px; height: 24px; flex: none; padding: 5px; border-radius: 50%; box-sizing: border-box;
+  background: var(--accent); color: var(--on-accent); }
 
 /* ---------- the adhkar ---------- */
 .adhkar { display: flex; flex-direction: column; gap: 12px; padding-top: 2px; }

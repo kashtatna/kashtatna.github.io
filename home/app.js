@@ -7,6 +7,8 @@
    after three hours, or when he taps the place name. Without it the page shows Kuwait City. */
 (function () {
   "use strict";
+  // iOS Safari only shows :active (the press effect on home cards) when the page listens to touches.
+  document.addEventListener("touchstart", function () {}, { passive: true });
   var WX = window.WX, D = window.WXData, AD = window.adhan, SC = window.SunCalc, K = window.Kashta;
   if (!WX || !D || !AD || !SC || !K) return;
   function $(id) { return document.getElementById(id); }
