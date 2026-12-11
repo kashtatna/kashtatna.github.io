@@ -126,7 +126,7 @@ body { touch-action: manipulation; }
 .ctl.orient svg { width: 34px; height: 34px; transition: transform .15s linear; }
 .nd-n { fill: #C62828; }
 .nd-t { fill: var(--ink); font: 700 7px var(--font-body); }
-.ctl[data-act="me"].free { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.ctl[data-act="me"].free { background: #D32F2F; color: #fff; border-color: #D32F2F; }   /* red: the map is not on him (Abdullah, 11 Dec 2026) */
 .ctl.orient.on, .ctl.sat[aria-pressed="true"], .ctl.trk[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .ctl.sat[aria-pressed="false"], .ctl.trk[aria-pressed="false"] { color: var(--muted); }
 #vAll .ctl.orient { display: none; }   /* the map of everything is always north up */
