@@ -58,6 +58,10 @@
   .wx button.sum-b[aria-expanded="true"] { background: var(--surface); color: var(--accent); border: 1.5px solid var(--accent); }
   .wx button.sum-b[aria-expanded="true"] svg { display: none; }
   .wx .card[hidden] { display: none; }
+  .wx .sum[hidden] { display: none; }
+  /* «خلاص» at the bottom of the inputs, after «متى؟». */
+  .wx button.done { min-height: 48px; margin-top: 4px; border-radius: 12px; border: 0; flex: none;
+    background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 700; }
   .wx .card {
     display: flex; flex-direction: column; gap: 10px; padding: 14px;
     background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
