@@ -407,7 +407,8 @@
   function toMe(area) {
     var M = area._map;
     if (!G.fix) { toast("ندوّر على موقعك…"); return; }
-    if (M) { M.follow = false; free(area, false); }
+    /* Back on him at the zoom he left it (Abdullah, 11 Dec 2026: zoomed out, the button zoomed him in again). */
+    if (M) { M.follow = false; M.keepZoom = true; free(area, false); }
     area.querySelector(".draw")._v = null;
     if (area._d) { area._d.me = G.fix.p; area._d.follow = true; paint(area, area._d); }
   }
@@ -544,7 +545,7 @@
       var pt = M.map.project(p, z).add([0, (P.b - P.t) / 2]); M.map.setView(M.map.unproject(pt, z), z, { animate: false });
     };
     if (d.follow && d.me) {
-      if (!M.follow) { centerOn(d.me, d.zoom || 17); M.follow = M.fitted = true; free(area, false); }
+      if (!M.follow) { centerOn(d.me, M.keepZoom && M.fitted ? M.map.getZoom() : d.zoom || 17); M.keepZoom = false; M.follow = M.fitted = true; free(area, false); }
       else if (!M.free) centerOn(d.me, M.map.getZoom());
       return;
     }
