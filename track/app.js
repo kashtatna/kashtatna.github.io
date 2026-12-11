@@ -407,9 +407,46 @@
   function toMe(area) {
     var M = area._map;
     if (!G.fix) { toast("ندوّر على موقعك…"); return; }
-    if (M) { M.held = 0; M.follow = false; }
+    if (M) { M.follow = false; free(area, false); }
     area.querySelector(".draw")._v = null;
     if (area._d) { area._d.me = G.fix.p; area._d.follow = true; paint(area, area._d); }
+  }
+
+  /* A finger on the map lets it go (Abdullah, 11 Dec 2026: on the way to a coordinate he could
+     not look around, the map stayed on his car). Once he drags or pinches, the map stays where he
+     puts it and the button «ارجع لموقعي» lights up; a tap on it takes the map back to him and it
+     follows him again. The arrow and the distance at the bottom go on as before. */
+  function free(area, on) {
+    var M = area._map;
+    if (M) M.free = on;
+    var b = area.parentNode.querySelector('[data-act="me"]');
+    if (b) b.classList.toggle("free", !!on);
+  }
+  /* The turned map cannot be dragged by Leaflet (the picture is spun under it), so a finger on
+     it moves it here, the finger's way turned back into the map's own. */
+  function hand(area, box) {
+    var M = area._map, pts = {}, last = null, moved = false;
+    var lets = function () { if (M.follow && !M.free) free(area, true); };
+    area.addEventListener("pointerdown", function (e) {
+      pts[e.pointerId] = [e.clientX, e.clientY];
+      var n = Object.keys(pts).length;
+      if (n === 1) { last = [e.clientX, e.clientY]; moved = false; }
+      else { last = null; lets(); }   /* two fingers: a pinch */
+    }, true);
+    area.addEventListener("pointermove", function (e) {
+      if (!(e.pointerId in pts) || !last || Object.keys(pts).length !== 1) return;
+      var dx = e.clientX - last[0], dy = e.clientY - last[1];
+      if (!moved && Math.hypot(e.clientX - pts[e.pointerId][0], e.clientY - pts[e.pointerId][1]) < 6) return;
+      if (!moved) { moved = true; lets(); }
+      last = [e.clientX, e.clientY];
+      if (!turned(area)) return;   /* north up: Leaflet drags it itself */
+      var a = headNow() * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+      M.map.panBy([-(dx * c - dy * sn), -(dx * sn + dy * c)], { animate: false });
+    }, true);
+    var up = function (e) { delete pts[e.pointerId]; if (!Object.keys(pts).length) last = null; };
+    area.addEventListener("pointerup", up, true); area.addEventListener("pointercancel", up, true);
+    box.addEventListener("wheel", lets, { passive: true });
+    box.addEventListener("dblclick", lets);
   }
 
   /* How much of the screen the bar on top and the panel at the bottom cover. */
@@ -441,7 +478,7 @@
       M.tiles = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Esri" })
         .on("tileload", function () { M.loads++; })
         .on("tileerror", function () { M.errs++; if (M.errs >= 4 && !M.loads) { M.tilesBad = true; satLayer(area); } });
-      M.map.on("dragstart", function () { M.held = Date.now(); });
+      hand(area, box);
     }
     box.hidden = false; svg.style.visibility = "hidden";
     satLayer(area);
@@ -507,8 +544,8 @@
       var pt = M.map.project(p, z).add([0, (P.b - P.t) / 2]); M.map.setView(M.map.unproject(pt, z), z, { animate: false });
     };
     if (d.follow && d.me) {
-      if (!M.follow) { centerOn(d.me, d.zoom || 17); M.follow = M.fitted = true; }
-      else if (turned(area) || !M.held || Date.now() - M.held > 15000) centerOn(d.me, M.map.getZoom());
+      if (!M.follow) { centerOn(d.me, d.zoom || 17); M.follow = M.fitted = true; free(area, false); }
+      else if (!M.free) centerOn(d.me, M.map.getZoom());
       return;
     }
     if (!M.fitted) {

@@ -59,6 +59,7 @@ button.small { min-height: 34px; padding: 4px 12px; font-size: 15px; color: var(
 .area.plain .gapln { stroke: #9AA59F; }
 /* Turned with the way he faces, the picture's squares showed thin lines between them: there each
    square is drawn a pixel larger, over its neighbour (north up, the map's own blending does it). */
+.area.turned .map.leaflet-container { touch-action: none; }   /* a finger moves the turned map in app.js */
 .area.turned .map img.leaflet-tile { mix-blend-mode: normal; width: 257px !important; height: 257px !important; }
 .draw .lbl { fill: var(--ink); font: 600 12px var(--font-body); paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
 .live { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; color: #C62828; }
@@ -125,6 +126,7 @@ body { touch-action: manipulation; }
 .ctl.orient svg { width: 34px; height: 34px; transition: transform .15s linear; }
 .nd-n { fill: #C62828; }
 .nd-t { fill: var(--ink); font: 700 7px var(--font-body); }
+.ctl[data-act="me"].free { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .ctl.orient.on, .ctl.sat[aria-pressed="true"], .ctl.trk[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
 .ctl.sat[aria-pressed="false"], .ctl.trk[aria-pressed="false"] { color: var(--muted); }
 #vAll .ctl.orient { display: none; }   /* the map of everything is always north up */
