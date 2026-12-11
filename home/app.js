@@ -449,7 +449,7 @@
   function paintMoon(now, t) {
     var il = SC.getMoonIllumination(now), loc = S.loc;
     $("hmMoonV").textContent = moonName(il.phase);
-    $("hmMoonIc").innerHTML = moonSVG(il.phase);
+    $("hmMoonIc").innerHTML = moonArc(now, il.phase);
     /* The night ahead: from sunset (or now, if it is already dark) to the next sunrise. */
     var a, b;
     if (t.rise && now < t.rise) { a = now; b = t.rise; }
@@ -471,13 +471,41 @@
     }
     $("hmMoonS").textContent = s;
   }
+  /* The moon's rises and sets around now: yesterday's, today's, tomorrow's and the day after's. */
+  function moonEvents(now) {
+    var off = -now.getTimezoneOffset(), loc = S.loc, ev = [];
+    for (var i = -1; i <= 2; i++) {
+      var m = SC.getMoonTimes(addDay(noon(now), i), loc.lat, loc.lon, off);
+      if (m.rise) ev.push({ at: m.rise, rise: true });
+      if (m.set) ev.push({ at: m.set, rise: false });
+    }
+    return ev.sort(function (x, y) { return x.at - y.at; });
+  }
+  /* The tile's small sky (11 Dec, like the sun's): the moon on its arc, as far along as it has
+     come since it rose (rising on the right); under the horizon, faint, when it is down. */
+  function moonArc(now, phase) {
+    var up = SC.getMoonPosition(now, S.loc.lat, S.loc.lon).altitude > 0, x = 16, y = 27.4, ev = moonEvents(now);
+    if (up) {
+      var r = null, st = null;
+      ev.forEach(function (e) { if (e.rise && e.at <= now) r = e.at; if (!e.rise && e.at > now && !st) st = e.at; });
+      var f = r && st ? Math.min(1, Math.max(0, (now - r) / (st - r))) : 0.5, a = Math.PI * f;
+      x = 16 + 12 * Math.cos(a); y = 23 - 12 * Math.sin(a);
+    }
+    return '<svg viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true" focusable="false">' +
+      '<path d="M4 23a12 12 0 0 1 24 0" stroke="var(--line)" stroke-width="1.8" stroke-dasharray="2 3"/><path d="M3 23h26" stroke="currentColor" stroke-width="1.8"/>' +
+      '<g class="' + (up ? "mo-up" : "mo-down") + '" transform="translate(' + (x - 6.4).toFixed(2) + " " + (y - 6.4).toFixed(2) + ') scale(.4)">' +
+      '<circle cx="16" cy="16" r="14.5" class="mo-ring"/>' + moonShapes(phase) + "</g></svg>";
+  }
   /* The lit part: the limb on one side, the terminator an ellipse. Waxing is lit on the right. */
   function moonSVG(phase) {
+    return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">' + moonShapes(phase) + "</svg>";
+  }
+  function moonShapes(phase) {
     var r = 12, f = (1 - Math.cos(2 * Math.PI * phase)) / 2, waxing = phase < 0.5;
     var k = Math.abs(1 - 2 * f) * r;
     var lit = f < 0.01 ? "" : f > 0.99 ? '<circle cx="16" cy="16" r="12" fill="#EFCB6A"/>' :
       '<path fill="#EFCB6A" d="M16 4A12 12 0 0 ' + (waxing ? 1 : 0) + " 16 28A" + k.toFixed(2) + " 12 0 0 " + ((f > 0.5) === waxing ? 1 : 0) + ' 16 4Z"/>';
-    return '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="12" class="moon-dark"/>' + lit + "</svg>";
+    return '<circle cx="16" cy="16" r="12" class="moon-dark"/>' + lit;
   }
 
   /* ---------- the adhkar ---------- */
@@ -583,16 +611,17 @@
     else { C.state = "none"; drawCompass(); }
   }
   /* One compass each: the qibla, the wind or the sun, from the tile he tapped. */
-  var TITLES = { qibla: "القبلة", wind: "الهوا", sun: "الشمس" };
+  var TITLES = { qibla: "القبلة", wind: "الهوا", sun: "الشمس", moon: "القمر" };
   function openCompass(e) {
     var b = e && e.currentTarget;
-    C.mode = b && b.id === "hmWindT" ? "wind" : b && b.id === "hmSunT" ? "sun" : "qibla";
+    C.mode = b && b.id === "hmWindT" ? "wind" : b && b.id === "hmSunT" ? "sun" : b && b.id === "hmMoonT" ? "moon" : "qibla";
     C.state = "";
     C.built = null;
     C.text = {};
     $("cmpTitle").textContent = TITLES[C.mode];
-    ["qibla", "wind", "sun"].forEach(function (m) { $("cmpRow-" + m).hidden = m !== C.mode; });
+    ["qibla", "wind", "sun", "moon"].forEach(function (m) { $("cmpRow-" + m).hidden = m !== C.mode; });
     $("cmpCam").hidden = C.mode !== "sun";
+    $("cmpMoonMore").hidden = C.mode !== "moon";
     K.show("compass");
     try { sessionStorage.setItem("kashta-sub", C.mode); } catch (e) {}
     startCompass();
@@ -602,8 +631,9 @@
   }
   function pos(b, r) { var t = b * Math.PI / 180; return [Math.round(r * Math.sin(t) * 10) / 10, Math.round(-r * Math.cos(t) * 10) / 10]; }
   /* The dial is drawn once for the place and the hour, then only turned. */
-  function buildDial(q, w, sun) {
+  function buildDial(q, w, sun, moon) {
     if (C.mode !== "wind") w = null;
+    if (C.mode !== "moon") moon = null;
     if (C.mode !== "sun") sun = null;
     var o = [], up = [];
     o.push('<circle r="150" class="cd-face"/>');
@@ -612,7 +642,7 @@
       o.push('<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" class="' + (d % 90 ? "cd-tick" : "cd-tick4") + '"/>');
     }
     [["شمال", 0], ["شرق", 90], ["جنوب", 180], ["غرب", 270]].forEach(function (c) {
-      var p = pos(c[1], sun && sun.hours ? 84 : 108);
+      var p = pos(c[1], sun && sun.hours ? 84 : C.mode === "moon" ? 96 : 108);
       up.push(p);
       o.push('<g class="cd-up" transform="translate(' + p[0] + " " + p[1] + ')"><text y="8" text-anchor="middle" class="' + (c[1] ? "cd-l" : "cd-l cd-n") + '">' + c[0] + "</text></g>");
     });
@@ -630,6 +660,13 @@
     if (sun) {
       var s = pos(sun.az, sun.hours ? 143 : 132);
       o.push('<circle cx="' + s[0] + '" cy="' + s[1] + '" r="11" class="' + (sun.up ? "cd-sun" : "cd-sun cd-sunoff") + '"/>');
+    }
+    if (moon) {
+      /* The moon: a line from the middle to it on the rim, and the moon itself as it looks tonight. */
+      var m1 = pos(moon.az, 122), m0 = pos(moon.az, 20), mp = pos(moon.az, 140);
+      o.push('<line x1="' + m0[0] + '" y1="' + m0[1] + '" x2="' + m1[0] + '" y2="' + m1[1] + '" class="' + (moon.up ? "cd-mline" : "cd-mline cd-moff") + '"/>');
+      up.push(mp);
+      o.push('<g class="cd-up' + (moon.up ? "" : " cd-moff") + '" transform="translate(' + mp[0] + " " + mp[1] + ')"><g transform="translate(-13 -13) scale(.8125)"><circle cx="16" cy="16" r="15.5" class="mo-ring"/>' + moonShapes(moon.phase) + "</g></g>");
     }
     var k = pos(q, 74), k0 = pos(q, 20);
     if (C.mode === "qibla") o.push('<line x1="' + k0[0] + '" y1="' + k0[1] + '" x2="' + k[0] + '" y2="' + k[1] + '" class="cd-qline"/>');
@@ -660,14 +697,29 @@
     var sun = up ? { az: sp.azimuth, up: true } : next ? { az: SC.getPosition(next, loc.lat, loc.lon).azimuth, up: false } : null;
     if (sun && C.mode === "sun") sun.hours = sunHours(now < t.set || !t.rise1 ? t.rise : t.rise1, now < t.set || !t.set1 ? t.set : t.set1);
     var w = h && h.dir !== null && h.wind !== null && h.wind >= 2 ? { dir: h.dir } : null;
-    var key = [C.mode, loc.lat, loc.lon, w ? Math.round(w.dir) : "-", sun ? Math.round(sun.az) + (sun.up ? "u" : "d") + (sun.hours ? sun.hours.length + "@" + (sun.hours[0] || {}).h : "") : "-"].join(",");
-    if (C.built !== key) { C.built = key; buildDial(q, w, sun); }
+    var moon = null, mev = [];
+    if (C.mode === "moon") {
+      var mpos = SC.getMoonPosition(now, loc.lat, loc.lon);
+      mev = moonEvents(now).filter(function (e) { return e.at > now; });
+      var nr = null;
+      mev.forEach(function (e) { if (e.rise && !nr) nr = e.at; });
+      moon = mpos.altitude > 0 ? { az: mpos.azimuth, up: true } : nr ? { az: SC.getMoonPosition(nr, loc.lat, loc.lon).azimuth, up: false } : { az: mpos.azimuth, up: false };
+      moon.phase = SC.getMoonIllumination(now).phase;
+    }
+    var key = [C.mode, moon ? Math.round(moon.az) + (moon.up ? "u" : "d") + Math.round(moon.phase * 100) : "-", loc.lat, loc.lon, w ? Math.round(w.dir) : "-", sun ? Math.round(sun.az) + (sun.up ? "u" : "d") + (sun.hours ? sun.hours.length + "@" + (sun.hours[0] || {}).h : "") : "-"].join(",");
+    if (C.built !== key) { C.built = key; buildDial(q, w, sun, moon); }
     var hd = C.smooth === null ? 0 : C.smooth;
     C.rot.setAttribute("transform", "rotate(" + (-hd).toFixed(1) + ")");
     C.up.forEach(function (x) { x[0].setAttribute("transform", "translate(" + x[1][0] + " " + x[1][1] + ") rotate(" + hd.toFixed(1) + ")"); });
     var on = C.smooth !== null, dq = turn(q - hd);
     var st = $("cmpStatus"), calm = !h || h.wind === null || h.wind < 2 || h.dir === null;
-    if (C.mode === "sun" && !up) {
+    if (C.mode === "moon" && !moon.up) {
+      st.className = "cmp-status";
+      setText("cmpStatus", "القمر غايب");
+    } else if (on && C.mode === "moon") {
+      st.className = "cmp-status";
+      setText("cmpStatus", "القمر " + where(turn(moon.az - hd)));
+    } else if (C.mode === "sun" && !up) {
       st.className = "cmp-status";
       setText("cmpStatus", "الشمس غايبة");
     } else if (on && C.mode === "wind") {
@@ -690,6 +742,13 @@
       setText("cmpWindT", calm ? "ساكن" : WX.dirName(h.dir) + " " + Math.round(h.wind) + " كيلو");
       setText("cmpWindS", calm || h.gust === null ? "" : "الهبات لين " + Math.round(h.gust));
     } else { setText("cmpWindT", "…"); setText("cmpWindS", ""); }
+    if (C.mode === "moon") {
+      /* Its next rise and set, by the clock. */
+      var w2 = mev.slice(0, 2).map(function (e) { return (e.rise ? "يطلع " : "يغيب ") + clockWord(e.at); });
+      setText("cmpMoonT", w2[0] || "–");
+      setText("cmpMoonS", w2[1] || "");
+      $("cmpMoonIc").innerHTML = moonSVG(moon.phase);
+    }
     if (up) {
       setText("cmpSunT", t.set ? "تغرب " + hm(nearestMin(t.set)) : "");
       setText("cmpSunS", t.set ? dir8(SC.getPosition(t.set, loc.lat, loc.lon).azimuth) : "");
@@ -1093,9 +1152,11 @@
     });
     $("hmAdhkar").addEventListener("click", openAdhkar);
     $("hmPrayerT").addEventListener("click", openPrayers);
-    $("hmMoonT").addEventListener("click", openMoon);
+    $("cmpMoonMore").addEventListener("click", openMoon);
     window.addEventListener("popstate", function (e) {
-      if (document.body.getAttribute("data-view") === "moon" && !(e.state && e.state.moon)) K.show("main");
+      if (document.body.getAttribute("data-view") !== "moon" || (e.state && e.state.moon)) return;
+      /* The moon page opens from the moon's compass: Back goes there again. */
+      if (e.state && e.state.compass) openCompass({ currentTarget: { id: "hmMoonT" } }); else K.show("main");
     });
     window.addEventListener("popstate", function (e) {
       if (document.body.getAttribute("data-view") === "prayers" && !(e.state && e.state.prayers)) K.show("main");
@@ -1134,7 +1195,7 @@
         var sub = "";
         try { sub = sessionStorage.getItem("kashta-sub") || ""; } catch (e) {}
         if (v === "adhkar") { if (/^(sabah|masa|nawm|dua)$/.test(sub)) adhkarKey = sub; openAdhkar(); }
-        else if (v === "compass") openCompass({ currentTarget: { id: sub === "wind" ? "hmWindT" : sub === "sun" ? "hmSunT" : "" } });
+        else if (v === "compass") openCompass({ currentTarget: { id: sub === "wind" ? "hmWindT" : sub === "sun" ? "hmSunT" : sub === "moon" ? "hmMoonT" : "" } });
         else if (v === "prayers") openPrayers();
         else if (v === "moon") openMoon();
       } };

@@ -208,6 +208,12 @@ button.hm-last[hidden] { display: none; }
 .cd-hrdot { fill: #F4B740; }
 .cd-sun { fill: #F4B740; stroke: var(--surface); stroke-width: 3; }
 .cd-sunoff { fill: none; stroke: #F4B740; stroke-width: 3; stroke-dasharray: 4 3; }
+.cd-mline { stroke: #C9A227; stroke-width: 3; stroke-dasharray: 4 5; }
+.cd-moff { opacity: .45; }
+.mo-ring { fill: var(--surface); }
+.mo-down { opacity: .45; }
+.cmp-mic { width: 30px; height: 30px; flex: none; }
+.cmp-mic svg { width: 30px; height: 30px; display: block; }
 .cd-qline { stroke: var(--accent); stroke-width: 3; stroke-dasharray: 4 5; }
 .cd-me { fill: var(--accent); }
 .cd-hub { fill: var(--ink); }
