@@ -1707,9 +1707,44 @@
     while (enc.length > LINK_MAX && tol < 5000) { tol *= 2; enc = polyEnc(simplify(pts, tol)); }
     return location.origin + location.pathname.replace(/[^/]*$/, "") + "#trk=" + encodeURIComponent(tr.name) + "/" + encodeURIComponent(enc);
   }
+  /* The short link (Abdullah, 11 Dec 2026): the path is kept by the backend, which gives a short
+     code back (track/#t=a7k2). Made once per path and kept on the phone; without net, the long
+     link that carries the path itself. */
+  function apiCall(fn, args) {
+    return fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, credentials: "omit", body: JSON.stringify({ fn: fn, args: args }) })
+      .then(function (r) { return r.json(); })
+      .then(function (res) { if (!res || !res.ok || !res.data) throw new Error("no"); return res.data; });
+  }
+  var K_SHORT = "trackme-short", SHORT_MAX = 40000;
+  function shortLink(t) {
+    var key = t.name + "|" + t.pts.length + "|" + (t.pts[t.pts.length - 1] || []).join(","), kept = load(K_SHORT, {});
+    var base = location.origin + location.pathname.replace(/[^/]*$/, "") + "#t=";
+    if (kept[t.id] && kept[t.id].k === key) return Promise.resolve(base + kept[t.id].c);
+    var pts = t.pts.map(function (p) { return [p[0], p[1]]; }), tol = 1, enc = polyEnc(pts);
+    while (enc.length > SHORT_MAX && tol < 5000) { tol *= 2; enc = polyEnc(simplify(pts, tol)); }
+    return apiCall("trackPut", [t.name, enc]).then(function (d) {
+      if (!d.ok || !d.code) throw new Error("no");
+      var k = load(K_SHORT, {}); k[t.id] = { k: key, c: d.code }; save(K_SHORT, k);
+      return base + d.code;
+    });
+  }
+  function trackText(t, url) { return "مسار «" + t.name + "»، افتحه وتشوفه على الخريطة:\n" + url; }
   function shareTrackSheet(t) {
+    /* Asked for as the sheet opens, so the link is usually ready by the tap (the phone's share
+       needs the tap itself, not a wait after it). */
+    var url = null, failed = false, waiting = false;
+    var pend = (navigator.onLine === false ? Promise.reject(new Error("off")) : shortLink(t)).then(function (u) { url = u; return u; }, function () { failed = true; return null; });
+    pend.then(function () {
+      if (!waiting) return;
+      waiting = false;
+      sheet({ title: "رابط المسار جاهز", meta: url ? url.replace(/^https?:\/\//, "") : "بدون نت، الرابط بيكون طويل", acts: [
+        { t: "ارسل الرابط", main: true, fn: function () { shareText(trackText(t, url || trackLink(t))); } }, { t: "إلغاء" }] });
+    });
     sheet({ title: "شارك المسار", meta: "الرابط يفتح المسار على الخريطة هني، والملف ينفتح ببرامج الخرائط مثل قايا", acts: [
-      { t: "ارسل رابط المسار", main: true, fn: function () { shareText("مسار «" + t.name + "»، افتحه وتشوفه على الخريطة:\n" + trackLink(t)); } },
+      { t: "ارسل رابط المسار", main: true, fn: function () {
+        if (url || failed) { shareText(trackText(t, url || trackLink(t))); return; }
+        waiting = true; $("sheetMeta").textContent = "لحظة، نجهز الرابط…"; return false;
+      } },
       { t: "ارسل ملف المسار", fn: function () { shareTrack(t); } },
       { t: "إلغاء" }] });
   }
@@ -2058,6 +2093,21 @@
   } else if (restoreGo(go)) afterBack();
   /* «روح لها» on the kashta page opens this page at #go=lat,lon,name. */
   function goFromHash() {
+    var sc = /^#t=([A-Za-z0-9]{4,8})$/.exec(location.hash || "");
+    if (sc) {
+      try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
+      if (navigator.onLine === false) { toast("رابط المسار يحتاج نت عشان ينفتح"); return; }
+      toast("لحظة، نفتح المسار…");
+      apiCall("trackGet", [sc[1]]).then(function (d) {
+        var tp = [];
+        if (d.ok) try { tp = polyDec(d.poly).filter(function (p) { return Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180; }); } catch (e) { tp = []; }
+        if (tp.length < 2) { toast("ما لقينا هالمسار، اطلب منه يرسله مرة ثانية"); return; }
+        if (!$("sheet").hidden && $("sheet").classList.contains("must")) return;
+        $("toast").hidden = true;
+        openShared(d.name || "مسار وصلك", tp);
+      }, function () { toast("ما قدرنا نفتح المسار، شيك على النت وجرب مرة ثانية"); });
+      return;
+    }
     var tk = /^#trk=([^/]*)\/(.+)$/.exec(location.hash || "");
     if (tk) {
       try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
