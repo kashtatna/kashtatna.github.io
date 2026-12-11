@@ -1641,6 +1641,43 @@
   }
   /* ---------- sharing (Abdullah, 11 Dec 2026) ---------- */
   /* The phone's own share (WhatsApp, messages, and the rest); without it the text is copied. */
+  /* A place to share (Abdullah, 11 Dec 2026): a link that opens this page on the way to it, and
+     Google's for those who want it. «s» marks a sent link; «f» is who sent it. */
+  function myName() { try { var n = localStorage.getItem("kashta-group-name") || ""; try { var j = JSON.parse(n); if (typeof j === "string") n = j; } catch (e) {} return String(n).trim().slice(0, 30); } catch (e) { return ""; } }
+  function placeLink(lat, lon, name) {
+    var f = myName();
+    return location.origin + location.pathname.replace(/[^/]*$/, "") + "#go=" + (+lat).toFixed(5) + "," + (+lon).toFixed(5) + "," + encodeURIComponent(name || "") + "&s" + (f ? "=" + encodeURIComponent(f) : "");
+  }
+  function placeText(lat, lon, name) {
+    var la = (+lat).toFixed(6), lo = (+lon).toFixed(6);
+    return [name, "افتح الرابط وروح له على طول:", placeLink(lat, lon, name), "", "أو بقوقل مابس:", "https://maps.google.com/?q=" + la + "," + lo, "", la + ", " + lo].join("\n");
+  }
+  /* A place someone sent: kept with his places, and one tap takes him there (the iPhone asks for
+     his location only after a tap). Kept for this tab too, so an update reload does not lose it. */
+  var K_IN = "trackme-incoming";
+  function incomingSave(o) {
+    var marks = load(K_MARKS, []);
+    if (!marks.some(function (m) { return Math.abs(m.lat - o.lat) < 2e-5 && Math.abs(m.lon - o.lon) < 2e-5; })) {
+      marks.unshift({ id: uid(), name: o.name, kind: "pin", lat: o.lat, lon: o.lon, at: Date.now() });
+      if (save(K_MARKS, marks)) paintLists();
+    }
+  }
+  function incoming(o) {
+    try { sessionStorage.setItem(K_IN, JSON.stringify(o)); } catch (e) {}
+    incomingSave(o);
+    quietFix();   /* how far, if the phone already lets this page know where he is */
+    var title = (o.from ? o.from + " أرسل لك" : "وصلك موقع") + " «" + o.name + "»";
+    var meta = function () { return G.fix ? distWord(dist(G.fix.p, [o.lat, o.lon])) + "، " + dir8(bearing(G.fix.p, [o.lat, o.lon])) : "انحفظ بمواقعك المحفوظة"; };
+    var done = function () { try { sessionStorage.removeItem(K_IN); } catch (e) {} };
+    sheet({ title: title, meta: meta(), acts: [
+      { t: "يلا روح لها", main: true, fn: function () { done(); goMark({ name: o.name, lat: o.lat, lon: o.lon }); } },
+      { t: "مو الحين", fn: done }] });
+    $("sheetActs").classList.add("incoming");
+    var tries = 0, tick = setInterval(function () {
+      if ($("sheet").hidden || $("sheetTitle").textContent !== title || ++tries > 60) { clearInterval(tick); $("sheetActs").classList.remove("incoming"); return; }
+      $("sheetMeta").textContent = meta();
+    }, 500);
+  }
   function shareText(text) {
     if (navigator.share) { navigator.share({ text: text }).catch(function () {}); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function () { toast("انسخ، الصقه وين ما تبي"); }, function () { sendWa(text); }); return; }
@@ -1704,7 +1741,7 @@
   function ptSheet(p) {
     sheet({ title: p.name, meta: p.lat.toFixed(5) + ", " + p.lon.toFixed(5), acts: [
       { t: "روح لها", main: true, fn: function () { goMark({ name: p.name, lat: p.lat, lon: p.lon }); } },
-      { t: "شارك الموقع", fn: function () { shareText(message([p.lat, p.lon], p.name)); } },
+      { t: "شارك الموقع", fn: function () { shareText(placeText(p.lat, p.lon, p.name)); } },
       { t: "افتحها بقوقل مابس", fn: function () { window.open("https://www.google.com/maps/search/?api=1&query=" + p.lat + "," + p.lon, "_blank", "noopener"); } },
       { t: "إلغاء" }] });
   }
@@ -1749,7 +1786,7 @@
     var text = function () { return message([m.lat, m.lon], m.name); };
     sheet({ title: m.name, meta: dateName(m.at), acts: [
       { t: "ودّني له", main: true, fn: function () { goMark(m); } },
-      { t: "شارك الموقع", fn: function () { shareText(text()); } },
+      { t: "شارك الموقع", fn: function () { shareText(placeText(m.lat, m.lon, m.name)); } },
       { t: "غيّر الاسم أو النوع", fn: function () { renameMark(m); return false; } },
       { t: "امسح", danger: true, fn: function () { delSheet(K_MARKS, m); return false; } },
       { t: "إلغاء" }] });
@@ -1780,7 +1817,7 @@
       });
       chips.appendChild(b);
     });
-    acts.textContent = "";
+    acts.textContent = ""; acts.classList.remove("incoming");
     o.acts.forEach(function (a) {
       var b = el("button", (a.main ? "main" : "") + (a.danger ? " danger" : ""), a.t);
       b.type = "button";
@@ -1989,14 +2026,27 @@
     var m = /^#go=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(.*))?$/.exec(location.hash || "");
     if (!m) return;
     try { history.replaceState(history.state, "", location.pathname + location.search); } catch (e) {}
-    var name = "";
+    var name = "", sent = /&s(?:=([^&]*))?$/.exec(m[3] || ""), from = "";
+    if (sent) { m[3] = m[3].slice(0, sent.index); try { from = decodeURIComponent(sent[1] || ""); } catch (e) {} }
     try { name = decodeURIComponent(m[3] || ""); } catch (e) {}
+    if (sent) {
+      if (Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) return;
+      if (!$("sheet").hidden && $("sheet").classList.contains("must")) { incomingSave({ name: name || "الإحداثية", lat: +m[1], lon: +m[2] }); toast("وصلك موقع «" + (name || "الإحداثية") + "»، انحفظ بمواقعك"); return; }
+      incoming({ name: name || "الإحداثية", lat: +m[1], lon: +m[2], from: from.trim().slice(0, 30) });
+      return;
+    }
     if (Math.abs(+m[1]) > 90 || Math.abs(+m[2]) > 180) return;
     if (!$("sheet").hidden && $("sheet").classList.contains("must")) return;
     goMark({ name: name || "الإحداثية", lat: +m[1], lon: +m[2] });
   }
   goFromHash();
   window.addEventListener("hashchange", goFromHash);
+  /* A place that came by a link, still not answered when the page reloaded (an update). */
+  (function () {
+    var o = null;
+    try { o = JSON.parse(sessionStorage.getItem(K_IN) || "null"); } catch (e) {}
+    if (o && isFinite(o.lat) && isFinite(o.lon) && $("sheet").hidden && !GO) incoming(o);
+  })();
 
   /* Kept on the phone for no net. When a new version arrives, the page reloads itself once to
      show it (a recording carries on after the reload). */

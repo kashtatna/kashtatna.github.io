@@ -228,3 +228,6 @@ body:not(.full-on) .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
 .bottom.shared button.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .bottom.shared button { min-height: 48px; }
 .bottom.shared button:disabled { opacity: .6; }
+
+/* A place someone sent: one big «يلا روح لها». */
+.sheet-acts.incoming .main { min-height: 58px; font-size: 20px; }
