@@ -1044,9 +1044,17 @@
   function approachNow(target, me) {
     if (!LIVE || !target || !me) return null;
     /* The clock here runs only while he moves: a stop adds no time. */
-    var segs = movedLast(me), c = 0, S = [[0, dist(me, target)]];
-    segs.forEach(function (sg) { if (!sg[3]) return; c -= sg[3]; S.unshift([c, dist(sg[0], target)]); });
-    if (S.length < 3 || -c < 60) return null;
+    /* Only since the last stretch the page was away for (Abdullah, 11 Dec 2026: 40 km at 117 km an
+       hour showed 8 minutes). Across it the distance jumps with no time, which made him look three
+       times faster; with under a minute since, his speed stands in. */
+    var segs = movedLast(me), c = 0, S = [[0, dist(me, target)]], gap = false;
+    for (var i = 0; i < segs.length; i++) {
+      var sg = segs[i];
+      if (sg[1][3] === 1) { gap = true; break; }
+      if (!sg[3]) continue;
+      c -= sg[3]; S.unshift([c, dist(sg[0], target)]);
+    }
+    if (S.length < 3 || -c < 60) return gap ? speedNow() : null;
     var st = 0, sr = 0;
     S.forEach(function (x) { st += x[0]; sr += x[1]; });
     var mt = st / S.length, mr = sr / S.length, num = 0, den = 0;   /* the straight line that fits the distance over time */
@@ -1914,5 +1922,7 @@
     document.addEventListener("visibilitychange", function () { if (later && document.hidden && !busy()) reloadNow(); });
     navigator.serviceWorker.register("sw.js").then(function (reg) { if (reg && reg.update) reg.update().catch(function () {}); }, function () {});
   }
-  window.TrackMe = { waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord };
+  window.TrackMe = { waMessage: waMessage, isShort: isShort, backupGpx: backupGpx, importGpx: importGpx, gpxOf: gpxOf, simplify: simplify, message: message, parseCoord: parseCoord,
+    /* for the tests: how fast he closes in, on a given recording */
+    approach: function (pts, me, tgt) { var o = LIVE; LIVE = { pts: pts }; try { return approachNow(tgt, me); } finally { LIVE = o; } } };
 })();
