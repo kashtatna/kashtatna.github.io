@@ -21,12 +21,15 @@
       return r.json();
     }, function (e) { clearTimeout(timer); throw e; });
   }
-  function load(pts) {
+  /* days: how far ahead (16 when not given); hourly: fewer columns. The rating map asks for 2 days
+     and only what the rating reads. */
+  function load(pts, days, hourly) {
+    var n = days || DAYS_AHEAD;
     var q = "latitude=" + pts.map(function (p) { return p.lat; }).join(",") +
       "&longitude=" + pts.map(function (p) { return p.lon; }).join(",") + "&timezone=Asia%2FKuwait";
-    var f = getJSON("https://api.open-meteo.com/v1/forecast?" + q + "&hourly=" + HOURLY + "&wind_speed_unit=kmh&forecast_days=" + DAYS_AHEAD +
+    var f = getJSON("https://api.open-meteo.com/v1/forecast?" + q + "&hourly=" + (hourly || HOURLY) + "&wind_speed_unit=kmh&forecast_days=" + n +
       "&models=" + MODELS.map(function (m) { return m[0]; }).join(","));
-    var a = getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?" + q + "&hourly=dust&forecast_days=7").catch(function () { return null; });
+    var a = getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?" + q + "&hourly=dust&forecast_days=" + Math.min(7, n)).catch(function () { return null; });
     return Promise.all([f, a]).then(function (res) {
       var fs = [].concat(res[0]), as = res[1] ? [].concat(res[1]) : [];
       return fs.map(function (x, i) { return merge(x, as[i]); });
