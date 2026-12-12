@@ -351,7 +351,7 @@
       found = hours[i].time.slice(0, 10);
       break;
     }
-    if (!found) { v.textContent = "ما فيه مطر"; sm.textContent = "بالأسبوعين الياية"; return; }
+    if (!found) { v.textContent = "ما فيه مطر"; sm.textContent = "بالأسبوعين القادمين"; return; }
     var idx = [];
     for (var j = i0; j < hours.length && hours[j].time.slice(0, 10) <= found; j++) {
       if (hours[j].time.slice(0, 10) === found && rainHour(full, hours, j)) idx.push(j);
