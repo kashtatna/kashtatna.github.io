@@ -1,0 +1,68 @@
+/* «الطبخات» (home/recipes.js), an inner page of «المزيد» (Abdullah, 12 Dec 2026). */
+.recipes { display: flex; flex-direction: column; gap: 12px; }
+#rcRoot { display: flex; flex-direction: column; gap: 12px; }
+#rcRoot [hidden] { display: none !important; }
+.seg.rc-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.seg.rc-seg button { min-width: 0; padding: 6px 4px; font-weight: 600; }
+.rc-list { display: flex; flex-direction: column; gap: 10px; }
+.rc-wait { margin: 18px 0 6px; text-align: center; color: var(--muted); font-size: 15px; }
+button.rc-again { flex: none; align-self: center; display: block; margin: 0 auto; min-height: 44px; padding: 0 18px; border-radius: 12px; }
+
+/* A recipe: closed shows its name, how many it serves and how long it takes. */
+/* (index.html's own .card, ul and li rules come later in the page, so these say a little more.) */
+details.rc-card { padding: 0; gap: 0; overflow: hidden; }
+.rc-card > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 14px; list-style: none; cursor: pointer; }
+.rc-card > summary::-webkit-details-marker { display: none; }
+.rc-head { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rc-name { font-size: 17px; font-weight: 700; line-height: 1.4; }
+.rc-meta { display: flex; flex-wrap: wrap; gap: 2px 14px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.rc-meta > span { display: inline-flex; align-items: center; gap: 5px; }
+.rc-meta svg { width: 16px; height: 16px; flex: none; }
+.rc-chev { width: 20px; height: 20px; flex: none; color: var(--muted); transition: transform .2s; }
+.rc-card[open] > summary .rc-chev { transform: rotate(180deg); }
+.rc-card[open] > summary { border-bottom: 1px solid var(--line); }
+.rc-body { padding: 4px 14px 14px; }
+.rc-h { margin: 14px 0 6px; font-size: 15px; font-weight: 700; color: var(--accent); }
+ul.rc-ing { list-style: none; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; overflow: visible; }
+.rc-ing li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.5; }
+.rc-ing li:last-child { border-bottom: 0; }
+.rc-ing li + li, .rc-steps li + li, .rc-kl li + li { border-top: 0; }
+.rc-in { min-width: 0; overflow-wrap: anywhere; }
+.rc-amt { flex: none; max-width: 55%; color: var(--muted); text-align: end; }
+.rc-steps { list-style: none; margin: 0; padding: 0; counter-reset: rc; display: flex; flex-direction: column; gap: 10px; }
+.rc-steps li { counter-increment: rc; display: flex; align-items: flex-start; gap: 10px; font-size: 15px; line-height: 1.7; overflow-wrap: anywhere; }
+.rc-steps li::before { content: counter(rc); flex: none; width: 24px; height: 24px; margin-top: 2px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; line-height: 24px; text-align: center; }
+button.rc-add { flex: none; display: block; width: 100%; margin: 16px 0 0; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--accent); background: none; color: var(--accent); font-size: 15px; font-weight: 700; }
+
+/* «اقترح طبخة», under the list: light, so the recipes lead. */
+button.rc-sug { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 0; min-height: 52px; border-radius: 14px; border: 1.5px dashed var(--line); background: none; color: var(--accent); font-size: 15px; font-weight: 700; }
+button.rc-sug svg { width: 18px; height: 18px; }
+
+/* The sheet that adds a recipe's ingredients to a kashta. */
+.rc-box { max-height: 88vh; overflow: auto; }
+.rc-box .rc-ask { margin: 4px 0 0; text-align: center; color: var(--muted); }
+.rc-box .rc-sum { margin: 2px 0 4px; text-align: center; font-size: 17px; font-weight: 700; }
+.rc-box .rc-where { margin: 14px 0 0; color: var(--muted); font-size: 15px; text-align: center; }
+.rc-box .rc-glbl { margin: 14px 0 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.rc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rc-chips span { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: 15px; line-height: 1.6; }
+.rc-chips.rc-new span { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+.rc-chips.rc-have span { color: var(--muted); }
+ul.rc-kl { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; background: none; border: 0; border-radius: 0; overflow: visible; }
+.rc-kl button { flex: none; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; width: 100%; margin: 0; min-height: 56px; padding: 8px 14px; border-radius: 14px; text-align: start; }
+.rc-kn { font-size: 17px; font-weight: 700; }
+.rc-kby { color: var(--muted); font-size: 12px; font-weight: 400; }
+.shbox .sh-btns button:disabled { opacity: .6; }
+
+/* «اقترح طبخة»: the form. Inputs at 17 so the iPhone does not zoom in. */
+.rc-form { display: flex; flex-direction: column; }
+.rc-form .pk-lbl:first-child { margin-top: 2px; }
+.rc-form input, .rc-form textarea { display: block; box-sizing: border-box; width: 100%; margin: 0; min-height: 50px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); font: inherit; font-size: 17px; }
+.rc-form textarea { min-height: 150px; line-height: 1.6; resize: vertical; }
+.rc-form input::placeholder, .rc-form textarea::placeholder { color: var(--muted); opacity: .8; }
+.rc-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+button.rc-send { flex: none; display: block; width: 100%; margin: 22px 0 0; min-height: 52px; border-radius: 14px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 17px; font-weight: 700; }
+button.rc-send:disabled { opacity: .6; }
+.rc-fnote { margin: 10px 0 0; text-align: center; color: var(--muted); font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) { .rc-chev { transition: none; } }

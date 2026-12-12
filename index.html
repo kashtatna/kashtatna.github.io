@@ -39,6 +39,7 @@
 <script src="sync.js?v=3"></script>
 <script src="pts-group.js?v=2"></script>
 <link rel="stylesheet" href="home/app.css?v=29">
+<link rel="stylesheet" href="home/recipes.css?v=1">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -75,7 +76,7 @@
   body.inner header { padding: 4px 0 8px; }
   body.inner .kby { text-align: center; margin: -6px 0 10px; }
   /* An inner page's name is in the top bar; its own heading is for screen readers' labels only. */
-  #prTitle, #moTitle, #cmpTitle, #adhkarTitle { display: none; }
+  #prTitle, #moTitle, #cmpTitle, #adhkarTitle, #rcTitle { display: none; }
   /* The same for the tabs: their name is the big title in the top bar; «كشتاتي» too, with no kashta open. */
   #viewCalc > div:first-child, #viewWeather > div:first-child, #viewLinks > div:first-child, #myTitle { display: none; }
   h1.blank { visibility: hidden; }
@@ -750,7 +751,8 @@
   body.loading .loader { opacity: 1; visibility: visible; transition: opacity .2s ease; }
   body.loading[data-view="calculator"] .loader, body.loading[data-view="links"] .loader,
   body.loading[data-view="weather"] .loader, body.loading[data-view="main"] .loader,
-  body.loading[data-view="adhkar"] .loader, body.loading[data-view="compass"] .loader, body.loading[data-view="prayers"] .loader, body.loading[data-view="moon"] .loader { opacity: 0; visibility: hidden; }
+  body.loading[data-view="adhkar"] .loader, body.loading[data-view="compass"] .loader, body.loading[data-view="prayers"] .loader, body.loading[data-view="moon"] .loader,
+  body.loading[data-view="recipes"] .loader { opacity: 0; visibility: hidden; }
   .loader .gear { display: block; width: 60px; height: 60px; color: var(--accent); animation: gear-turn 1.6s linear infinite; }
   @keyframes gear-turn { to { transform: rotate(360deg); } }
   body.loading #viewHome, body.loading #viewItems, body.loading #nameCard { visibility: hidden; }
@@ -1322,6 +1324,15 @@
         <span class="lk-go">فتح<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></span>
       </button>
     </div>
+    <!-- «الطبخات»: recipes for the kashta, an inner page like the calculator (home/recipes.js; Abdullah, 12 Dec 2026). -->
+    <div class="card">
+      <button type="button" class="lk-main lk-btn" id="lkRecipes">
+        <span class="lk-text">
+          <strong>الطبخات</strong>
+        </span>
+        <span class="lk-go">فتح<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></span>
+      </button>
+    </div>
     <div class="card">
       <a class="lk-main" href="plan.html">
         <span class="lk-text">
@@ -1427,6 +1438,11 @@
         <span class="lk-go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>تنزيل</span>
       </a>
     </div>
+  </section>
+
+  <section id="viewRecipes" class="recipes" hidden aria-labelledby="rcTitle" data-view="recipes">
+    <h2 id="rcTitle">الطبخات</h2>
+    <div id="rcRoot"></div>
   </section>
   <div data-appver></div>
 </div>
@@ -3372,16 +3388,18 @@
     $("viewMoon").hidden = key !== "moon";
     viewCalc.hidden = key !== "calculator";
     viewLinks.hidden = key !== "links";
+    $("viewRecipes").hidden = key !== "recipes";
     viewWeather.hidden = key !== "weather";
-    var tab = /^(adhkar|compass|prayers|moon)$/.test(key) ? "main" : key === "calculator" ? "links" : key;
+    var tab = /^(adhkar|compass|prayers|moon)$/.test(key) ? "main" : /^(calculator|recipes)$/.test(key) ? "links" : key;
     Array.prototype.forEach.call(document.querySelectorAll("[data-tab]"), function (t) {
       t.setAttribute("aria-current", t.getAttribute("data-tab") === tab ? "page" : "false");
     });
     /* With no kashta open, Back to this page comes back to «كشتاتي» if that is where he was. */
-    if (!GAS && !CODE && !/^(adhkar|compass|prayers|moon|calculator)$/.test(key)) {
+    if (!GAS && !CODE && !/^(adhkar|compass|prayers|moon|calculator|recipes)$/.test(key)) {
       var st = window.history.state || {}, list = key === "items";
       if (!!st.list !== list) { try { window.history.replaceState(list ? { k: "", list: 1 } : { k: "" }, "", window.location.href); } catch (e) {} }
     }
+    if (window.Recipes) window.Recipes.shown(key === "recipes");
     showKashtaHead();
     weatherShown(key === "weather");
     if (window.HomeApp) window.HomeApp.shown(key === "main");
@@ -3428,13 +3446,23 @@
     if (!GAS && !(window.history.state && window.history.state.calculator)) { try { window.history.pushState({ k: CODE, calculator: 1 }, "", window.location.href); } catch (e) {} }
     window.scrollTo(0, 0);
   });
-  window.addEventListener("popstate", function (e) {
-    if (document.body.getAttribute("data-view") === "calculator" && !(e.state && e.state.calculator)) showView("links");
+  /* «الطبخات» (home/recipes.js): the same kind of inner page. Its form («اقترح طبخة») is one more
+     step inside it (rcForm), which the page itself closes on Back. */
+  $("lkRecipes").addEventListener("click", function () {
+    showView("recipes");
+    if (!GAS && !(window.history.state && window.history.state.recipes)) { try { window.history.pushState({ k: CODE, recipes: 1 }, "", window.location.href); } catch (e) {} }
+    window.scrollTo(0, 0);
   });
-  /* Leaving it by the bar takes its own step out of Back. */
+  window.addEventListener("popstate", function (e) {
+    var v = document.body.getAttribute("data-view");
+    if (v === "calculator" && !(e.state && e.state.calculator)) showView("links");
+    if (v === "recipes" && !(e.state && e.state.recipes)) showView("links");
+  });
+  /* Leaving it by the bar takes its own steps out of Back. */
   document.querySelector(".tabbar").addEventListener("click", function () {
-    var st = window.history.state;
-    if (document.body.getAttribute("data-view") === "calculator" && st && st.calculator) window.history.back();
+    var st = window.history.state, v = document.body.getAttribute("data-view");
+    if (v === "calculator" && st && st.calculator) window.history.back();
+    if (v === "recipes" && st && st.recipes) window.history.go(st.rcForm ? -2 : -1);
   }, true);
 
   var PANE_KEY = "kashta-group-pane";
@@ -3554,8 +3582,8 @@
   }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) showKashtaHead(); });
   /* The inner pages of the main page, and where their names are. */
-  var INNER = /^(adhkar|compass|prayers|moon|calculator)$/;
-  var INNER_TITLE = { adhkar: "adhkarTitle", compass: "cmpTitle", prayers: "prTitle", moon: "moTitle", calculator: "calcTitle" };
+  var INNER = /^(adhkar|compass|prayers|moon|calculator|recipes)$/;
+  var INNER_TITLE = { adhkar: "adhkarTitle", compass: "cmpTitle", prayers: "prTitle", moon: "moTitle", calculator: "calcTitle", recipes: "rcTitle" };
   var TAB_TITLE = { weather: "weatherTitle", links: "linksTitle" };
   function showKashtaHead() {
     var view = document.body.getAttribute("data-view") || "", sub = INNER.test(view);
@@ -4193,7 +4221,7 @@
   $("backHome").addEventListener("click", function () {
     var view = document.body.getAttribute("data-view") || "", st = window.history.state;
     if (PICKING) leavePick();
-    else if (INNER.test(view)) { if (st && st[view]) window.history.back(); else showView(view === "calculator" ? "links" : "main"); }
+    else if (INNER.test(view)) { if (st && st[view]) window.history.back(); else showView(/^(calculator|recipes)$/.test(view) ? "links" : "main"); }
     else openList(true);
   });
 
@@ -4248,6 +4276,16 @@
     },
     show: showView,
     toast: toast,
+    /* For «الطبخات» (home/recipes.js): the top bar again after its title changed, a call to the
+       sheet, the kashtas on this phone ({code, name, by}), and a fresh look at the open kashta. */
+    head: showKashtaHead,
+    call: function (fn, args) { return call(fn, args); },
+    kashtas: function () {
+      var codes = myCodes() || [];
+      if (!codes.length && !ME) return Promise.resolve([]);
+      return call("myKashtas", [codes, false, ME]).then(function (res) { return res && Array.isArray(res.list) ? res.list : []; });
+    },
+    refresh: function (code) { if (code && code === CODE) refresh(); },
     /* The weather tab on his location, at «الحين» or «الليلة». */
     weather: function (pt, quick) {
       showView("weather");
@@ -4290,7 +4328,7 @@
     var v = keepView;
     keepView = null;
     if (!v || v === document.body.getAttribute("data-view")) return;
-    if (/^(main|items|weather|calculator|links)$/.test(v)) showView(v);
+    if (/^(main|items|weather|calculator|links|recipes)$/.test(v)) showView(v);
     else if (window.HomeApp && window.HomeApp.reopen) window.HomeApp.reopen(v);   /* the adhkar, the compass, the prayers, the moon */
   }
   /* The first view takes over the gear the page opened with. */
@@ -4521,6 +4559,7 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=2" defer></script>
+<script src="home/recipes.js?v=1" defer></script>
 <script src="home/app.js?v=43" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
@@ -4707,6 +4746,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.42" defer></script>
+<script src="ver.js?v=2.43" defer></script>
 </body>
 </html>
