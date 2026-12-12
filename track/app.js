@@ -771,10 +771,8 @@
     }
     sheet({ title: "احفظ المسار", meta: distWord(pathLen(pts)) + "، " + timeWord(Date.now() - LIVE.start), input: "", placeholder: def,
       acts: [{ t: "احفظ", main: true, fn: function (name) {
-        var one = saveLive(name);
-        if (!one) return false;
+        if (!saveLive(name)) return false;
         endRec();
-        keepFile(one);
       } }, { t: "كمّل التسجيل" }, { t: "لا تحفظ", danger: true, fn: function () {
         sheet({ title: "أكيد ما تبي تحفظه؟", acts: [{ t: "لا تحفظ", danger: true, main: true, fn: endRec }, { t: "ارجع" }] });
         return false;
@@ -790,15 +788,9 @@
     toast("انحفظ المسار");
     return one;
   }
-  /* After every saved path, the offer to keep it on the phone as a file too (Abdullah, 9 Dec
-     2026): in the phone's Files, it stays even if the browser's data goes. (A tap is needed: the
-     phone's share sheet opens only from one.) */
-  function keepFile(tr) {
-    setTimeout(function () {
-      sheet({ title: "نزّل المسار على تلفونك؟", meta: "ينحفظ ملف المسار في ملفات التلفون، ويبقى عندك حتى لو انمسحت بيانات الموقع.",
-        acts: [{ t: "نزّل الملف", main: true, fn: function () { shareTrack(tr); } }, { t: "بعدين" }] });
-    }, 450);
-  }
+  /* No offer to download the file after saving (Abdullah, 12 Dec 2026: «ما ابيها»). The file is
+     still there for whoever wants it: a saved path's «شارك المسار» → «ارسل ملف المسار», and
+     «نزّل نسخة من كل شي» under «الملفات». */
   function endRec() {
     LIVE = null;
     if (!GO) stopHeading();
@@ -989,7 +981,7 @@
       var def = dateName(LIVE.start);
       sheet({ title: arrived ? "وصلت، تحفظ المسار؟" : "تحفظ المسار اللي مشيته؟", meta: distWord(pathLen(LIVE.pts)) + "، " + timeWord(Date.now() - LIVE.start),
         input: "", placeholder: def, acts: [
-          { t: "احفظ المسار", main: true, fn: function (name) { var one = saveLive(name); if (!one) return false; endRec(); stopGo(); paintLists(); keepFile(one); } },
+          { t: "احفظ المسار", main: true, fn: function (name) { if (!saveLive(name)) return false; endRec(); stopGo(); paintLists(); } },
           { t: "لا تحفظ", fn: function () { endRec(); stopGo(); } },
           { t: arrived ? "كمّل" : "ارجع" }] });
       return;
