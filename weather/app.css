@@ -269,11 +269,17 @@
     padding: 4px 16px; min-height: 40px; font-weight: 600; }
   .wx .wt-note { margin: 6px 0 2px; font-size: 12px; color: var(--muted); }
   .wx .wt-empty { margin: 12px 0 0; font-size: 15px; color: var(--muted); }
-  .wx .wt-row { position: relative; border-radius: 14px; padding: 9px 12px 10px; margin-top: 8px; border: 1.5px solid transparent; cursor: pointer; }
-  .wx .wt-row:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .wx .wt-row { position: relative; border-radius: 14px; padding: 9px 12px 10px; margin-top: 8px; border: 1.5px solid transparent; cursor: pointer;
+    scroll-margin: 12px 0 calc(84px + env(safe-area-inset-bottom)); }   /* an opened row clears the main page's tab bar */
+  .wx .wt-hit { border-radius: 10px; }
+  .wx .wt-hit:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; }
+  @supports selector(:has(*)) {
+    .wx .wt-hit:focus-visible { outline: none; }
+    .wx .wt-row:has(> .wt-hit:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+  }
   .wx .wt-row.l0 { background: var(--l0-bg); } .wx .wt-row.l1 { background: var(--l1-bg); } .wx .wt-row.l2 { background: var(--l2-bg); }
   .wx .wt-row.l3 { background: var(--l3-bg); } .wx .wt-row.l4 { background: var(--l4-bg); }
-  .wx .wt-row.lg { background: color-mix(in srgb, var(--bg) 70%, var(--surface)); border-color: var(--line); cursor: default; }
+  .wx .wt-row.lg { background: color-mix(in srgb, var(--bg) 70%, var(--surface)); border-color: var(--line); }
   .wx .wt-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-inline-end: 26px; }
   .wx .wt-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wx .wt-city { font-size: 17px; font-weight: 700; }
@@ -308,7 +314,7 @@
   .wx .wt-dim[hidden], .wx .wt-sheet[hidden] { display: none; }
   .wx .wt-grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 10px; }
   .wx .wt-sheet h3 { font-size: 20px; margin: 4px 0 6px; text-align: center; }
-  .wx .wt-lbl { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+  .wx .wt-lbl { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; font-weight: 600; min-height: 0; padding: 0; cursor: default; }
   .wx .wt-two { display: flex; gap: 10px; }
   .wx .wt-two > div { flex: 1; min-width: 0; }
   .wx .wt-two input { width: 100%; min-width: 0; min-height: 48px; font: inherit; font-size: 17px; padding: 4px 10px; border-radius: 10px;
@@ -321,6 +327,12 @@
   .wx .wt-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
   .wx button.wt-chip { border-radius: 999px; min-height: 38px; padding: 4px 14px; }
   .wx button.wt-cancel { display: block; margin: 14px auto 0; font-size: 15px; min-height: 36px; }
+  /* A row's own days, opened under it by a tap (Abdullah, 12 Dec 2026). */
+  .wx .wt-ed { cursor: default; margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); }
+  .wx .wt-ed .wt-lbl, .wx .wt-ed .wt-dw { color: color-mix(in srgb, var(--ink) 75%, transparent); }
+  .wx .wt-ed .wt-err { color: var(--l4-ink); font-weight: 600; }
+  .wx .wt-ed button.wt-main { margin-top: 12px; min-height: 48px; }
+  .wx button.wt-full { display: block; margin: 6px auto 0; font-size: 15px; min-height: 40px; }
 
   /* On the main page, its own rules for buttons and .strip must not leak in. */
   .wx button { flex: none; }

@@ -845,6 +845,32 @@
       }
       return moved;
     }
+    /* Changing the days of a row (Abdullah, 12 Dec 2026: «اذا ابي اعدل تواريخ التوقع لمنطقة معينة
+       ليش ما اقدر؟»): a tap on any row opens «من» and «لين» under it with its days, and «احفظ»
+       keeps the new days and rates them at once; a second tap on the row closes it. Opening it
+       counts as seeing the row, so «تغيّر» goes as before. The whole forecast on top, which the tap
+       used to open, is the link under «احفظ». */
+    var wEd = null;   /* { id, from, to, err }: the open row and what is in its boxes */
+    function wEditor(w) {
+      var minFrom = w.from < S.today ? w.from : S.today;
+      function box(id, lab, v, min) {
+        return '<div><label class="wt-lbl" for="wx-' + id + '">' + lab + '</label><input type="date" id="wx-' + id + '" value="' + esc(v) + '" min="' + min + '">' +
+          '<p class="wt-dw" id="wx-' + id + 'W">' + esc(wDay(v)) + "</p></div>";
+      }
+      return '<div class="wt-ed" id="wx-wEd">' +
+        '<div class="wt-two">' + box("wEFrom", "من", wEd.from, minFrom) + box("wETo", "لين", wEd.to, S.today) + "</div>" +
+        '<p class="wt-err" id="wx-wEErr" role="alert"' + (wEd.err ? "" : " hidden") + ">" + esc(wEd.err || "") + "</p>" +
+        '<button type="button" class="wt-main" id="wx-wESave">احفظ</button>' +
+        (wFar(w) ? "" : '<button type="button" class="linkish wt-full" id="wx-wEOpen">شوف التوقع بالتفصيل</button>') +
+        "</div>";
+    }
+    /* The day of a date box in words, whatever way the phone writes the date. */
+    function wDay(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? dateWord(v, true) : ""; }
+    function wRow(id) {
+      var rows = $("wList").querySelectorAll(".wt-row");
+      for (var i = 0; i < rows.length; i++) if (rows[i].getAttribute("data-id") === id) return rows[i];
+      return null;
+    }
     function renderWatch() {
       var before = WATCH.length;
       WATCH = WATCH.filter(function (w) { return !wOver(w); });
@@ -852,6 +878,13 @@
       WATCH.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
       $("wPlan").hidden = !planTrips().length;
       var list = $("wList");
+      if (wEd && !findWatch(wEd.id)) wEd = null;
+      /* A forecast that comes in while the days are open draws the list again: he stays where he was. */
+      var act = document.activeElement, back = null;
+      if (act && act !== list && list.contains(act)) {
+        var r = act.closest(".wt-row");
+        back = { id: act.id, row: r && r.getAttribute("data-id"), hit: act.classList.contains("wt-hit") };
+      }
       if (!WATCH.length) {
         list.innerHTML = '<p class="wt-empty">ما فيه شي تراقبه. اضغط «+ أضف» وحط المكان والأيام، ونقولك شلون الجو أول ما يوصله التوقع.</p>';
         return;
@@ -859,30 +892,42 @@
       list.innerHTML = WATCH.map(function (w) {
         /* Compact rows (Abdullah, 11 Dec 2026): name + word on one line, the dates under it small,
            then the nights as small pills with the day inside; «×» in the corner removes it. */
-        var head = '<div class="wt-top"><span class="wt-who"><span class="wt-city">' + esc(w.name) + "</span>";
-        var when = '<div class="wt-when">' + esc(wWhen(w)) + "</div>";
+        var cls = "lg", verd, chg = false, days = "", why = "";
         var del = '<button type="button" class="wt-del" data-del="' + esc(w.id) + '" aria-label="شيل ' + esc(w.name) + ' من المراقبة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg></button>';
+        var data = WD[wKey(w)];
         if (wFar(w)) {
           var reach = new Date(addDays(w.from, -W_NIGHTS) + "T00:00:00Z");
-          return '<div class="wt-row lg" data-id="' + esc(w.id) + '">' + del + head + '</span><span class="wt-verd">يوصلها التوقع ' + reach.getUTCDate() + " " + MONTHS[reach.getUTCMonth()] + "</span></div>" + when + "</div>";
-        }
-        var data = WD[wKey(w)];
-        if (!data) {
-          return '<div class="wt-row lg" data-id="' + esc(w.id) + '">' + del + head + '</span><span class="wt-verd">' + (WERR ? "ما وصلنا" : "نجيب…") + "</span></div>" + when +
-            (WERR ? '<p class="wt-why">ما قدرنا نجيب الجو. شيك على النت.</p>' : "") + "</div>";
-        }
-        var boxes = wBoxes(w, data), got = boxes.filter(function (bx) { return bx.x; });
-        var worst = got.slice().sort(function (p, q) { return q.x.level - p.x.level || p.x.score - q.x.score; })[0];
-        var lv = worst.x.level, chg = wChanged(w, wSig(boxes));
-        var why = lv >= 2 ? (boxes.length > 1 ? worst.label + ": " : "") + (worst.x.reasons[0] || "") : "";
-        return '<div class="wt-row l' + lv + '" data-id="' + esc(w.id) + '" role="button" tabindex="0" aria-label="' + esc(w.name + "، " + WX.LABELS[lv] + "، افتح التوقع") + '">' +
-          del + head + (chg ? '<span class="wt-chg">تغيّر</span>' : "") + "</span>" +
-          '<span class="wt-verd">' + WX.LABELS[lv] + "</span></div>" + when +
-          '<div class="wt-days">' + boxes.map(function (bx) {
+          verd = "يوصلها التوقع " + reach.getUTCDate() + " " + MONTHS[reach.getUTCMonth()];
+        } else if (!data) {
+          verd = WERR ? "ما وصلنا" : "نجيب…";
+          if (WERR) why = "ما قدرنا نجيب الجو. شيك على النت.";
+        } else {
+          var boxes = wBoxes(w, data), got = boxes.filter(function (bx) { return bx.x; });
+          var worst = got.slice().sort(function (p, q) { return q.x.level - p.x.level || p.x.score - q.x.score; })[0];
+          var lv = worst.x.level;
+          cls = "l" + lv;
+          verd = WX.LABELS[lv];
+          chg = wChanged(w, wSig(boxes));
+          why = lv >= 2 ? (boxes.length > 1 ? worst.label + ": " : "") + (worst.x.reasons[0] || "") : "";
+          days = '<div class="wt-days">' + boxes.map(function (bx) {
             return '<div class="wt-d wt-box ' + (bx.x ? "c" + bx.x.level : "cg") + '">' + (bx.cold ? COLD_MARK : "") + '<span class="wt-dl">' + esc(bx.label) + '</span><span class="wt-n">' + (bx.x ? out10(bx.x) : "؟") + "</span></div>";
-          }).join("") + "</div>" +
-          (why ? '<p class="wt-why">' + esc(why) + "</p>" : "") + "</div>";
+          }).join("") + "</div>";
+        }
+        var open = !!(wEd && wEd.id === w.id);
+        return '<div class="wt-row ' + cls + (open ? " open" : "") + '" data-id="' + esc(w.id) + '">' + del +
+          '<div class="wt-hit" role="button" tabindex="0" aria-expanded="' + open + '"' + (open ? ' aria-controls="wx-wEd"' : "") +
+          ' aria-label="' + esc(w.name + "، " + verd + "، " + wWhen(w) + "، عدّل الأيام") + '">' +
+          '<div class="wt-top"><span class="wt-who"><span class="wt-city">' + esc(w.name) + "</span>" + (chg ? '<span class="wt-chg">تغيّر</span>' : "") + "</span>" +
+          '<span class="wt-verd">' + esc(verd) + "</span></div>" +
+          '<div class="wt-when">' + esc(wWhen(w)) + "</div>" + days +
+          (why ? '<p class="wt-why">' + esc(why) + "</p>" : "") + "</div>" +
+          (open ? wEditor(w) : "") + "</div>";
       }).join("");
+      if (back) {
+        var el = back.id ? document.getElementById(back.id) : null, row = back.row ? wRow(back.row) : null;
+        if (!el && row) el = back.hit ? row.querySelector(".wt-hit") : null;
+        if (el) el.focus({ preventScroll: true });
+      }
     }
     /* One call for every place in range that has no forecast yet (or all of them on «حدّث»). */
     function loadWatch(all) {
@@ -1044,23 +1089,102 @@
       loadWatch();
       toast(n ? "أضفنا " + (n === 1 ? "مكان واحد" : n === 2 ? "مكانين" : n + " أماكن") + " من «" + t.name + "»." : "أماكن هالرحلة موجودة بالقائمة.");
     });
+    /* The days of a row: open under it, or closed again by a second tap. */
+    function toggleEdit(w) {
+      if (wEd && wEd.id === w.id) wEd = null;
+      else {
+        wEd = { id: w.id, from: w.from, to: w.to, err: "" };
+        var data = WD[wKey(w)];
+        if (data && !wFar(w)) { w.seen = wSig(wBoxes(w, data)); storeWatch(); }
+      }
+      renderWatch();
+      var row = wRow(w.id);
+      if (!row) return;
+      row.querySelector(".wt-hit").focus({ preventScroll: true });
+      if (wEd && row.scrollIntoView) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    function closeEdit() {
+      var id = wEd && wEd.id;
+      wEd = null;
+      renderWatch();
+      var row = id && wRow(id);
+      if (row) row.querySelector(".wt-hit").focus({ preventScroll: true });
+    }
+    function edErr(t) {
+      if (wEd) wEd.err = t;
+      var p = $("wEErr");
+      if (p) { p.textContent = t; p.hidden = !t; }
+    }
+    /* «احفظ»: the same checks as adding one; the row takes its new days and is rated again at
+       once from the forecast already here (a place that only now comes in range is fetched). */
+    function saveEdit() {
+      var w = wEd && findWatch(wEd.id);
+      if (!w) return;
+      var from = $("wEFrom").value, to = $("wETo").value;
+      if (!from || !to) return edErr("اختار «من» و«لين».");
+      if (to <= from) return edErr("«لين» لازم يكون بعد «من» بيوم على الأقل.");
+      if (wOver({ to: to })) return edErr("هالأيام راحت.");
+      if (daysBetween(from, to) > W_NIGHTS) return edErr("أطول شي أسبوعين.");
+      var twin = WATCH.some(function (o) { return o !== w && o.lat === w.lat && o.lon === w.lon && o.from === from && o.to === to; });
+      if (twin) return edErr("هذي الأيام موجودة بالقائمة لنفس المكان.");
+      var moved = from !== w.from || to !== w.to;
+      wEd = null;
+      if (moved) { w.from = from; w.to = to; w.seen = null; storeWatch(); }
+      loadWatch();
+      var row = wRow(w.id);
+      if (row) {
+        row.querySelector(".wt-hit").focus({ preventScroll: true });
+        if (row.scrollIntoView) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      if (moved) toast("تم تعديل أيام " + w.name + ".");
+    }
     $("wList").addEventListener("click", function (e) {
       var d = e.target.closest("[data-del]");
       if (d) {
         var gone = findWatch(d.getAttribute("data-del"));
         WATCH = WATCH.filter(function (w) { return w !== gone; });
+        if (gone && wEd && wEd.id === gone.id) wEd = null;
         storeWatch();
         renderWatch();
         if (gone) toast("شلنا " + gone.name + " من المراقبة.");
         return;
       }
-      var row = e.target.closest(".wt-row[role=button]");
-      if (row) { var w = findWatch(row.getAttribute("data-id")); if (w) openWatch(w); }
+      if (e.target.closest("#wx-wESave")) { saveEdit(); return; }
+      if (e.target.closest("#wx-wEOpen")) {
+        var shown = wEd && findWatch(wEd.id);
+        wEd = null;
+        if (shown) openWatch(shown);
+        return;
+      }
+      if (e.target.closest(".wt-ed")) return;
+      var row = e.target.closest(".wt-row");
+      if (row) { var w = findWatch(row.getAttribute("data-id")); if (w) toggleEdit(w); }
     });
     $("wList").addEventListener("keydown", function (e) {
+      if (wEd && e.key === "Escape" && e.target.closest(".wt-ed")) { e.preventDefault(); closeEdit(); return; }
+      if (wEd && e.key === "Enter" && (e.target.id === "wx-wEFrom" || e.target.id === "wx-wETo")) { e.preventDefault(); saveEdit(); return; }
       if (e.key !== "Enter" && e.key !== " ") return;
-      var row = e.target.closest(".wt-row[role=button]");
-      if (row && e.target === row) { e.preventDefault(); var w = findWatch(row.getAttribute("data-id")); if (w) openWatch(w); }
+      var hit = e.target.closest(".wt-hit");
+      if (hit && e.target === hit) { e.preventDefault(); var w = findWatch(hit.parentNode.getAttribute("data-id")); if (w) toggleEdit(w); }
+    });
+    /* What is in the boxes stays if the list is drawn again; the day in words follows. When «من»
+       passes «لين», «لين» moves to keep the same number of nights. */
+    $("wList").addEventListener("input", function (e) {
+      if (!wEd || (e.target.id !== "wx-wEFrom" && e.target.id !== "wx-wETo")) return;
+      wEd[e.target.id === "wx-wEFrom" ? "from" : "to"] = e.target.value;
+      $(e.target.id.slice(3) + "W").textContent = wDay(e.target.value);
+    });
+    $("wList").addEventListener("change", function (e) {
+      if (!wEd || (e.target.id !== "wx-wEFrom" && e.target.id !== "wx-wETo")) return;
+      var w = findWatch(wEd.id), from = $("wEFrom"), to = $("wETo");
+      if (e.target === from && from.value && to.value <= from.value && w) {
+        to.value = addDays(from.value, Math.max(1, Math.min(W_NIGHTS, daysBetween(w.from, w.to))));
+      }
+      wEd.from = from.value;
+      wEd.to = to.value;
+      $("wEFromW").textContent = wDay(from.value);
+      $("wEToW").textContent = wDay(to.value);
+      edErr("");
     });
 
     /* ---------- start ---------- */
