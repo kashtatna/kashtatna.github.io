@@ -14,6 +14,7 @@
   function $(id) { return document.getElementById(id); }
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
 
   /* The adhkar tile (Abdullah reviewed the list on 8 Dec 2026). */
   var ADHKAR = true;
@@ -389,23 +390,22 @@
   }
   function paintWind(h) {
     if (!h || h.wind === null) {
+      mcSet("w", null);
       $("hmWindT").removeAttribute("data-l");
       $("hmWindV").textContent = "…";
       $("hmWindS").textContent = "";
       return;
     }
+    /* The direction is on the little compass (Abdullah, 12 Dec 2026: no «شمالي غربي» here). */
     var w = Math.round(h.wind), v = $("hmWindV");
     v.textContent = "";
     if (w < 2 || h.dir === null) v.textContent = "ساكن";
-    else {
-      v.appendChild(document.createTextNode(WX.dirName(h.dir) + " "));
-      v.appendChild(el("span", "nw", w + " كيلو"));
-    }
+    else v.appendChild(el("span", "nw", w + " كيلو"));
     $("hmWindS").textContent = h.gust !== null ? "الهبات لين " + Math.round(h.gust) : "";
     /* Green, yellow or red, by the weather page's own lines for wind and gusts. */
     var T = WX.T, g = h.gust === null ? 0 : h.gust;
     $("hmWindT").setAttribute("data-l", h.wind >= T.windRed || g >= T.gustRed ? "3" : h.wind > T.windYellow || g > T.gustYellow ? "2" : "0");
-    $("hmWindIc").style.transform = h.dir === null ? "" : "rotate(" + Math.round(h.dir + 180) + "deg)";
+    mcSet("w", w < 2 || h.dir === null ? null : norm(h.dir + 180));
   }
 
   /* ---------- prayer, qibla, sun and moon ---------- */
@@ -459,6 +459,11 @@
     var q = AD.Qibla(new AD.Coordinates(S.loc.lat, S.loc.lon));
     $("hmQiblaV").textContent = Math.round(q) + "°";
     $("hmQiblaS").textContent = dir8(q);
+    mcSet("q", q);
+    /* The sun's arrow: where it is, or (faint) where it will rise. */
+    var spos = SC.getPosition(now, S.loc.lat, S.loc.lon), srise = t.rise && now < t.rise ? t.rise : t.rise1;
+    if (spos.altitude > 0) mcSet("s", spos.azimuth, false);
+    else mcSet("s", srise ? SC.getPosition(srise, S.loc.lat, S.loc.lon).azimuth : null, true);
     /* The sun: its next rise or set, then the one after. */
     var sv, ss;
     if (t.rise && now < t.rise) { sv = "تشرق " + hm(nearestMin(t.rise)); ss = t.set ? "تغرب " + hm(nearestMin(t.set)) : ""; }
@@ -637,6 +642,115 @@
       }, function () { C.state = "tap"; drawCompass(); });
     } else if (DO) listen();
     else { C.state = "none"; drawCompass(); }
+  }
+  /* ---------- the little compasses on the tiles ---------- */
+  /* Abdullah, 12 Dec 2026: the qibla, the sun and the wind tiles each carry a small compass that
+     turns with the phone, its red mark on north and its arrow on the qibla, the sun (faint at
+     where it will rise when it is down) or where the wind is going. The big page keeps the rest.
+     iPhone asks for leave once, from a tap: the strip «فعّل البوصلة» above the tiles; once given,
+     the strip never comes back, and on later opens the first touch anywhere asks again quietly
+     (Safari forgets between visits but does not ask him twice). Off the main page it stops. */
+  var MC = { heading: null, smooth: null, raf: 0, on: false, ev: "", az: {}, el: null, touchAsk: false, wait: 0 };
+  var MC_KEY = "kashta-cmp-ok";
+  function mcSvg(tip) {
+    var ticks = "";
+    for (var a = 0; a < 360; a += 45) {
+      var p1 = pos(a, 19.5), p2 = pos(a, a % 90 ? 18 : 16.5);
+      ticks += '<line class="tick" x1="' + p1[0] + '" y1="' + p1[1] + '" x2="' + p2[0] + '" y2="' + p2[1] + '"/>';
+    }
+    return '<g transform="translate(23 23)"><circle class="ring" r="21"/><g class="dial">' + ticks + '<path class="north" d="M0 -22.2l3 5h-6z"/></g>' +
+      '<g class="needle"><path class="arr" d="M0 10V-12"/><path class="arr" d="M-5 -7l5 -5 5 5"/>' + tip + '</g></g>';
+  }
+  function mcBuild() {
+    if (MC.el) return;
+    MC.el = {};
+    [["q", "mcQ", '<rect x="-3.5" y="-21.2" width="7" height="7" rx="1" class="kaaba"/>'],
+     ["s", "mcS", '<circle class="sun" cy="-17.8" r="4"/>'],
+     ["w", "mcW", ""]].forEach(function (x) {
+      var s = $(x[1]);
+      s.innerHTML = mcSvg(x[2]);
+      MC.el[x[0]] = { svg: s, dial: s.querySelector(".dial"), needle: s.querySelector(".needle") };
+    });
+  }
+  /* Where each arrow points, from north: called when the sky or the wind is painted. */
+  function mcSet(k, az, faint) {
+    mcBuild();
+    MC.az[k] = az;
+    var e = MC.el[k];
+    e.needle.style.visibility = az === null ? "hidden" : "";
+    e.svg.classList.toggle("faint", !!faint);
+    mcDraw();
+  }
+  function mcDraw() {
+    if (!MC.el) return;
+    var hd = MC.smooth === null ? 0 : MC.smooth;
+    ["q", "s", "w"].forEach(function (k) {
+      var e = MC.el[k], az = MC.az[k];
+      e.dial.setAttribute("transform", "rotate(" + (-hd).toFixed(1) + ")");
+      if (az !== null && az !== undefined) e.needle.setAttribute("transform", "rotate(" + norm(az - hd).toFixed(1) + ")");
+    });
+  }
+  function mcOrient(e) {
+    var h = null;
+    if (typeof e.webkitCompassHeading === "number" && e.webkitCompassHeading >= 0) h = e.webkitCompassHeading;
+    else if (e.absolute && e.alpha !== null) h = 360 - e.alpha;
+    if (h === null) return;
+    var so = (window.screen.orientation && window.screen.orientation.angle) || window.orientation || 0;
+    MC.heading = norm(h + so);
+    $("cmpPill").hidden = true;
+    if (!MC.raf) MC.raf = window.requestAnimationFrame(mcFrame);
+  }
+  function mcFrame() {
+    MC.raf = 0;
+    if (MC.heading === null) return;
+    MC.smooth = MC.smooth === null ? MC.heading : norm(MC.smooth + turn(MC.heading - MC.smooth) * 0.2);
+    mcDraw();
+    if (Math.abs(turn(MC.heading - MC.smooth)) > 0.2) MC.raf = window.requestAnimationFrame(mcFrame);
+  }
+  function mcNeedsAsk() {
+    var DO = window.DeviceOrientationEvent;
+    return !!(DO && typeof DO.requestPermission === "function");
+  }
+  function mcListen() {
+    if (MC.on || !window.DeviceOrientationEvent) return;
+    MC.on = true;
+    MC.ev = "ondeviceorientationabsolute" in window ? "deviceorientationabsolute" : "deviceorientation";
+    window.addEventListener(MC.ev, mcOrient);
+  }
+  function mcStop() {
+    if (MC.on) window.removeEventListener(MC.ev, mcOrient);
+    MC.on = false;
+    MC.heading = MC.smooth = null;
+    if (MC.raf) window.cancelAnimationFrame(MC.raf);
+    MC.raf = 0;
+    mcDraw();
+  }
+  function mcAsk(quiet) {
+    var p;
+    try { p = window.DeviceOrientationEvent.requestPermission(); } catch (e) { p = Promise.reject(e); }
+    return p.then(function (r) {
+      if (r !== "granted") { if (!quiet) lsDel(MC_KEY); return; }
+      lsSet(MC_KEY, "1");
+      $("cmpPill").hidden = true;
+    }, function () {});
+  }
+  function mcTouch() {
+    document.removeEventListener("click", mcTouch, true);
+    MC.touchAsk = false;
+    if (MC.heading === null && lsGet(MC_KEY)) mcAsk(true);
+  }
+  /* The main page shown or hidden (or the app put away). It listens first; only a phone that
+     says nothing in a second and has to ask (iPhone) gets the strip, or, once he gave leave
+     before, a quiet ask on his next touch. */
+  function mcShown(on) {
+    clearTimeout(MC.wait);
+    if (!on) { mcStop(); return; }
+    mcListen();
+    MC.wait = setTimeout(function () {
+      if (MC.heading !== null || !MC.on || !mcNeedsAsk()) return;
+      if (!lsGet(MC_KEY)) { $("cmpPill").hidden = false; return; }
+      if (!MC.touchAsk) { MC.touchAsk = true; document.addEventListener("click", mcTouch, true); }
+    }, 1000);
   }
   /* One compass each: the qibla, the wind or the sun, from the tile he tapped. */
   var TITLES = { qibla: "القبلة", wind: "الهوا", sun: "الشمس", moon: "القمر" };
@@ -1129,6 +1243,7 @@
      here, so a friend opening a kashta's link is not asked for it. */
   function shown(on) {
     S.shown = on;
+    mcShown(on && !document.hidden);
     if (!on) return;
     S.minute = -1;
     tick();
@@ -1194,6 +1309,8 @@
     });
     Array.prototype.forEach.call(document.querySelectorAll(".cmp-open"), function (b) { b.addEventListener("click", openCompass); });
     $("cmpStart").addEventListener("click", startCompass);
+    $("cmpPill").addEventListener("click", function () { mcAsk(false); });
+    document.addEventListener("visibilitychange", function () { mcShown(S.shown && !document.hidden); });
     $("cmpCam").addEventListener("click", openCam);
     $("scClose").addEventListener("click", closeCam);
     window.addEventListener("popstate", function (e) { if (!$("sunCam").hidden && !(e.state && e.state.cam)) stopCam(); });

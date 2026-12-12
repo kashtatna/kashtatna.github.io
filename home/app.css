@@ -95,7 +95,6 @@ button.hm-rate { flex: none; display: flex; align-items: center; justify-content
 .tile .k { padding-inline-end: 36px; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.5; }
 .tile .v { margin-top: 4px; font-size: 20px; font-weight: 700; line-height: 1.35; }
 .tile .s { margin-top: auto; padding-top: 6px; color: var(--muted); font-size: 15px; line-height: 1.5; }
-#hmWindIc { transition: transform .4s ease; }
 .tile .ic { position: absolute; top: 11px; inset-inline-end: 11px; width: 30px; height: 30px; color: var(--accent); }
 .tile .nw { white-space: nowrap; }
 .tile .v[dir="ltr"] { text-align: right; }
@@ -242,3 +241,20 @@ body.cam-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .hm-where[aria-busy="true"] svg:not(.hm-chev) { animation: none; }
 }
+
+/* The little compasses on the qibla, sun and wind tiles (12 Dec 2026). The words keep clear of
+   them: a long value goes to a second line instead of running under the dial. */
+.tile .ic.mc { top: 9px; inset-inline-end: 9px; width: 46px; height: 46px; }
+.tile.has-mc .k, .tile.has-mc .v { padding-inline-end: 52px; }
+.mc .ring { fill: none; stroke: var(--line); stroke-width: 1.6; }
+.mc .tick { stroke: var(--muted); stroke-width: 1.2; opacity: .6; }
+.mc .north { fill: #D32F2F; }
+.mc .arr { fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.mc .sun { fill: #F4B740; }
+.mc.faint .needle { opacity: .4; }
+.cmp-pill { flex: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 0; margin: 0;
+  padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 14px; background: var(--accent-soft);
+  color: var(--ink); font: inherit; font-size: 15px; text-align: start; cursor: pointer; }
+.cmp-pill[hidden] { display: none; }
+.cmp-pill b { margin-inline-start: auto; padding: 6px 14px; border-radius: 999px; background: var(--accent);
+  color: var(--on-accent); font-size: 15px; font-weight: 600; white-space: nowrap; }

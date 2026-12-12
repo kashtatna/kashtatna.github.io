@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="site.css?v=3">
 <script src="sync.js?v=3"></script>
 <script src="pts-group.js?v=2"></script>
-<link rel="stylesheet" href="home/app.css?v=28">
+<link rel="stylesheet" href="home/app.css?v=29">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -950,25 +950,26 @@
       <button type="button" class="hm-rate" id="hmNight" data-q="tonight"><span class="lbl">الليلة</span><span class="v">…</span></button>
       <p class="hm-severe" id="hmSevere" hidden></p>
     </section>
+    <button type="button" class="cmp-pill" id="cmpPill" hidden><span>خل البوصلات تلف مع تلفونك</span><b>فعّل البوصلة</b></button>
     <div class="hm-grid">
       <button type="button" class="card tile" id="hmPrayerT">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c2.5 2 4 3.8 4 6H8c0-2.2 1.5-4 4-6z"/><path d="M6 21V11h12v10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/><path d="M3 21h18"/></svg>
         <span class="k">الصلاة الياية</span><span class="v" id="hmPrayerV">…</span><span class="s" id="hmPrayerS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
-      <button type="button" class="card tile cmp-open" id="hmQiblaT">
-        <svg class="ic" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="7" y="8" width="18" height="18" rx="2" class="kaaba"/><path d="M7 13.5h18" stroke="#C9A227" stroke-width="2"/></svg>
+      <button type="button" class="card tile cmp-open has-mc" id="hmQiblaT">
+        <svg class="ic mc" id="mcQ" viewBox="0 0 46 46" aria-hidden="true" focusable="false"></svg>
         <span class="k">القبلة</span><span class="v" dir="ltr" id="hmQiblaV">…</span><span class="s" id="hmQiblaS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
       <button type="button" class="card tile" id="hmRainN">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 15.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 8.6a3.5 3.5 0 0 0 0 6.9z"/><path d="M8.5 18.5l-1 2M12.5 18.5l-1 2M16.5 18.5l-1 2" stroke="#2B6CB0"/></svg>
         <span class="k">المطرة الياية</span><span class="v" id="hmRainNV">…</span><span class="s" id="hmRainNS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
-      <button type="button" class="card tile cmp-open" id="hmWindT">
-        <svg class="ic" id="hmWindIc" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="13" stroke-width="1.8"/><path d="M16 25V8" stroke-width="2.4"/><path d="M11.5 12.5 16 8l4.5 4.5" stroke-width="2.4"/></svg>
+      <button type="button" class="card tile cmp-open has-mc" id="hmWindT">
+        <svg class="ic mc" id="mcW" viewBox="0 0 46 46" aria-hidden="true" focusable="false"></svg>
         <span class="k">الهوا</span><span class="v" id="hmWindV">…</span><span class="s" id="hmWindS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
-      <button type="button" class="card tile cmp-open" id="hmSunT">
-        <svg class="ic" viewBox="0 0 32 32" fill="none" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4 23a12 12 0 0 1 24 0" stroke="var(--line)" stroke-width="1.8" stroke-dasharray="2 3"/><path d="M3 23h26" stroke="currentColor" stroke-width="1.8"/><circle cx="23.5" cy="15.5" r="3.6" fill="#F4B740"/></svg>
+      <button type="button" class="card tile cmp-open has-mc" id="hmSunT">
+        <svg class="ic mc" id="mcS" viewBox="0 0 46 46" aria-hidden="true" focusable="false"></svg>
         <span class="k">الشمس</span><span class="v" id="hmSunV">…</span><span class="s" id="hmSunS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
       <button type="button" class="card tile cmp-open" id="hmMoonT">
@@ -4520,7 +4521,7 @@
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=2" defer></script>
-<script src="home/app.js?v=42" defer></script>
+<script src="home/app.js?v=43" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */
@@ -4706,6 +4707,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.41" defer></script>
+<script src="ver.js?v=2.42" defer></script>
 </body>
 </html>
