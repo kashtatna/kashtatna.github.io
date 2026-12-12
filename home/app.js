@@ -321,15 +321,17 @@
   }
   /* «المطرة الياية» (Abdullah, 12 Dec 2026, in place of «أحسن ليلة هالأسبوع»): the first day in
      the next 16 with rain the models agree on. An hour counts when most of the models that cover it
-     (one, far ahead) give 0.1 ملم or more, and the chance, where the models give one, is 50 or more.
-     Shown as the day, then when in it and how much: «بالليل، خفيف». */
+     (one, far ahead) give 0.1 ملم or more, whatever the chance: light rain is said too (Abdullah,
+     12 Dec 2026: «حتى لو مطر خفيف اذكره بالمربع»). The chance used to have to be 50 or more, and the
+     light showers of Monday 14 Dec, which two of the three models had, came with about 30, so the
+     tile said «ما فيه مطر» while other sites showed rain. Rain only one of three models has still
+     does not count. Shown as the day, then when in it and how much: «بالليل، خفيف». */
   var rainNext = null;
   function rainHour(full, hours, i) {
     var h = hours[i];
-    if (h.chance !== null && h.chance !== undefined && h.chance < 50) return false;
     var ids = full.models ? Object.keys(full.models) : [];
     var hs = ids.map(function (id) { return full.models[id][i]; }).filter(function (x) { return x && x.rain !== null; });
-    if (!hs.length) return h.rain !== null && h.rain >= 0.1 && h.chance !== null && h.chance >= 50;
+    if (!hs.length) return h.rain !== null && h.rain >= 0.1;
     var wet = hs.filter(function (x) { return x.rain >= 0.1; }).length;
     return wet >= Math.min(2, hs.length) && wet * 2 > hs.length;
   }
