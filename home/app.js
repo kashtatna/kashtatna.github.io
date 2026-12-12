@@ -320,26 +320,46 @@
     v.className = d <= -3 ? "f-cold" : d >= 3 ? "f-hot" : "";
   }
   /* «المطرة الياية» (Abdullah, 12 Dec 2026, in place of «أحسن ليلة هالأسبوع»): the first day in
-     the next 16 with rain the models agree on. An hour counts when most of the models that cover it
-     (one, far ahead) give 0.1 ملم or more, whatever the chance: light rain is said too (Abdullah,
-     12 Dec 2026: «حتى لو مطر خفيف اذكره بالمربع»). The chance used to have to be 50 or more, and the
-     light showers of Monday 14 Dec, which two of the three models had, came with about 30, so the
-     tile said «ما فيه مطر» while other sites showed rain. Rain only one of three models has still
-     does not count. Shown as the day, then when in it and how much: «بالليل، خفيف». */
+     the next 16 with rain, light rain too (Abdullah, 12 Dec 2026: «حتى لو مطر خفيف اذكره بالمربع»).
+     A day counts when the models, on average, give it 0.2 ملم or more: each model's rain over the
+     day (from now, today) is added up, and the totals of the models that cover it are averaged.
+     Two earlier rules missed the light showers of Monday 14 Dec: a chance of 50 or more (it was about
+     30), then two models wet in the same hour (south of the city the European had them after
+     midnight and the German in the morning, the American none). Light showers come at different
+     hours in each model, so the day is what they are compared on.
+     Shown as the day, then when in it and how much: «بالليل، خفيف». The day is named, with its date
+     from a week ahead, so it is not taken for this week's (Abdullah, 12 Dec 2026). */
   var rainNext = null;
-  function rainHour(full, hours, i) {
-    var h = hours[i];
-    var ids = full.models ? Object.keys(full.models) : [];
-    var hs = ids.map(function (id) { return full.models[id][i]; }).filter(function (x) { return x && x.rain !== null; });
-    if (!hs.length) return h.rain !== null && h.rain >= 0.1;
-    var wet = hs.filter(function (x) { return x.rain >= 0.1; }).length;
-    return wet >= Math.min(2, hs.length) && wet * 2 > hs.length;
+  var RAIN_DAY = 0.2;
+  /* One day's rain, hours a to b-1: the models' average total, and its hours (an hour with 0.1 ملم or
+     more in any model, or 0.05 on average; failing those, any rain at all). */
+  function rainDay(full, hours, a, b) {
+    var ms = full.models ? Object.keys(full.models).map(function (id) { return full.models[id]; }) : [];
+    var tots = [], wet = [], any = [];
+    ms.forEach(function (m) {
+      var t = 0, n = 0;
+      for (var j = a; j < b; j++) { var x = m[j]; if (x && x.rain !== null) { t += x.rain; n++; } }
+      if (n) tots.push(t);
+    });
+    var total = 0, j;
+    if (tots.length) total = tots.reduce(function (s, t) { return s + t; }, 0) / tots.length;
+    else for (j = a; j < b; j++) total += hours[j].rain || 0;
+    for (j = a; j < b; j++) {
+      var h = hours[j], r = h.rain || 0;
+      var one = ms.some(function (m) { var x = m[j]; return x && x.rain !== null && x.rain >= 0.1; });
+      if (one || r >= 0.05) wet.push(j);
+      else if (r >= 0.01) any.push(j);
+    }
+    return { total: total, hours: wet.length ? wet : any };
   }
   function rainWhen(hrs) {
-    /* Parts of the day by the Kuwait clock. */
-    var parts = [[0, 4, "آخر الليل"], [4, 11, "الصبح"], [11, 15, "الظهر"], [15, 18, "العصر"], [18, 24, "بالليل"]];
+    /* Parts of the day by the Kuwait clock; the last one is «لين الليل» after «من». */
+    var parts = [[0, 4, "آخر الليل", "آخر الليل"], [4, 11, "الصبح", "الصبح"], [11, 15, "الظهر", "الظهر"], [15, 18, "العصر", "العصر"], [18, 24, "بالليل", "الليل"]];
     var hit = parts.filter(function (p) { return hrs.some(function (x) { return x >= p[0] && x < p[1]; }); });
-    if (hit.length >= 3) return "طول اليوم";
+    if (hit.length >= 4) return "طول اليوم";
+    /* Three parts: showers on and off, «من آخر الليل لين الظهر» («لين» stays with its part when the
+       line wraps in the tile). */
+    if (hit.length === 3) return "من " + hit[0][2] + " لين\u00a0" + hit[2][3].replace(/ /g, "\u00a0");
     return hit.map(function (p) { return p[2]; }).join(" و");
   }
   function paintRain(hours, kn) {
@@ -348,25 +368,23 @@
     if (!hours || !S.wx || !S.wx.full) { v.textContent = "…"; sm.textContent = ""; return; }
     var full = S.wx.full, i0 = indexOf(hours, hourKey(kn));
     if (i0 < 0) { v.textContent = "…"; sm.textContent = ""; return; }
-    var day0 = hours[i0].time.slice(0, 10), found = null;
-    for (var i = i0; i < hours.length; i++) {
-      if (!rainHour(full, hours, i)) continue;
-      found = hours[i].time.slice(0, 10);
-      break;
+    var day0 = hours[i0].time.slice(0, 10), found = null, day = null;
+    for (var a = i0; a < hours.length && !found; ) {
+      var iso = hours[a].time.slice(0, 10), b = a;
+      while (b < hours.length && hours[b].time.slice(0, 10) === iso) b++;
+      var r = rainDay(full, hours, a, b);
+      if (r.total >= RAIN_DAY && r.hours.length) { found = r; day = iso; }
+      a = b;
     }
     if (!found) { v.textContent = "ما فيه مطر"; sm.textContent = "بالأسبوعين القادمين"; return; }
-    var idx = [];
-    for (var j = i0; j < hours.length && hours[j].time.slice(0, 10) <= found; j++) {
-      if (hours[j].time.slice(0, 10) === found && rainHour(full, hours, j)) idx.push(j);
-    }
-    var sum = 0, top = 0;
-    idx.forEach(function (j) { var r = hours[j].rain || 0; sum += r; top = Math.max(top, r); });
+    var idx = found.hours, sum = found.total, top = 0;
+    idx.forEach(function (j) { top = Math.max(top, hours[j].rain || 0); });
     var amount = top >= WX.T.torrent || sum >= 10 ? "غزير" : sum >= 3 ? "متوسط" : "خفيف";
-    var d = Math.round((Date.parse(found + "T00:00:00Z") - Date.parse(day0 + "T00:00:00Z")) / 864e5);
+    var d = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(day0 + "T00:00:00Z")) / 864e5);
     var hrs = idx.map(function (j) { return +hours[j].time.slice(11, 13); });
     var first = hrs[0], last = hrs[hrs.length - 1];
     rainNext = { day: d, from: first, toDay: last + 1 > 23 ? 1 : 0, to: last + 1 > 23 ? 0 : last + 1 };
-    v.textContent = d === 0 ? (idx[0] === i0 ? "الحين" : "اليوم") : d === 1 ? "باجر" : WX.dayName(found);
+    v.textContent = d === 0 ? (idx[0] === i0 ? "الحين" : "اليوم") : d === 1 ? "باجر" : WX.dayName(day) + (d >= 7 ? " " + (+day.slice(8, 10)) : "");
     sm.textContent = rainWhen(hrs) + "، " + amount;
   }
   /* Today, by the calendar and by Umm al-Qura's. */
