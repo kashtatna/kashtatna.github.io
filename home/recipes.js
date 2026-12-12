@@ -3,7 +3,9 @@
    takes) that opens to its ingredients and steps. The site's own recipes are in recipes.json, so
    they open with no net. Friends can send a recipe («اقترح طبخة»); it reaches the sheet and shows
    here only once Abdullah ticks it there. «أضف مكوناتها لكشتة» puts what a kashta does not have
-   yet under a role named after the dish; what its list already has (salt, rice, spices…) is
+   yet inside the role for that meal (ريوق → «الريوق»; غدا وعشا and سويت → «الغدا والعشا»), each
+   item with the dish's name beside it («جميد سائل جاهز، علبتين (منسف)»); a kashta without that
+   role gets a role named after the dish. What its list already has (salt, rice, spices…) is
    left out. What a dish can do without is marked «اختياري» (o:1): it goes in only when he taps
    it. Every text is drawn as text, never as markup. */
 (function () {
@@ -63,17 +65,43 @@
     return true;
   }
   /* What the kashta has: every item on its list (an extra meal only when it is on), and its
-     «قائمة الجمعية». */
+     «قائمة الجمعية». An item a recipe put there carries the dish's name, «بصل (مموش لحم)»: that
+     name is left out, or «(بيض وطماط)» would look like egg and tomato are there already. */
+  var LABEL = /\s*\(([^()]+)\)\s*$/;
+  function dishKeys() {
+    var keys = {};
+    var mine = data && Array.isArray(data.list) ? data.list : [];
+    mine.concat(friends.map(friendRecipe)).forEach(function (r) {
+      if (r && r.n) keys[words(r.n).join(" ")] = true;
+    });
+    return keys;
+  }
   function kashtaNames(st) {
     var out = [], on = (st && st.shared && Array.isArray(st.shared.extras)) ? st.shared.extras : [];
+    var dishes = dishKeys();
+    var bare = function (x) {
+      var m = LABEL.exec(x);
+      return m && m.index > 0 && dishes[words(m[1]).join(" ")] ? x.slice(0, m.index) : x;
+    };
     (st && Array.isArray(st.catalog) ? st.catalog : []).forEach(function (s) {
       if (!s || !Array.isArray(s.items)) return;
       if (s.kind === "extra" && on.indexOf(s.name) < 0) return;
-      s.items.forEach(function (it) { if (it && it.name) out.push(String(it.name)); });
+      s.items.forEach(function (it) { if (it && it.name) out.push(bare(String(it.name))); });
     });
     var shop = st && st.list && Array.isArray(st.list.shop) ? st.list.shop : [];
-    shop.forEach(function (x) { if (x) out.push(String(x)); });
+    shop.forEach(function (x) { if (x) out.push(bare(String(x))); });
     return out;
+  }
+  /* The role for the recipe's meal on this kashta: the sheet's «الريوق» for breakfast, its
+     «الغدا والعشا» for lunch, dinner and sweets. None (taken off, or a kashta that started
+     empty): "", and the items go under a role named after the dish. */
+  var MEAL = { rq: /ريوق|فطور/, gh: /غدا|عشا/, sw: /غدا|عشا/ };
+  function mealRole(st, s) {
+    var re = MEAL[s], roles = (st && Array.isArray(st.catalog) ? st.catalog : []).filter(function (x) {
+      return x && x.kind === "role" && x.name && re && re.test(norm(x.name));
+    });
+    var hit = roles.filter(function (x) { return !x.added; })[0] || roles[0];
+    return hit ? String(hit.name) : "";
   }
   /* Splits a recipe's ingredients into what goes in, what the kashta has (with the item that
      has it), and what it can do without and the kashta does not have (in only when he taps it).
@@ -94,10 +122,13 @@
     });
     return { add: add, got: got, opt: opt };
   }
-  /* The item as it goes on the list: «صدور دجاج، 1 كيلو». */
-  function itemText(ing) {
-    var t = String(ing.n || "").replace(/›/g, "-");
-    if (ing.q && (t + "، " + ing.q).length <= 40) t += "، " + ing.q;
+  /* The item as it goes on the list: «صدور دجاج، 1 كيلو (مجبوس دجاج)». Inside a meal's role the
+     dish's name goes with it; a long one drops the amount first, then the name. */
+  function itemText(ing, dish) {
+    var t = String(ing.n || "").replace(/›/g, "-"), q = ing.q ? "، " + ing.q : "";
+    var d = dish ? " (" + String(dish).replace(/›/g, "-") + ")" : "";
+    var c = [t + q + d, t + d, t + q, t];
+    for (var i = 0; i < c.length; i++) if (c[i].length <= 40) return c[i];
     return t.slice(0, 40);
   }
   function count(n) { return n === 1 ? "غرض واحد" : n === 2 ? "غرضين" : n <= 10 ? n + " أغراض" : n + " غرض"; }
@@ -156,10 +187,12 @@
     friendsAsk = K().call("recipeList", []).then(function (res) {
       friendsAsk = null;
       var l = res && Array.isArray(res.list) ? res.list : [];
+      var was = JSON.stringify(friends);
       friends = l.slice(0, 200);
       friendsAt = Date.now();
       lsSet(FRIENDS_KEY, JSON.stringify({ at: friendsAt, list: friends }));
-      if (built && !formOn) render();
+      /* Drawn again only when they changed: a card he just opened stays open. */
+      if (built && !formOn && JSON.stringify(friends) !== was) render();
     }, function () { friendsAsk = null; });
   }
 
@@ -295,6 +328,12 @@
     Array.prototype.forEach.call(seg.children, function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-k") === sec ? "true" : "false");
     });
+    /* The cards he has open stay open when the list is drawn again. */
+    var open = {};
+    Array.prototype.forEach.call(list.querySelectorAll(".rc-card[open]"), function (d) {
+      var nm = d.querySelector(".rc-name");
+      open[d.getAttribute("data-id") + "|" + (nm ? nm.textContent : "")] = true;
+    });
     list.textContent = "";
     if (!data) {
       list.appendChild(el("p", "rc-wait", "نجيب الطبخات…"));
@@ -310,7 +349,11 @@
     }
     var mine = (Array.isArray(data.list) ? data.list : []).filter(function (r) { return r.s === sec; });
     var theirs = friends.map(friendRecipe).filter(function (r) { return r && r.s === sec; });
-    mine.concat(theirs).forEach(function (r) { list.appendChild(card(r)); });
+    mine.concat(theirs).forEach(function (r) {
+      var c = card(r);
+      if (open[r.id + "|" + r.n]) c.open = true;
+      list.appendChild(c);
+    });
     if (!list.firstChild) list.appendChild(el("p", "rc-wait", "ما فيه طبخات بهالقسم للحين."));
   }
 
@@ -434,6 +477,7 @@
         return;
       }
       a.res = sortOut(a.recipe, kashtaNames(st));
+      a.meal = mealRole(st, a.recipe.s);
       a.pick = a.res.opt.map(function () { return false; });
       sorted((st.kashta && st.kashta.name) || k.name || "", back);
     }, function () {
@@ -479,7 +523,10 @@
         b.appendChild(w);
       }
       chips(b, "موجود بالكشتة", "rc-have", have);
-      if (res.add.length || res.opt.length) line(b, "rc-where", "تنضاف تحت مسؤولية «" + a.recipe.n + "» بكشتة «" + name + "».");
+      if (res.add.length || res.opt.length) {
+        line(b, "rc-where", a.meal ? "تنضاف داخل مسؤولية «" + a.meal + "» بكشتة «" + name + "»، وجنبها اسم الطبخة."
+          : "تنضاف تحت مسؤولية «" + a.recipe.n + "» بكشتة «" + name + "».");
+      }
     }, [["", function () { if (n()) put(name, picked()); else closeAdd(); }, true]].concat(back, res.add.length ? [["إلغاء", closeAdd]] : []));
     go = sheet.querySelector(".sh-go");
     paint();
@@ -490,8 +537,9 @@
     a.busy = true;
     var go = sheet.querySelector(".sh-go");
     if (go) go.disabled = true;
-    var items = a.res.add.concat(extra || []).map(itemText);
-    K().call("recipeAdd", [a.k.code, a.recipe.n, items]).then(function (r) {
+    var dish = a.meal ? a.recipe.n : "";
+    var items = a.res.add.concat(extra || []).map(function (ing) { return itemText(ing, dish); });
+    K().call("recipeAdd", [a.k.code, a.recipe.n, items, a.meal || ""]).then(function (r) {
       a.busy = false;
       if (adding !== a) return;
       if (!r || r.ok === false) {
@@ -508,7 +556,7 @@
       if (K().refresh) K().refresh(a.k.code);
       step(title(), function (b) {
         line(b, "rc-sum", n ? "انضاف " + count(n) + " لكشتة «" + name + "»" : "كل مكوناتها موجودة بكشتة «" + name + "»");
-        if (n) line(b, "rc-where", "تحت مسؤولية «" + role + "»، واللي ياخذها تطلع له بقائمة الجمعية.");
+        if (n) line(b, "rc-where", (a.meal && role === a.meal ? "داخل" : "تحت") + " مسؤولية «" + role + "»، واللي ياخذها تطلع له بقائمة الجمعية.");
       }, [["افتح الكشتة", function () { var code = a.k.code; closeAdd(); K().open(code); }, true], ["تمام", closeAdd]]);
     }, function () {
       a.busy = false;
@@ -668,7 +716,9 @@
   window.Recipes = {
     shown: shown,
     /* For the tests: how a recipe's ingredients sort out against a kashta's list. */
-    sortOut: function (recipe, st) { return sortOut(recipe, kashtaNames(st)); }
+    sortOut: function (recipe, st) { return sortOut(recipe, kashtaNames(st)); },
+    meal: function (st, s) { return mealRole(st, s); },
+    item: function (ing, dish) { return itemText(ing, dish); }
   };
   if (document.body.getAttribute("data-view") === "recipes") shown(true);
 })();
