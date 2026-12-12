@@ -304,7 +304,7 @@
     var sev = $("hmSevere"), cold = WX.severeCold(part(a, b));
     sev.hidden = !cold;
     sev.textContent = cold ? "برد شديد الليلة، " + WX.SEVERE_TIP : "";
-    paintBest(hours, kn);
+    paintRain(hours, kn);
     paintWind(h);
     drawCompass();
   }
@@ -318,25 +318,53 @@
     v.textContent = a === null ? "" : String(a);
     v.className = d <= -3 ? "f-cold" : d >= 3 ? "f-hot" : "";
   }
-  /* «أحسن ليلة هالأسبوع»: tonight and the six nights after it, each from 5 المغرب (or now) to 2
-     الفجر, rated like the weather page; the best, and the earliest of equals. */
-  var best = null;
-  function paintBest(hours, kn) {
-    best = null;
-    var v = $("hmBestV"), sm = $("hmBestS");
+  /* «المطرة الياية» (Abdullah, 12 Dec 2026, in place of «أحسن ليلة هالأسبوع»): the first day in
+     the next 16 with rain the models agree on. An hour counts when most of the models that cover it
+     (one, far ahead) give 0.1 ملم or more, and the chance, where the models give one, is 50 or more.
+     Shown as the day, then when in it and how much: «بالليل، خفيف». */
+  var rainNext = null;
+  function rainHour(full, hours, i) {
+    var h = hours[i];
+    if (h.chance !== null && h.chance !== undefined && h.chance < 50) return false;
+    var ids = full.models ? Object.keys(full.models) : [];
+    var hs = ids.map(function (id) { return full.models[id][i]; }).filter(function (x) { return x && x.rain !== null; });
+    if (!hs.length) return h.rain !== null && h.rain >= 0.1 && h.chance !== null && h.chance >= 50;
+    var wet = hs.filter(function (x) { return x.rain >= 0.1; }).length;
+    return wet >= Math.min(2, hs.length) && wet * 2 > hs.length;
+  }
+  function rainWhen(hrs) {
+    /* Parts of the day by the Kuwait clock. */
+    var parts = [[0, 4, "آخر الليل"], [4, 11, "الصبح"], [11, 15, "الظهر"], [15, 18, "العصر"], [18, 24, "بالليل"]];
+    var hit = parts.filter(function (p) { return hrs.some(function (x) { return x >= p[0] && x < p[1]; }); });
+    if (hit.length >= 3) return "طول اليوم";
+    return hit.map(function (p) { return p[2]; }).join(" و");
+  }
+  function paintRain(hours, kn) {
+    rainNext = null;
+    var v = $("hmRainNV"), sm = $("hmRainNS");
     if (!hours || !S.wx || !S.wx.full) { v.textContent = "…"; sm.textContent = ""; return; }
-    var hr = kn.getUTCHours();
-    function at(d, hour) { return indexOf(hours, hourKey(new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + d, hour)))); }
-    for (var d = 0; d < 7; d++) {
-      var a = at(d, d === 0 ? Math.max(17, hr) : 17), b = at(d + 1, 2);
-      if (a < 0 || b < a) continue;
-      var o = judge(hours.slice(a, b + 1));
-      if (o && (!best || o.score > best.o.score)) best = { d: d, o: o };
+    var full = S.wx.full, i0 = indexOf(hours, hourKey(kn));
+    if (i0 < 0) { v.textContent = "…"; sm.textContent = ""; return; }
+    var day0 = hours[i0].time.slice(0, 10), found = null;
+    for (var i = i0; i < hours.length; i++) {
+      if (!rainHour(full, hours, i)) continue;
+      found = hours[i].time.slice(0, 10);
+      break;
     }
-    if (!best) { v.textContent = "…"; sm.textContent = ""; return; }
-    var iso = new Date(Date.UTC(kn.getUTCFullYear(), kn.getUTCMonth(), kn.getUTCDate() + best.d)).toISOString().slice(0, 10);
-    v.textContent = best.d === 0 ? "الليلة" : best.d === 1 ? "باجر" : WX.dayName(iso);
-    sm.textContent = WX.LABELS[best.o.level] + " " + out10(best.o) + "\u00a0من\u00a010";
+    if (!found) { v.textContent = "ما فيه مطر"; sm.textContent = "بالأسبوعين الياية"; return; }
+    var idx = [];
+    for (var j = i0; j < hours.length && hours[j].time.slice(0, 10) <= found; j++) {
+      if (hours[j].time.slice(0, 10) === found && rainHour(full, hours, j)) idx.push(j);
+    }
+    var sum = 0, top = 0;
+    idx.forEach(function (j) { var r = hours[j].rain || 0; sum += r; top = Math.max(top, r); });
+    var amount = top >= WX.T.torrent || sum >= 10 ? "غزير" : sum >= 3 ? "متوسط" : "خفيف";
+    var d = Math.round((Date.parse(found + "T00:00:00Z") - Date.parse(day0 + "T00:00:00Z")) / 864e5);
+    var hrs = idx.map(function (j) { return +hours[j].time.slice(11, 13); });
+    var first = hrs[0], last = hrs[hrs.length - 1];
+    rainNext = { day: d, from: first, toDay: last + 1 > 23 ? 1 : 0, to: last + 1 > 23 ? 0 : last + 1 };
+    v.textContent = d === 0 ? (idx[0] === i0 ? "الحين" : "اليوم") : d === 1 ? "باجر" : WX.dayName(found);
+    sm.textContent = rainWhen(hrs) + "، " + amount;
   }
   /* Today, by the calendar and by Umm al-Qura's. */
   function paintDate(now) {
@@ -1161,8 +1189,8 @@
     window.addEventListener("popstate", function (e) {
       if (document.body.getAttribute("data-view") === "prayers" && !(e.state && e.state.prayers)) K.show("main");
     });
-    $("hmBest").addEventListener("click", function () {
-      K.weather({ lat: S.loc.lat, lon: S.loc.lon, name: S.loc.none ? "" : S.loc.name, data: S.wx && S.wx.full ? S.wx.full : null }, best ? { day: best.d } : "tonight");
+    $("hmRainN").addEventListener("click", function () {
+      K.weather({ lat: S.loc.lat, lon: S.loc.lon, name: S.loc.none ? "" : S.loc.name, data: S.wx && S.wx.full ? S.wx.full : null }, rainNext ? rainNext : "tonight");
     });
     Array.prototype.forEach.call(document.querySelectorAll(".cmp-open"), function (b) { b.addEventListener("click", openCompass); });
     $("cmpStart").addEventListener("click", startCompass);
