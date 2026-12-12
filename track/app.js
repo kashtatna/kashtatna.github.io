@@ -155,6 +155,16 @@
   }
   var DIR8 = ["شمال", "شمال شرق", "شرق", "جنوب شرق", "جنوب", "جنوب غرب", "غرب", "شمال غرب"];
   function dir8(deg) { return DIR8[Math.round((((deg % 360) + 360) % 360) / 45) % 8]; }
+  function marksWord(n) { return n === 1 ? "موقع واحد" : n === 2 ? "موقعين" : n <= 10 ? n + " مواقع" : n + " موقع"; }
+  /* «اليوم 1:29 بالليل», «أمس 8:58 بالليل», «الخميس 6:43 العصر», older: «3 ديسمبر». */
+  function relWhen(t) {
+    var d = new Date(t), now = new Date(), day0 = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var back = Math.round((day0(now) - day0(d)) / 864e5), h = d.getHours(), m = d.getMinutes(), w;
+    var fmt = function (o) { try { return new Intl.DateTimeFormat("ar-u-nu-latn", o).format(d); } catch (e) { return d.toDateString(); } };
+    if (back < 0 || back > 6) return fmt({ day: "numeric", month: "long" });
+    w = back === 0 ? "اليوم" : back === 1 ? "أمس" : fmt({ weekday: "long" });
+    return w + " " + (h % 12 || 12) + ":" + (m < 10 ? "0" : "") + m + " " + (h < 4 ? "بالليل" : h < 6 ? "الفجر" : h < 12 ? "الصبح" : h < 15 ? "الظهر" : h < 18 ? "العصر" : "بالليل");
+  }
   function tracksWord(n) { return n === 1 ? "مسار واحد" : n === 2 ? "مسارين" : n <= 10 ? n + " مسارات" : n + " مسار"; }
   function r5(v) { return Math.round(v * 1e5) / 1e5; }
 
@@ -1561,13 +1571,15 @@
 
   /* ---------- the lists ---------- */
   var CHEV = '<svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>';
-  function row(name, meta, fn, icon) {
+  /* tight: one line, the name and beside it the number (km), no chevron. */
+  function row(name, meta, fn, icon, tight) {
     var li = el("li"), b = el("button"), s = el("span");
     b.type = "button";
     if (icon) b.insertAdjacentHTML("afterbegin", icon);
     s.appendChild(el("span", "n", name));
-    (Array.isArray(meta) ? meta : [meta]).forEach(function (t) { if (t) s.appendChild(el("span", "m", t)); });
-    b.appendChild(s); b.insertAdjacentHTML("beforeend", CHEV);
+    (Array.isArray(meta) ? meta : [meta]).forEach(function (t) { if (t) (tight ? b : s).appendChild(el("span", "m", t)); });
+    if (tight) b.insertBefore(s, b.querySelector(".m")); else b.appendChild(s);
+    if (!tight) b.insertAdjacentHTML("beforeend", CHEV);
     b.addEventListener("click", fn);
     li.appendChild(b);
     return li;
@@ -1577,16 +1589,18 @@
     var tl = $("trackList"), ml = $("markList");
     tl.textContent = ""; ml.textContent = "";
     tr.forEach(function (t) {
-      var when = t.imported ? "من ملف" : t.name === dateName(t.at) ? "" : dateName(t.at);
-      tl.appendChild(row(t.name, distWord(t.len || pathLen(t.pts)) + (when ? "، " + when : ""), function () { trackSheet(t.id); }, TRACK_IC));
+      tl.appendChild(row(t.name, distWord(t.len || pathLen(t.pts)), function () { trackSheet(t.id); }, TRACK_IC, true));
     });
+    var newest = mk[0];
     var here = G.fix && Date.now() - G.fix.t < 300000 ? G.fix.p : null;
     if (here) mk = mk.slice().sort(function (a, b) { return dist(here, [a.lat, a.lon]) - dist(here, [b.lat, b.lon]); });
     mk.forEach(function (m) {
-      /* When it was saved, then how far and which way from here. */
-      var meta = [m.name.indexOf(dateName(m.at)) >= 0 ? "" : dateName(m.at), here ? distWord(dist(here, [m.lat, m.lon])) + "، " + dir8(bearing(here, [m.lat, m.lon])) : ""];
-      ml.appendChild(row(m.name, meta, function () { markSheet(m.id); }, kic(m.kind || "pin")));
+      /* Beside the name: how far from here, when there is a fresh fix. */
+      ml.appendChild(row(m.name, here ? distWord(dist(here, [m.lat, m.lon])) : "", function () { markSheet(m.id); }, kic(m.kind || "pin"), true));
     });
+    /* The closed cards say how many, and the latest (or, for places, the nearest). */
+    $("trkFrom").textContent = tr.length ? tracksWord(tr.length) + "، آخرها " + relWhen(tr[0].at) : "";
+    $("mrkFrom").textContent = mk.length ? marksWord(mk.length) + (here ? "، أقربها «" + mk[0].name + "»" : "، آخرها «" + newest.name + "»") : "";
     $("tracksBox").hidden = !tr.length; $("marksBox").hidden = !mk.length;
     paintPts(here || lastHere());
   }
