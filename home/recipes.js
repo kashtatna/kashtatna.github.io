@@ -4,7 +4,8 @@
    they open with no net. Friends can send a recipe («اقترح طبخة»); it reaches the sheet and shows
    here only once Abdullah ticks it there. «أضف مكوناتها لكشتة» puts what a kashta does not have
    yet under a role named after the dish; what its list already has (salt, rice, spices…) is
-   left out. Every text is drawn as text, never as markup. */
+   left out. What a dish can do without is marked «اختياري» (o:1): it goes in only when he taps
+   it. Every text is drawn as text, never as markup. */
 (function () {
   "use strict";
   var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/[^/]*$/, "");
@@ -74,11 +75,12 @@
     shop.forEach(function (x) { if (x) out.push(String(x)); });
     return out;
   }
-  /* Splits a recipe's ingredients into what goes in and what the kashta has (with the item that
-     has it). Water and the like never go in. */
+  /* Splits a recipe's ingredients into what goes in, what the kashta has (with the item that
+     has it), and what it can do without and the kashta does not have (in only when he taps it).
+     Water and the like never go in. */
   function sortOut(recipe, names) {
     var have = names.map(function (n) { return { name: n, parts: parts(n) }; });
-    var add = [], got = [];
+    var add = [], got = [], opt = [];
     recipe.i.forEach(function (ing) {
       if (ing.x) return;
       var keys = parts(ing.n).concat((ing.k || []).map(words).filter(function (w) { return w.length; }));
@@ -88,9 +90,9 @@
         if (ok) hit = h.name;
         return ok;
       });
-      if (hit) got.push({ ing: ing, by: hit }); else add.push(ing);
+      if (hit) got.push({ ing: ing, by: hit }); else if (ing.o) opt.push(ing); else add.push(ing);
     });
-    return { add: add, got: got };
+    return { add: add, got: got, opt: opt };
   }
   /* The item as it goes on the list: «صدور دجاج، 1 كيلو». */
   function itemText(ing) {
@@ -105,7 +107,7 @@
   function load() {
     if (data) return Promise.resolve(data);
     if (!loading) {
-      loading = fetch(BASE + "recipes.json?v=1").then(function (r) {
+      loading = fetch(BASE + "recipes.json?v=2").then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       }).then(function (d) { data = d; return d; });
@@ -116,8 +118,10 @@
   /* A friend's recipe as the sheet keeps it: one ingredient a line («دجاج، حبتين»), one step a
      line. */
   var UNIT = /^((?:\d+(?:[.,/]\d+)?|نص|ربع|ثلث)\s*(?:كوب|أكواب|اكواب|ملعقة|ملعقه|ملاعق|كيلو|غرام|جرام|حبة|حبه|حبات|علبة|علبه|علب|رشة|رشه|لتر|كيس)?(?:\s+(?:كبيرة|كبيره|كبار|صغيرة|صغيره|صغار))?)\s+(.+)$/;
+  var OPT = /\s*[(\[]?\s*[اإ]ختياري(?![ء-ي])\s*[)\]]?\s*/;
   function ingLine(line) {
-    var t = digits(line).replace(/^[\s\-–•*·.]+/, "").trim();
+    var t = digits(line).replace(/^[\s\-–•*·.]+/, "").trim(), o = OPT.test(t);
+    if (o) t = t.replace(OPT, " ").replace(/\s*[،,:\-–]\s*$/, "").replace(/^\s*[،,:\-–]\s*/, "").replace(/\s+([،,:])/g, "$1").trim();
     if (!t) return null;
     var m = t.match(/^(.+?)\s*[:،,]\s*(.+)$/) || t.match(/^(.+?)\s+[-–]\s+(.+)$/), n = t, a = "";
     if (m) { n = m[1]; a = m[2]; } else if ((m = t.match(UNIT))) { a = m[1]; n = m[2]; }
@@ -125,6 +129,7 @@
     a = a.trim().slice(0, 40);
     var ing = { n: n, a: a };
     if (a && a.length <= 14) ing.q = a;
+    if (o) ing.o = 1;
     var w = words(n);
     if (/^(ماي|ماء|مويه)$/.test(w[0] || "") && w.length <= 2) ing.x = 1;
     return n ? ing : null;
@@ -181,6 +186,7 @@
   var IC_PEOPLE = "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20|M10 11.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z|M20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35|M15 4.6a3.5 3.5 0 0 1 0 6.8";
   var IC_TIME = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z|M12 7v5l3 2";
   var IC_CHEV = "M6 9l6 6 6-6";
+  var IC_PLUS = "M12 5v14|M5 12h14", IC_CHECK = "M5 12.5l4.5 4.5L19 7.5";
 
   function build() {
     if (built) return;
@@ -252,8 +258,9 @@
       body.appendChild(el("h3", "rc-h", "المكونات"));
       var ul = el("ul", "rc-ing");
       r.i.forEach(function (ing) {
-        var li = el("li");
-        li.appendChild(el("span", "rc-in", ing.n));
+        var li = el("li"), nm = el("span", "rc-in", ing.n);
+        if (ing.o) { li.className = "rc-o"; nm.appendChild(document.createTextNode(" ")); nm.appendChild(el("span", "rc-opt", "اختياري")); }
+        li.appendChild(nm);
         if (ing.a) li.appendChild(el("span", "rc-amt", ing.a));
         ul.appendChild(li);
       });
@@ -262,7 +269,16 @@
     if (r.m.length) {
       body.appendChild(el("h3", "rc-h", "الطريقة"));
       var ol = el("ol", "rc-steps");
-      r.m.forEach(function (step) { ol.appendChild(el("li", null, step)); });
+      r.m.forEach(function (step) {
+        var li = el("li"), m = /^\s*اختياري\s*[:：،]\s*/.exec(step);
+        if (m) {
+          var tx = el("span", "rc-st");
+          tx.appendChild(el("span", "rc-opt", "اختياري"));
+          tx.appendChild(document.createTextNode(" " + step.slice(m[0].length)));
+          li.appendChild(tx);
+        } else li.textContent = step;
+        ol.appendChild(li);
+      });
       body.appendChild(ol);
     }
     if (r.i.some(function (ing) { return !ing.x; })) {
@@ -417,35 +433,64 @@
         step(title(), function (b) { line(b, "rc-wait", "ما لقيت هالكشتة. يمكن انحذفت."); }, back.concat([["إلغاء", closeAdd]]));
         return;
       }
-      var res = a.res = sortOut(a.recipe, kashtaNames(st));
-      var name = (st.kashta && st.kashta.name) || k.name || "";
-      var have = res.got.map(function (g) { return { text: g.ing.n, title: g.by }; });
-      if (!res.add.length) {
-        step(title(), function (b) {
-          line(b, "rc-sum", "كل مكوناتها موجودة بكشتة «" + name + "»");
-          chips(b, "موجود بالكشتة", "rc-have", have);
-        }, [["تمام", closeAdd, true]].concat(back));
-        return;
-      }
-      step(title(), function (b) {
-        line(b, "rc-sum", "ينضاف " + res.add.length + "، وموجود " + res.got.length);
-        chips(b, "ينضاف", "rc-new", res.add.map(function (ing) { return { text: ing.n }; }));
-        chips(b, "موجود بالكشتة", "rc-have", have);
-        line(b, "rc-where", "تنضاف تحت مسؤولية «" + a.recipe.n + "» بكشتة «" + name + "».");
-      }, [["أضف " + count(res.add.length), function () { put(name); }, true]].concat(back, [["إلغاء", closeAdd]]));
+      a.res = sortOut(a.recipe, kashtaNames(st));
+      a.pick = a.res.opt.map(function () { return false; });
+      sorted((st.kashta && st.kashta.name) || k.name || "", back);
     }, function () {
       if (adding !== a) return;
       step(title(), function (b) { line(b, "rc-wait", "ما قدرت أفتح الكشتة. تأكد من النت وجرب مرة ثانية."); },
         [["جرب مرة ثانية", function () { check(k); }, true]].concat(back, [["إلغاء", closeAdd]]));
     });
   }
-  function put(name) {
+  /* What goes in and what is there; what the dish can do without is a chip he taps to put it in. */
+  function sorted(name, back) {
+    var a = adding, res = a.res, sum = null, go = null;
+    var picked = function () { return res.opt.filter(function (x, i) { return a.pick[i]; }); };
+    var n = function () { return res.add.length + picked().length; };
+    var paint = function () {
+      var c = n();
+      sum.textContent = c ? "ينضاف " + c + "، وموجود " + res.got.length
+        : res.opt.length ? "مكوناتها الأساسية موجودة بكشتة «" + name + "»"
+        : "كل مكوناتها موجودة بكشتة «" + name + "»";
+      go.textContent = c ? "أضف " + count(c) : "تمام";
+    };
+    var have = res.got.map(function (g) { return { text: g.ing.n, title: g.by }; });
+    step(title(), function (b) {
+      sum = el("p", "rc-sum");
+      b.appendChild(sum);
+      chips(b, "ينضاف", "rc-new", res.add.map(function (ing) { return { text: ing.n }; }));
+      if (res.opt.length) {
+        b.appendChild(el("p", "rc-glbl", "اختياري، اضغط على اللي تبيه"));
+        var w = el("div", "rc-chips rc-pick");
+        res.opt.forEach(function (ing, i) {
+          var c = el("button");
+          c.type = "button";
+          c.setAttribute("aria-pressed", "false");
+          c.appendChild(svg(IC_PLUS));
+          c.appendChild(document.createTextNode(ing.n));
+          c.addEventListener("click", function () {
+            a.pick[i] = !a.pick[i];
+            c.setAttribute("aria-pressed", a.pick[i] ? "true" : "false");
+            c.replaceChild(svg(a.pick[i] ? IC_CHECK : IC_PLUS), c.firstChild);
+            paint();
+          });
+          w.appendChild(c);
+        });
+        b.appendChild(w);
+      }
+      chips(b, "موجود بالكشتة", "rc-have", have);
+      if (res.add.length || res.opt.length) line(b, "rc-where", "تنضاف تحت مسؤولية «" + a.recipe.n + "» بكشتة «" + name + "».");
+    }, [["", function () { if (n()) put(name, picked()); else closeAdd(); }, true]].concat(back, res.add.length ? [["إلغاء", closeAdd]] : []));
+    go = sheet.querySelector(".sh-go");
+    paint();
+  }
+  function put(name, extra) {
     var a = adding;
     if (a.busy) return;
     a.busy = true;
     var go = sheet.querySelector(".sh-go");
     if (go) go.disabled = true;
-    var items = a.res.add.map(itemText);
+    var items = a.res.add.concat(extra || []).map(itemText);
     K().call("recipeAdd", [a.k.code, a.recipe.n, items]).then(function (r) {
       a.busy = false;
       if (adding !== a) return;
