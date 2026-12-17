@@ -1629,7 +1629,31 @@
   var API_URL = "https://script.google.com/macros/s/AKfycbwut5GXOptvwtevGKaK68E0LcyDpaDStXCOuZVQK2Fr-kAke0t8rQYhJ1Tw3Cou53gf4A/exec";
   var GAS = !!(window.google && google.script && google.script.run);
 
+  /* The sheet lets one change in at a time, and a change that waits more than fifteen seconds
+     for its turn is turned away with «Lock timeout» before it runs. Ticking several items quickly
+     used to send them all at once, so the later ones waited too long and came back as «ما انحفظ».
+     Now changes from this phone go one after another (`inTurn`), and a change turned away that way
+     is sent again a few times (it never ran, so sending it again is safe). */
+  function lockBusy(e) { return /lock timeout|another process was holding the lock/i.test(String((e && e.message) || e)); }
+  var turn = Promise.resolve();
+  function inTurn(job) {
+    var p = turn.then(job, job);
+    turn = p.then(function () {}, function () {});
+    return p;
+  }
+
   function call(fn, args, opts) {
+    var tries = 0;
+    function go() {
+      return call1(fn, args, opts).then(null, function (e) {
+        if (!lockBusy(e) || ++tries > 4) throw e;
+        return new Promise(function (r) { setTimeout(r, 600 * tries + Math.random() * 400); }).then(go);
+      });
+    }
+    return go();
+  }
+
+  function call1(fn, args, opts) {
     if (GAS) {
       return new Promise(function (resolve, reject) {
         var r = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
@@ -1699,7 +1723,9 @@
     var p = pendingSave;
     pendingSave = null;
     if (!p) return;
-    call("savePersonal", [p.me, JSON.parse(JSON.stringify(p.data)), p.code], { keepalive: leaving === true }).then(null, function () {
+    var data = JSON.parse(JSON.stringify(p.data));
+    var job = function () { return call("savePersonal", [p.me, data, p.code], { keepalive: leaving === true }); };
+    (leaving === true ? job() : inTurn(job)).then(null, function () {
       if (leaving !== true) toast("ما انحفظ تأشيرك. تأكد من النت.");
     });
   }
@@ -1756,7 +1782,7 @@
   function send(fn, args, after) {
     var code = CODE, mine = ++epoch;
     busy++;
-    call(fn, args).then(function (res) {
+    inTurn(function () { return call(fn, args); }).then(function (res) {
       busy--;
       if (code !== CODE) return;
       if (after) after(res);
@@ -4748,6 +4774,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.49" defer></script>
+<script src="ver.js?v=2.50" defer></script>
 </body>
 </html>
