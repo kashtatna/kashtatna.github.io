@@ -362,30 +362,112 @@
     if (hit.length === 3) return "من " + hit[0][2] + " لين\u00a0" + hit[2][3].replace(/ /g, "\u00a0");
     return hit.map(function (p) { return p[2]; }).join(" و");
   }
+  /* The days from this hour on, each with its rain by the tile's rule: [{iso, a, b, r, amount, hrs}],
+     r = rainDay(); amount and hrs only on a day that counts. */
+  function rainDays(hours, kn) {
+    if (!hours || !S.wx || !S.wx.full) return null;
+    var full = S.wx.full, i0 = indexOf(hours, hourKey(kn));
+    if (i0 < 0) return null;
+    var out = [];
+    for (var a = i0; a < hours.length; ) {
+      var iso = hours[a].time.slice(0, 10), b = a;
+      while (b < hours.length && hours[b].time.slice(0, 10) === iso) b++;
+      var r = rainDay(full, hours, a, b), d = { iso: iso, a: a, b: b, r: r, wet: r.total >= RAIN_DAY && r.hours.length > 0 };
+      if (d.wet) {
+        var top = 0;
+        r.hours.forEach(function (j) { top = Math.max(top, hours[j].rain || 0); });
+        d.amount = top >= WX.T.torrent || r.total >= 10 ? "غزير" : r.total >= 3 ? "متوسط" : "خفيف";
+        d.hrs = r.hours.map(function (j) { return +hours[j].time.slice(11, 13); });
+      }
+      out.push(d);
+      a = b;
+    }
+    out.i0 = i0;
+    return out;
+  }
   function paintRain(hours, kn) {
     rainNext = null;
     var v = $("hmRainNV"), sm = $("hmRainNS");
-    if (!hours || !S.wx || !S.wx.full) { v.textContent = "…"; sm.textContent = ""; return; }
-    var full = S.wx.full, i0 = indexOf(hours, hourKey(kn));
-    if (i0 < 0) { v.textContent = "…"; sm.textContent = ""; return; }
-    var day0 = hours[i0].time.slice(0, 10), found = null, day = null;
-    for (var a = i0; a < hours.length && !found; ) {
-      var iso = hours[a].time.slice(0, 10), b = a;
-      while (b < hours.length && hours[b].time.slice(0, 10) === iso) b++;
-      var r = rainDay(full, hours, a, b);
-      if (r.total >= RAIN_DAY && r.hours.length) { found = r; day = iso; }
-      a = b;
-    }
+    var days = rainDays(hours, kn);
+    if (!days) { v.textContent = "…"; sm.textContent = ""; return; }
+    var i0 = days.i0, day0 = days[0].iso, found = null;
+    for (var k = 0; k < days.length && !found; k++) if (days[k].wet) found = days[k];
     if (!found) { v.textContent = "ما فيه مطر"; sm.textContent = "بالأسبوعين القادمين"; return; }
-    var idx = found.hours, sum = found.total, top = 0;
-    idx.forEach(function (j) { top = Math.max(top, hours[j].rain || 0); });
-    var amount = top >= WX.T.torrent || sum >= 10 ? "غزير" : sum >= 3 ? "متوسط" : "خفيف";
+    var day = found.iso, hrs = found.hrs;
     var d = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(day0 + "T00:00:00Z")) / 864e5);
-    var hrs = idx.map(function (j) { return +hours[j].time.slice(11, 13); });
     var first = hrs[0], last = hrs[hrs.length - 1];
     rainNext = { day: d, from: first, toDay: last + 1 > 23 ? 1 : 0, to: last + 1 > 23 ? 0 : last + 1 };
-    v.textContent = d === 0 ? (idx[0] === i0 ? "الحين" : "اليوم") : d === 1 ? "باجر" : WX.dayName(day) + (d >= 7 ? " " + (+day.slice(8, 10)) : "");
-    sm.textContent = rainWhen(hrs) + "، " + amount;
+    v.textContent = d === 0 ? (found.r.hours[0] === i0 ? "الحين" : "اليوم") : d === 1 ? "باجر" : WX.dayName(day) + (d >= 7 ? " " + (+day.slice(8, 10)) : "");
+    sm.textContent = rainWhen(hrs) + "، " + found.amount;
+  }
+  /* «المطر بالأسبوعين القادمين» (Abdullah, 17 Dec 2026): a tap on the tile opens a sheet over the
+     home page, not the weather page: one row a day for fourteen days at the home page's place, by
+     the tile's rule. Rain days show a cloud with one, two or three drops (خفيف، متوسط، غزير) and
+     «بالليل، خفيف»; dry days are faded «ما فيه مطر». Closed by «تم», a tap outside, or a swipe down. */
+  var MONTHS_AR = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+  function rainIcon(n) {
+    var drops = ["M12 17.5l-1 2.5", "M8.5 17.5l-1 2.5M15.5 17.5l-1 2.5", "M8 17.5l-1 2.5M12 17.5l-1 2.5M16 17.5l-1 2.5"][n - 1];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 14.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 7.6a3.5 3.5 0 0 0 0 6.9z"/><path class="drops" d="' + drops + '"/></svg>';
+  }
+  function openRainSheet() {
+    var days = S.wx ? rainDays(S.wx.hours, D.kNow()) : null;
+    var list = $("rnList");
+    list.innerHTML = "";
+    $("rnPlace").textContent = S.loc.none ? "الكويت" : S.loc.name || "موقعك";
+    if (!days) {
+      var li0 = document.createElement("li");
+      li0.className = "rn-empty";
+      li0.textContent = S.wxErr ? "ما قدرنا نجيب الجو. جرب مرة ثانية." : "نشوف حالة الجو…";
+      list.appendChild(li0);
+    } else days.slice(0, 14).forEach(function (d, k) {
+      var li = document.createElement("li"), dt = new Date(d.iso + "T00:00:00Z");
+      li.className = d.wet ? "rn-wet" : "rn-dry";
+      var name = k === 0 ? "اليوم" : k === 1 ? "باجر" : WX.dayName(d.iso);
+      var n = d.wet ? (d.amount === "غزير" ? 3 : d.amount === "متوسط" ? 2 : 1) : 0;
+      li.innerHTML = '<span class="rn-day"><b></b><small></small></span><span class="rn-ic"></span><span class="rn-what"></span>';
+      li.querySelector("b").textContent = name;
+      li.querySelector("small").textContent = dt.getUTCDate() + " " + MONTHS_AR[dt.getUTCMonth()];
+      if (n) li.querySelector(".rn-ic").innerHTML = rainIcon(n);
+      li.querySelector(".rn-what").textContent = d.wet ? rainWhen(d.hrs).replace(/\u00a0/g, " ") + "، " + d.amount : "ما فيه مطر";
+      list.appendChild(li);
+    });
+    var sh = $("rnSheet");
+    sh.hidden = false;
+    $("rnBox").style.transform = "";
+    $("rnList").scrollTop = 0;
+    $("rnOk").focus({ preventScroll: true });
+  }
+  function closeRainSheet() {
+    var sh = $("rnSheet");
+    if (sh.hidden) return;
+    sh.hidden = true;
+    $("rnBox").style.transform = "";
+    $("hmRainN").focus({ preventScroll: true });
+  }
+  function rainSheetWire() {
+    var sh = $("rnSheet"), box = $("rnBox"), list = $("rnList"), y0 = null, dy = 0;
+    $("rnOk").addEventListener("click", closeRainSheet);
+    sh.addEventListener("click", function (e) { if (e.target === sh) closeRainSheet(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeRainSheet(); });
+    /* Swipe down: from the grab bar or header anywhere, from the list only when it is at its top. */
+    box.addEventListener("touchstart", function (e) {
+      var inList = list.contains(e.target);
+      y0 = inList && list.scrollTop > 0 ? null : e.touches[0].clientY;
+      dy = 0;
+      box.style.transition = "none";
+    }, { passive: true });
+    box.addEventListener("touchmove", function (e) {
+      if (y0 === null) return;
+      dy = e.touches[0].clientY - y0;
+      if (dy > 0) { box.style.transform = "translateY(" + dy + "px)"; if (e.cancelable) e.preventDefault(); }
+      else { dy = 0; box.style.transform = ""; }
+    }, { passive: false });
+    box.addEventListener("touchend", function () {
+      if (y0 === null) return;
+      y0 = null;
+      box.style.transition = "";
+      if (dy > 90) closeRainSheet(); else box.style.transform = "";
+    });
   }
   /* Today, by the calendar and by Umm al-Qura's. */
   function paintDate(now) {
@@ -1324,9 +1406,8 @@
     window.addEventListener("popstate", function (e) {
       if (document.body.getAttribute("data-view") === "prayers" && !(e.state && e.state.prayers)) K.show("main");
     });
-    $("hmRainN").addEventListener("click", function () {
-      K.weather({ lat: S.loc.lat, lon: S.loc.lon, name: S.loc.none ? "" : S.loc.name, data: S.wx && S.wx.full ? S.wx.full : null }, rainNext ? rainNext : "tonight");
-    });
+    $("hmRainN").addEventListener("click", openRainSheet);
+    rainSheetWire();
     Array.prototype.forEach.call(document.querySelectorAll(".cmp-open"), function (b) { b.addEventListener("click", openCompass); });
     $("cmpStart").addEventListener("click", startCompass);
     $("cmpPill").addEventListener("click", function () { mcAsk(false); });
