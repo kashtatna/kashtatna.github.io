@@ -711,7 +711,8 @@
   button.gaptoggle::after { content: ""; position: absolute; inset: -8px -4px; }
   button.gaptoggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   button.subtab {
-    flex: 1 1 0;
+    flex: 1 1 auto;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -727,6 +728,15 @@
     font-weight: 600;
   }
   button.subtab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+  /* «الكل» (Abdullah, 20 Dec 2026): the shared list, then the personal one under a clear title.
+     The titles show only there; each tab on its own already says what it is. */
+  .pane-title { display: none; }
+  #viewItems.pane-all .pane-title {
+    display: block; margin: 22px 0 0; padding: 10px 14px; border-radius: 12px;
+    background: var(--accent-soft); color: var(--accent); font-size: 17px; font-weight: 700;
+  }
+  #viewItems.pane-all #paneMine { margin-top: 34px; }
+  #viewItems.editing .pane-title { display: none !important; }
   .subtab .pill { font-size: 12px; }
   .listbox { display: flex; flex-direction: column; gap: 26px; padding-top: 22px; }
   #paneShared > .gap-note { margin: 18px 0 0; }
@@ -1119,6 +1129,7 @@
 
     <div class="subtabs-row">
       <nav class="subtabs" role="tablist" aria-label="أغراض الكشتة">
+        <button type="button" class="subtab" role="tab" id="tabAll" aria-controls="paneShared paneMine">الكل</button>
         <button type="button" class="subtab" role="tab" id="tabShared" aria-controls="paneShared">الأغراض المشتركة <span class="pill" id="sharedBadge" hidden></span></button>
         <button type="button" class="subtab" role="tab" id="tabMine" aria-controls="paneMine">أغراضي الخاصة</button>
       </nav>
@@ -1126,6 +1137,7 @@
     </div>
 
     <div id="paneShared" role="tabpanel" aria-labelledby="tabShared">
+      <h2 class="pane-title">الأغراض المشتركة</h2>
       <p class="note gap-note" id="gapNote" hidden></p>
 
       <div id="sharedList" class="listbox"></div>
@@ -1137,6 +1149,7 @@
     </div>
 
     <div id="paneMine" role="tabpanel" aria-labelledby="tabMine" hidden>
+    <h2 class="pane-title">أغراضي الخاصة</h2>
     <div class="strip">
       <div class="count">
         <span>تم <span class="num" id="doneNum">0</span> من <span class="num" id="totalNum">0</span></span>
@@ -2024,7 +2037,8 @@
     if (strike) li.classList.add("done");
     /* «إظهار الباقي بس» is for «أغراضي الخاصة» only (what each brings for himself). The shared
        items keep showing who is on them, ticked or not, unless «إظهار الناقص بس» is on. */
-    var hide = (PERSONAL.onlyLeft && need === 0 && settled && !IN_ROLE) || (GAP_VIEW && need > 0 && full);
+    if (PERS_COUNT && need === 0 && !done) PERS_LEFT++;
+    var hide = ((PERSONAL.onlyLeft || (GAP_VIEW && PERS_COUNT)) && need === 0 && settled && !IN_ROLE) || (GAP_VIEW && need > 0 && full);
     li.hidden = hide;
     t.rows++;
     if (settled) t.settled++;
@@ -2182,8 +2196,8 @@
   var GAPS_ONLY = false, GAPS_NEXT = false;
   var GAP_VIEW = false;
   $("gapBtn").addEventListener("click", function () {
-    /* From «أغراضي الخاصة» it goes to the shared list, showing what is missing. */
-    if (!$("paneMine").hidden) { showPane("shared"); GAPS_ONLY = true; } else GAPS_ONLY = !GAPS_ONLY;
+    /* It filters whatever tab is open: «الكل» both lists, or the one tab on its own. */
+    GAPS_ONLY = !GAPS_ONLY;
     render();
   });
   function isGap(key, need) {
@@ -2197,17 +2211,26 @@
     });
     return n;
   }
-  /* The count on the tab and on the button; when everything has someone, a line says so. */
-  function renderGapBar(n) {
+  /* The count on the button follows the open tab (Abdullah, 20 Dec 2026): «الكل» counts both,
+     «الأغراض المشتركة» what nobody took, «أغراضي الخاصة» what you have not ticked yet. When
+     everything shared has someone, a line says so. */
+  var PERS_LEFT = 0, PERS_COUNT = false;
+  function renderGapBar(shared, own) {
+    var n = PANE === "shared" ? shared : PANE === "mine" ? own : shared + own;
+    if (!n && GAPS_ONLY) {
+      /* Nothing missing left here: back to the whole list. */
+      GAPS_ONLY = false;
+      if (GAP_VIEW) { render(); return true; }
+    }
     var btn = $("gapBtn");
     btn.hidden = n === 0;
     btn.setAttribute("aria-pressed", GAPS_ONLY ? "true" : "false");
     btn.textContent = "الناقص " + n;
-    btn.setAttribute("aria-label", "اعرض الناقص بس: " + n + " محد قال عليه");
-    $("gapNote").textContent = n ? "" : "كل الأغراض المشتركة والمسؤوليات لها أحد.";
-    $("gapNote").hidden = n > 0;
+    btn.setAttribute("aria-label", "اعرض الناقص بس: " + n);
+    $("gapNote").textContent = shared ? "" : "كل الأغراض المشتركة والمسؤوليات لها أحد.";
+    $("gapNote").hidden = shared > 0;
     /* The count is on the switch now, so the tab itself carries none. */
-    $("sharedBadge").textContent = String(n);
+    $("sharedBadge").textContent = String(shared);
     $("sharedBadge").hidden = true;
   }
   /* While only the missing show, a block with nothing missing left in it goes too. */
@@ -2237,8 +2260,8 @@
     LAST_GAPS = gaps;
     lsSet(LAST_KEY, JSON.stringify({ code: CODE, name: KASHTA ? KASHTA.name : "", gaps: gaps }));
     if (window.HomeApp) window.HomeApp.kashtaChanged();
-    if (!gaps) GAPS_ONLY = false;
     GAP_VIEW = GAPS_ONLY && !EDIT;
+    PERS_LEFT = 0;
 
     if (roles.length) {
       var rb = el("section", "block");
@@ -2290,14 +2313,15 @@
     });
     hideIfDone(gb, ":scope > section.group:not([hidden])");
     if (anyShared) sharedList.appendChild(gb);
+    PERS_COUNT = true;
     gear.forEach(function (sec) {
       var own = entriesOf(sec).filter(function (e) { return e.need === 0; });
       if (own.length) list.appendChild(groupEl(sec.name, "h2", own, tally));
     });
 
-    renderGapBar(gaps);
-
     if (!EDIT) renderCustom(tally);
+    PERS_COUNT = false;
+    if (renderGapBar(gaps, PERS_LEFT)) return;
     renderMine(tally);
     renderShopRow();
   }
@@ -2832,7 +2856,7 @@
       });
       li.appendChild(del);
     });
-    cg.hidden = false;
+    if (!GAP_VIEW) cg.hidden = false;
     list.appendChild(cg);
   }
 
@@ -3502,18 +3526,25 @@
     if (v === "recipes" && st && st.recipes) window.history.go(st.rcForm ? -2 : -1);
   }, true);
 
-  var PANE_KEY = "kashta-group-pane";
-  function showPane(p) {
-    var mine = p === "mine";
-    $("paneShared").hidden = mine;
-    $("paneMine").hidden = !mine;
-    $("tabShared").setAttribute("aria-selected", mine ? "false" : "true");
-    $("tabMine").setAttribute("aria-selected", mine ? "true" : "false");
-    lsSet(PANE_KEY, mine ? "mine" : "shared");
+  /* «الكل» first and always where a kashta opens (Abdullah, 20 Dec 2026: many forgot to look at
+     «أغراضي الخاصة»). The other two tabs stay for whoever wants one list on its own. */
+  var PANE = "all";
+  function showPane(p, quiet) {
+    PANE = p === "mine" || p === "shared" ? p : "all";
+    $("paneShared").hidden = PANE === "mine";
+    $("paneMine").hidden = PANE === "shared";
+    $("viewItems").classList.toggle("pane-all", PANE === "all");
+    $("tabAll").setAttribute("aria-selected", PANE === "all" ? "true" : "false");
+    $("tabShared").setAttribute("aria-selected", PANE === "shared" ? "true" : "false");
+    $("tabMine").setAttribute("aria-selected", PANE === "mine" ? "true" : "false");
+    /* The count on «الناقص» follows the tab. */
+    if (!quiet) render();
   }
+  $("tabAll").addEventListener("click", function () { showPane("all"); });
   $("tabShared").addEventListener("click", function () { showPane("shared"); });
   $("tabMine").addEventListener("click", function () { showPane("mine"); });
-  showPane(lsGet(PANE_KEY) === "mine" ? "mine" : "shared");
+  try { window.localStorage.removeItem("kashta-group-pane"); } catch (e) {}
+  showPane("all", true);
 
   /* ---------- kashtas: this phone's list, opening one, making one ---------- */
 
@@ -3557,6 +3588,7 @@
     list.textContent = "";
     sharedList.textContent = "";
     GAPS_ONLY = GAPS_NEXT;
+    showPane(GAPS_NEXT ? "shared" : "all", true);
     GAPS_NEXT = false;
     $("gapBtn").hidden = true;
     $("gapNote").hidden = true;
@@ -4302,7 +4334,6 @@
     /* gaps: open on «الناقص» (the main page's card says how many are missing). */
     open: function (code, gaps) {
       GAPS_NEXT = !!gaps;
-      if (gaps) showPane("shared");
       openKashta(code, true);
     },
     create: function () {
@@ -4783,6 +4814,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.51" defer></script>
+<script src="ver.js?v=2.52" defer></script>
 </body>
 </html>
