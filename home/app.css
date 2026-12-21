@@ -87,13 +87,15 @@ button.hm-rate { flex: none; display: flex; align-items: center; justify-content
 :root[data-theme="dark"] #hmWindT[data-l="0"] .ic { color: #7FD6A0; }
 
 /* ---------- tiles ---------- */
-.hm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+/* One value a tile (21 Dec 2026), so the tiles are shorter, and every row is the same height. */
+.hm-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: 1fr; gap: 10px; }
 .hm-grid > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.dash .tile.hm-wide { min-height: 0; }
+.dash .tile.hm-wide { min-height: 88px; }   /* room for the icon above the chevron */
 .hm-date { margin: -4px 2px 0; color: var(--muted); font-size: 15px; }
-.dash .tile { position: relative; display: flex; flex-direction: column; align-items: stretch; min-height: 126px; padding: 13px 14px 12px; }
+.dash .tile { position: relative; display: flex; flex-direction: column; align-items: stretch; min-height: 100px; padding: 13px 14px 12px; }
 .tile .k { padding-inline-end: 36px; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 1.5; }
 .tile .v { margin-top: 4px; font-size: 20px; font-weight: 700; line-height: 1.35; }
+.tile .s:empty { display: none; }
 .tile .s { margin-top: auto; padding-top: 6px; color: var(--muted); font-size: 15px; line-height: 1.5; }
 .tile .ic { position: absolute; top: 11px; inset-inline-end: 11px; width: 30px; height: 30px; color: var(--accent); }
 .tile .nw { white-space: nowrap; }

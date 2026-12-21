@@ -392,13 +392,14 @@
     if (!days) { v.textContent = "…"; sm.textContent = ""; return; }
     var i0 = days.i0, day0 = days[0].iso, found = null;
     for (var k = 0; k < days.length && !found; k++) if (days[k].wet) found = days[k];
-    if (!found) { v.textContent = "ما فيه مطر"; sm.textContent = "بالأسبوعين القادمين"; return; }
+    /* One value on the tile (Abdullah, 21 Dec 2026); when and how much are in the sheet. */
+    sm.textContent = "";
+    if (!found) { v.textContent = "ما فيه مطر"; return; }
     var day = found.iso, hrs = found.hrs;
     var d = Math.round((Date.parse(day + "T00:00:00Z") - Date.parse(day0 + "T00:00:00Z")) / 864e5);
     var first = hrs[0], last = hrs[hrs.length - 1];
     rainNext = { day: d, from: first, toDay: last + 1 > 23 ? 1 : 0, to: last + 1 > 23 ? 0 : last + 1 };
     v.textContent = d === 0 ? (found.r.hours[0] === i0 ? "الحين" : "اليوم") : d === 1 ? "باجر" : WX.dayName(day) + (d >= 7 ? " " + (+day.slice(8, 10)) : "");
-    sm.textContent = rainWhen(hrs) + "، " + found.amount;
   }
   /* «المطر بالأسبوعين القادمين» (Abdullah, 17 Dec 2026): a tap on the tile opens a sheet over the
      home page, not the weather page: one row a day for fourteen days at the home page's place, by
@@ -503,7 +504,8 @@
     v.textContent = "";
     if (w < 2 || h.dir === null) v.textContent = "ساكن";
     else v.appendChild(el("span", "nw", w + " كيلو"));
-    $("hmWindS").textContent = h.gust !== null ? "الهبات لين " + Math.round(h.gust) : "";
+    /* The gusts are inside, on the wind page (Abdullah, 21 Dec 2026); they still colour the tile. */
+    $("hmWindS").textContent = "";
     /* Green, yellow or red, by the weather page's own lines for wind and gusts. */
     var T = WX.T, g = h.gust === null ? 0 : h.gust;
     $("hmWindT").setAttribute("data-l", h.wind >= T.windRed || g >= T.gustRed ? "3" : h.wind > T.windYellow || g > T.gustYellow ? "2" : "0");
@@ -553,26 +555,24 @@
     var next = null;
     t.pr.forEach(function (p) { if (!next && p.at > now) next = p; });
     if (!next) next = t.pr1[0];
-    var v = $("hmPrayerV");
-    v.textContent = next.name + " ";
-    v.appendChild(el("span", "nw", hm(next.at)));
+    /* Its name and how long till it (Abdullah, 21 Dec 2026); the time is on the prayers page. */
+    $("hmPrayerV").textContent = next.name;
     $("hmPrayerS").textContent = inWords(next.at - now);
     /* The qibla, from north. */
     var q = AD.Qibla(new AD.Coordinates(S.loc.lat, S.loc.lon));
-    $("hmQiblaV").textContent = Math.round(q) + "°";
-    $("hmQiblaS").textContent = dir8(q);
+    /* The direction in words only (Abdullah, 21 Dec 2026); the degrees are on the compass. */
+    $("hmQiblaV").textContent = dir8(q);
     mcSet("q", q);
     /* The sun's arrow: where it is, or (faint) where it will rise. */
     var spos = SC.getPosition(now, S.loc.lat, S.loc.lon), srise = t.rise && now < t.rise ? t.rise : t.rise1;
     if (spos.altitude > 0) mcSet("s", spos.azimuth, false);
     else mcSet("s", srise ? SC.getPosition(srise, S.loc.lat, S.loc.lon).azimuth : null, true);
-    /* The sun: its next rise or set, then the one after. */
-    var sv, ss;
-    if (t.rise && now < t.rise) { sv = "تشرق " + hm(nearestMin(t.rise)); ss = t.set ? "تغرب " + hm(nearestMin(t.set)) : ""; }
-    else if (t.set && now < t.set) { sv = "تغرب " + hm(nearestMin(t.set)); ss = t.rise1 ? "تشرق باجر " + hm(nearestMin(t.rise1)) : ""; }
-    else { sv = t.rise1 ? "تشرق " + hm(nearestMin(t.rise1)) : "–"; ss = t.set1 ? "تغرب باجر " + hm(nearestMin(t.set1)) : ""; }
+    /* The sun: its next rise or set only (Abdullah, 21 Dec 2026). */
+    var sv;
+    if (t.rise && now < t.rise) sv = "تشرق " + hm(nearestMin(t.rise));
+    else if (t.set && now < t.set) sv = "تغرب " + hm(nearestMin(t.set));
+    else sv = t.rise1 ? "تشرق " + hm(nearestMin(t.rise1)) : "–";
     $("hmSunV").textContent = sv;
-    $("hmSunS").textContent = ss;
     paintMoon(now, t);
     paintAdhkar(now, t);
   }
@@ -582,29 +582,11 @@
       p < 0.53 ? "بدر" : p < 0.72 ? "أحدب متناقص" : p < 0.78 ? "تربيع ثاني" : "هلال";
   }
   function paintMoon(now, t) {
-    var il = SC.getMoonIllumination(now), loc = S.loc;
+    var il = SC.getMoonIllumination(now);
     $("hmMoonV").textContent = moonName(il.phase);
     $("hmMoonIc").innerHTML = moonArc(now, il.phase);
-    /* The night ahead: from sunset (or now, if it is already dark) to the next sunrise. */
-    var a, b;
-    if (t.rise && now < t.rise) { a = now; b = t.rise; }
-    else if (t.set && now < t.set) { a = t.set; b = t.rise1; }
-    else { a = now; b = t.rise1; }
-    var s;
-    if (!a || !b) s = "";
-    else if (il.fraction < 0.2) s = "الليلة ظلمة، زينة للنجوم";
-    else {
-      var ev = [];
-      t.moon.forEach(function (m) {
-        if (m.rise) ev.push([m.rise, "يطلع "]);
-        if (m.set) ev.push([m.set, "يغيب "]);
-      });
-      ev = ev.filter(function (e) { return e[0] >= a && e[0] <= b; }).sort(function (x, y) { return x[0] - y[0]; });
-      var up = SC.getMoonPosition(a, loc.lat, loc.lon).altitude > 0;
-      s = ev.length ? ev[0][1] + clockWord(ev[0][0]) :
-        up ? (il.fraction >= 0.85 ? "الليلة مضوية، طالع طول الليل" : "طالع طول الليل") : "ما يطلع الليلة، زينة للنجوم";
-    }
-    $("hmMoonS").textContent = s;
+    /* The phase only (Abdullah, 21 Dec 2026); its rise and set are on the moon page. */
+    $("hmMoonS").textContent = "";
   }
   /* The moon's rises and sets around now: yesterday's, today's, tomorrow's and the day after's. */
   function moonEvents(now) {
@@ -651,10 +633,8 @@
     if (tile.hidden) return;
     adhkarKey = window.Adhkar.pick(now, t.pr[0].at, t.pr[1].at);
     $("hmAdhkarV").textContent = "أذكار " + window.Adhkar.NAMES[adhkarKey];
-    window.Adhkar.load().then(function (d) {
-      var n = d[adhkarKey].length;
-      $("hmAdhkarS").textContent = n + (n > 10 ? " ذكر" : " أذكار");
-    }, function () {});
+    /* No count under it (21 Dec 2026), like the other tiles. */
+    $("hmAdhkarS").textContent = "";
   }
   function showAdhkar(key) {
     adhkarKey = key;

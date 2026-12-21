@@ -38,7 +38,7 @@
 <link rel="stylesheet" href="site.css?v=3">
 <script src="sync.js?v=3"></script>
 <script src="pts-group.js?v=2"></script>
-<link rel="stylesheet" href="home/app.css?v=30">
+<link rel="stylesheet" href="home/app.css?v=31">
 <link rel="stylesheet" href="home/recipes.css?v=2">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
@@ -968,15 +968,15 @@
     <div class="hm-grid">
       <button type="button" class="card tile" id="hmPrayerT">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c2.5 2 4 3.8 4 6H8c0-2.2 1.5-4 4-6z"/><path d="M6 21V11h12v10"/><path d="M10 21v-4a2 2 0 0 1 4 0v4"/><path d="M3 21h18"/></svg>
-        <span class="k">الصلاة الياية</span><span class="v" id="hmPrayerV">…</span><span class="s" id="hmPrayerS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+        <span class="k">الصلاة القادمة</span><span class="v" id="hmPrayerV">…</span><span class="s" id="hmPrayerS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
       <button type="button" class="card tile cmp-open has-mc" id="hmQiblaT">
         <svg class="ic mc" id="mcQ" viewBox="0 0 46 46" aria-hidden="true" focusable="false"></svg>
-        <span class="k">القبلة</span><span class="v" dir="ltr" id="hmQiblaV">…</span><span class="s" id="hmQiblaS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+        <span class="k">القبلة</span><span class="v" id="hmQiblaV">…</span><span class="s" id="hmQiblaS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
       <button type="button" class="card tile" id="hmRainN">
         <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 15.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 8.6a3.5 3.5 0 0 0 0 6.9z"/><path d="M8.5 18.5l-1 2M12.5 18.5l-1 2M16.5 18.5l-1 2" stroke="#2B6CB0"/></svg>
-        <span class="k">المطرة الياية</span><span class="v" id="hmRainNV">…</span><span class="s" id="hmRainNS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
+        <span class="k">المطرة القادمة</span><span class="v" id="hmRainNV">…</span><span class="s" id="hmRainNS"></span><svg class="go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
       <button type="button" class="card tile cmp-open has-mc" id="hmWindT">
         <svg class="ic mc" id="mcW" viewBox="0 0 46 46" aria-hidden="true" focusable="false"></svg>
@@ -4628,7 +4628,7 @@
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=2" defer></script>
 <script src="home/recipes.js?v=3" defer></script>
-<script src="home/app.js?v=46" defer></script>
+<script src="home/app.js?v=47" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */
@@ -4814,6 +4814,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.52" defer></script>
+<script src="ver.js?v=2.53" defer></script>
 </body>
 </html>
