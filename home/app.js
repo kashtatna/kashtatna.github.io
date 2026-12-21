@@ -44,6 +44,12 @@
     var h = Math.floor(m / 60), r = m % 60;
     return "بعد " + (h ? hoursWord(h) + (r ? " و" + minsWord(r) : "") : minsWord(r));
   }
+  /* The tile's short wait, on one line (Abdullah, 21 Dec 2026): «بعد 29 دقيقة», or «بعد 2:09». */
+  function inShort(ms) {
+    var m = Math.ceil(ms / 6e4);
+    if (m <= 0) return "الحين";
+    return m < 60 ? "بعد " + minsWord(m) : "بعد " + Math.floor(m / 60) + ":" + ("0" + m % 60).slice(-2);
+  }
   function dir8(deg) { return DIR8[Math.round((((deg % 360) + 360) % 360) / 45) % 8]; }
   function km(a, b) {
     var r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r;
@@ -557,7 +563,7 @@
     if (!next) next = t.pr1[0];
     /* Its name and how long till it (Abdullah, 21 Dec 2026); the time is on the prayers page. */
     $("hmPrayerV").textContent = next.name;
-    $("hmPrayerS").textContent = inWords(next.at - now);
+    $("hmPrayerS").textContent = inShort(next.at - now);
     /* The qibla, from north. */
     var q = AD.Qibla(new AD.Coordinates(S.loc.lat, S.loc.lon));
     /* The direction in words only (Abdullah, 21 Dec 2026); the degrees are on the compass. */
