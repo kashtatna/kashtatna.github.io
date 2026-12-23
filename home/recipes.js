@@ -7,7 +7,9 @@
    item with the dish's name beside it («جميد سائل جاهز، علبتين (منسف)»); a kashta without that
    role gets a role named after the dish. What its list already has (salt, rice, spices…) is
    left out. What a dish can do without is marked «اختياري» (o:1): it goes in only when he taps
-   it. Every text is drawn as text, never as markup. */
+   it. A tab can end with a group of its own (23 Dec 2026: «ريوق خيمة السقف» under ريوق): a
+   heading, a warning that always shows, its recipes, and cards that are not recipes (the tea and
+   coffee, the gear). Every text is drawn as text, never as markup. */
 (function () {
   "use strict";
   var BASE = ((document.currentScript && document.currentScript.src) || "").replace(/[^/]*$/, "");
@@ -138,7 +140,7 @@
   function load() {
     if (data) return Promise.resolve(data);
     if (!loading) {
-      loading = fetch(BASE + "recipes.json?v=2").then(function (r) {
+      loading = fetch(BASE + "recipes.json?v=3").then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       }).then(function (d) { data = d; return d; });
@@ -220,6 +222,7 @@
   var IC_TIME = "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z|M12 7v5l3 2";
   var IC_CHEV = "M6 9l6 6 6-6";
   var IC_PLUS = "M12 5v14|M5 12h14", IC_CHECK = "M5 12.5l4.5 4.5L19 7.5";
+  var IC_WARN = "M12 3.5 2.5 20h19L12 3.5z|M12 10v4.5|M12 17.4v.1";
 
   function build() {
     if (built) return;
@@ -323,6 +326,47 @@
     d.appendChild(body);
     return d;
   }
+  /* A card of a group that is not a recipe: lists (the gear, each list with its heading) and
+     steps (how the tea and coffee are made). */
+  function noteCard(n) {
+    var d = el("details", "card rc-card rc-note");
+    d.setAttribute("data-id", n.id);
+    var s = el("summary"), head = el("span", "rc-head");
+    head.appendChild(el("strong", "rc-name", n.n));
+    var lists = Array.isArray(n.lists) ? n.lists : [];
+    var all = lists.reduce(function (c, l) { return c + (Array.isArray(l.i) ? l.i.length : 0); }, 0);
+    if (all) head.appendChild(el("span", "rc-meta", count(all)));
+    s.appendChild(head);
+    s.appendChild(svg(IC_CHEV, "rc-chev"));
+    d.appendChild(s);
+    var body = el("div", "rc-body");
+    lists.forEach(function (l) {
+      if (l.h) body.appendChild(el("h3", "rc-h", l.h));
+      var ul = el("ul", "rc-ing");
+      (Array.isArray(l.i) ? l.i : []).forEach(function (it) {
+        var li = el("li"), nm = el("span", "rc-in", it.n);
+        if (it.o) { li.className = "rc-o"; nm.appendChild(document.createTextNode(" ")); nm.appendChild(el("span", "rc-opt", "اختياري")); }
+        li.appendChild(nm);
+        ul.appendChild(li);
+      });
+      body.appendChild(ul);
+    });
+    if (Array.isArray(n.m) && n.m.length) {
+      body.appendChild(el("h3", "rc-h", "الطريقة"));
+      var ol = el("ol", "rc-steps");
+      n.m.forEach(function (step) { ol.appendChild(el("li", null, step)); });
+      body.appendChild(ol);
+    }
+    d.appendChild(body);
+    return d;
+  }
+  function warning(text) {
+    var w = el("div", "rc-warn");
+    w.setAttribute("role", "note");
+    w.appendChild(svg(IC_WARN));
+    w.appendChild(el("p", null, text));
+    return w;
+  }
   function render() {
     if (!built) return;
     Array.prototype.forEach.call(seg.children, function (b) {
@@ -347,12 +391,21 @@
       });
       return;
     }
-    var mine = (Array.isArray(data.list) ? data.list : []).filter(function (r) { return r.s === sec; });
+    var every = Array.isArray(data.list) ? data.list : [];
+    var mine = every.filter(function (r) { return r.s === sec && !r.g; });
     var theirs = friends.map(friendRecipe).filter(function (r) { return r && r.s === sec; });
-    mine.concat(theirs).forEach(function (r) {
-      var c = card(r);
-      if (open[r.id + "|" + r.n]) c.open = true;
+    var add = function (c, key) {
+      if (open[key]) c.open = true;
       list.appendChild(c);
+    };
+    mine.concat(theirs).forEach(function (r) { add(card(r), r.id + "|" + r.n); });
+    /* The tab's own groups, after its recipes: «ريوق خيمة السقف». */
+    (Array.isArray(data.groups) ? data.groups : []).forEach(function (g) {
+      if (!g || g.s !== sec) return;
+      list.appendChild(el("h2", "rc-gh", g.n));
+      if (g.warn) list.appendChild(warning(g.warn));
+      every.filter(function (r) { return r.g === g.k; }).forEach(function (r) { add(card(r), r.id + "|" + r.n); });
+      (Array.isArray(g.notes) ? g.notes : []).forEach(function (n) { add(noteCard(n), n.id + "|" + n.n); });
     });
     if (!list.firstChild) list.appendChild(el("p", "rc-wait", "ما فيه طبخات بهالقسم للحين."));
   }

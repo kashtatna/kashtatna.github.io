@@ -37,6 +37,15 @@ ul.rc-ing { list-style: none; margin: 0; padding: 0; background: none; border: 0
 .rc-st .rc-opt { margin-inline: 0 2px; }
 button.rc-add { flex: none; display: block; width: 100%; margin: 16px 0 0; min-height: 48px; border-radius: 12px; border: 1.5px solid var(--accent); background: none; color: var(--accent); font-size: 15px; font-weight: 700; }
 
+/* A group at the end of a tab («ريوق خيمة السقف», 23 Dec 2026): its heading, and a warning that
+   always shows (red, both themes). */
+.rc-gh { margin: 16px 0 0; font-size: 20px; font-weight: 700; line-height: 1.4; }
+.rc-warn { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border: 1px solid #F1C9C4; border-radius: 14px; background: #FDEEEC; color: #8C1D18; }
+.rc-warn svg { width: 22px; height: 22px; flex: none; margin-top: 2px; color: #B3261E; }
+.rc-warn p { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.7; }
+:root[data-theme="dark"] .rc-warn { border-color: #5A2B27; background: #331F1D; color: #F2B8B5; }
+:root[data-theme="dark"] .rc-warn svg { color: #F2B8B5; }
+
 /* «اقترح طبخة», under the list: light, so the recipes lead. */
 button.rc-sug { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 4px 0 0; min-height: 52px; border-radius: 14px; border: 1.5px dashed var(--line); background: none; color: var(--accent); font-size: 15px; font-weight: 700; }
 button.rc-sug svg { width: 18px; height: 18px; }
