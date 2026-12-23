@@ -362,6 +362,11 @@
       var cls = d <= -3 ? " f-cold" : d >= 3 ? " f-hot" : "";
       return '<span class="feel">المحسوسة <b class="fv' + cls + '">' + (lo === hi ? lo : "من " + lo + " إلى " + hi) + "</b></span>";
     }
+    /* «ساعة بساعة» counts to 24 (Abdullah, 23 Dec 2026: a bare 5 could be العصر or الفجر). The small
+       hours go with the night before, so they say بالليل: «الجمعة بالليل الساعة 01:00». */
+    function hour24(iso) {
+      return dayWordIso(WX.ownDay(iso)) + (+iso.slice(11, 13) < 4 ? " بالليل" : "") + " الساعة " + iso.slice(11, 13) + ":00";
+    }
     function hourInfo(h, r) {
       var p = [];
       if (h.wind !== null) p.push("الهوا " + rnd(h.wind) + " كيلو بالساعة" + (h.dir !== null ? " " + WX.dirName(h.dir) : ""));
@@ -373,7 +378,7 @@
       else if (h.chance !== null) p.push("احتمال المطر " + rnd(h.chance) + " بالمية");
       if (h.cloud !== null) p.push("الغيوم " + rnd(h.cloud) + " بالمية");
       if (h.dust !== null) p.push("الغبار " + dustShort(h.dust));
-      return WX.timeLabel(h.time, true, dayWordIso) + ": " + WX.LABELS[r.level] + ". " + p.join("، ") + ".";
+      return hour24(h.time) + ": " + WX.LABELS[r.level] + ". " + p.join("، ") + ".";
     }
     /* The sky in pictures (weather/sky.js), when it is loaded. */
     function dayOf(h) { return WX.isDayHour(+h.time.slice(11, 13)); }
@@ -406,11 +411,11 @@
       var show = {};
       marks.forEach(function (i, k) { if (k + 1 >= marks.length || marks[k + 1] - i >= 4) show[i] = true; });
       return o.slice.map(function (h, i) {
-        var hr = +h.time.slice(11, 13), lv = o.rated[i].level;
+        var lv = o.rated[i].level;
         var top = show[i] ? dayWordIso(WX.ownDay(h.time)) : "";
         return '<button type="button" class="cell" data-i="' + i + '" data-l="' + lv + '" aria-pressed="false" aria-label="' +
-          esc(WX.timeLabel(h.time, true, dayWordIso) + "، " + WX.LABELS[lv]) + '"><span class="cday" aria-hidden="true">' + esc(top) +
-          '</span><span class="cic" aria-hidden="true">' + (window.Sky ? skyIcon(window.Sky.of(h, dayOf(h))[0]) : "") + '</span><b aria-hidden="true">' + rnd(h.wind) + '</b><span class="chr" aria-hidden="true">' + (hr % 12 || 12) + "</span></button>";
+          esc(hour24(h.time) + "، " + WX.LABELS[lv]) + '"><span class="cday" aria-hidden="true">' + esc(top) +
+          '</span><span class="cic" aria-hidden="true">' + (window.Sky ? skyIcon(window.Sky.of(h, dayOf(h))[0]) : "") + '</span><b aria-hidden="true">' + rnd(h.wind) + '</b><span class="chr" aria-hidden="true">' + h.time.slice(11, 13) + "</span></button>";
       }).join("");
     }
     /* The score as shown: already to the nearest half (rate.js). */
