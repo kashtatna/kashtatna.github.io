@@ -140,7 +140,7 @@
   function load() {
     if (data) return Promise.resolve(data);
     if (!loading) {
-      loading = fetch(BASE + "recipes.json?v=3").then(function (r) {
+      loading = fetch(BASE + "recipes.json?v=4").then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();
       }).then(function (d) { data = d; return d; });
