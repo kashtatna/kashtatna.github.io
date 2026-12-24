@@ -1,0 +1,67 @@
+/* «قطية الرحلة» (home/split.js): who paid what on a kashta, and who pays whom. It takes the
+   whole kashta page while it is open, like «إضافة الأغراض», without the tabs along the bottom. */
+#viewItems.splitting > :not(#splitView) { display: none !important; }
+#viewItems.editing #splitRow { display: none; }
+body.splitting .tabbar, body.splitting #kBy, body.splitting #infoBox { display: none !important; }
+.splitrow { display: flex; margin: 14px 0 10px; }
+button.sp-open { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 14px; font-size: 17px; font-weight: 600; text-align: start; }
+.sp-open svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
+.sp-open span { flex: 1; }
+.sp-open svg.sp-go { width: 18px; height: 18px; color: var(--muted); }
+
+.splitview { padding: 8px 0 110px; }
+.splitview h2 { font-size: 17px; margin: 24px 0 8px; }
+.sp-card { background: var(--surface); border: 1.5px solid var(--line); border-radius: 16px; overflow: hidden; }
+.sp-sum { padding: 16px; display: flex; gap: 12px; }
+.sp-sum > div { flex: 1; min-width: 0; }
+.sp-sum > div + div { border-inline-start: 1px solid var(--line); padding-inline-start: 16px; }
+.sp-k { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+.sp-v { display: block; font-size: 28px; font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.sp-v small { font-size: 15px; font-weight: 600; }
+.sp-alt { display: block; font-size: 15px; color: var(--muted); }
+.splitview button.sp-ppl { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; margin: 0; padding: 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; font-size: 15px; color: var(--ink); text-align: start; }
+.sp-ppl b { color: var(--accent); font-weight: 600; }
+
+.sp-row { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 11px 16px; }
+.sp-row + .sp-row { border-top: 1px solid var(--line); }
+.sp-txt { flex: 1; min-width: 0; }
+.sp-txt b, .sp-txt i { display: block; font-style: normal; overflow-wrap: anywhere; }
+.sp-txt .sp-t1 { font-size: 15px; font-weight: 500; }
+.sp-txt .sp-t2 { font-size: 12px; color: var(--muted); }
+.sp-txt .sp-big { font-size: 20px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.sp-txt .sp-big small { font-size: 15px; font-weight: 500; color: var(--muted); }
+.sp-row.me { background: var(--accent-soft); }
+.splitview button.sp-pay { flex: none; min-height: 44px; min-width: 0; margin: 0; padding: 0 14px; border-radius: 12px; border-color: var(--accent); background: var(--surface); color: var(--accent); font-size: 15px; font-weight: 600; }
+.sp-row.paid .sp-t1 { color: var(--muted); }
+.sp-row.paid > svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
+.splitview button.sp-undo, .sp-sheet button.sp-undo { flex: none; min-height: 44px; min-width: 0; margin: 0; padding: 0 6px; border: 0; background: none; color: var(--muted); font-size: 15px; }
+.splitview button.sp-ex { width: 100%; margin: 0; border: 0; border-radius: 0; background: none; color: var(--ink); text-align: start; }
+.splitview button.sp-ex + .sp-row, .sp-row + button.sp-ex { border-top: 1px solid var(--line); }
+.sp-amt { flex: none; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.sp-amt small { font-size: 12px; font-weight: 600; color: var(--muted); }
+.sp-even { padding: 18px 16px; margin: 0; text-align: center; font-weight: 600; }
+.sp-hint { color: var(--muted); font-size: 15px; margin: 12px 2px 0; }
+.sp-empty { text-align: center; padding: 34px 20px; }
+.sp-empty b { display: block; font-size: 17px; }
+.sp-empty p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+.sp-rate { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 10px 2px 0; color: var(--muted); font-size: 15px; }
+.splitview .sp-rate button { flex: none; min-height: 44px; min-width: 0; margin: 0; padding: 0 6px; border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 600; }
+
+.sp-sheet .pk-lbl { font-size: 15px; color: var(--ink); }
+.sp-money { display: flex; gap: 8px; }
+.pk-sheet .sp-money input { flex: 1; min-width: 0; font-size: 20px; font-weight: 700; }
+.sp-cur { flex: none; display: flex; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; }
+.sp-cur button { flex: none; min-width: 66px; min-height: 47px; margin: 0; padding: 0 12px; border: 0; border-radius: 0; background: none; color: var(--muted); font-size: 15px; font-weight: 600; }
+.sp-cur button[aria-checked="true"] { background: var(--accent); color: var(--on-accent); }
+.sp-sheet .pk-chips button { min-height: 44px; }
+.sp-on { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; min-height: 44px; font-size: 15px; }
+.sp-on button { flex: none; min-height: 44px; min-width: 0; margin: 0; padding: 0 6px; border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 600; }
+.sp-sheet button.sp-del { display: block; width: 100%; min-height: 44px; margin: 8px 0 0; border: 0; background: none; color: #b3261e; font-size: 15px; font-weight: 600; }
+:root[data-theme="dark"] .sp-sheet button.sp-del { color: #ff8a80; }
+.sp-names .sp-row { min-height: 50px; padding: 4px 2px; }
+.sp-add { display: flex; gap: 8px; margin-top: 12px; }
+.pk-sheet .sp-add input { flex: 1; min-width: 0; }
+.sp-add button { flex: none; min-width: 72px; min-height: 50px; margin: 0; border-radius: 14px; font-weight: 600; }
+.sp-sheet [hidden], .splitview [hidden] { display: none !important; }
+/* Its messages show at the top, over an open sheet, so they never cover «احفظ». */
+body.splitting .toast { z-index: 40; bottom: auto; top: calc(64px + env(safe-area-inset-top)); }

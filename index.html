@@ -40,6 +40,7 @@
 <script src="pts-group.js?v=2"></script>
 <link rel="stylesheet" href="home/app.css?v=32">
 <link rel="stylesheet" href="home/recipes.css?v=3">
+<link rel="stylesheet" href="home/split.css?v=1">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -1094,6 +1095,10 @@
   <div id="viewItems" data-view="items" hidden>
     <p class="lede" id="syncNote" hidden></p>
 
+    <!-- «قطية الرحلة»: who paid what and who pays whom (home/split.js; Abdullah, 24 Dec 2026). -->
+    <div id="splitRow" class="splitrow"><button type="button" id="splitOpen" class="sp-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg><span>قطية الرحلة</span><svg class="sp-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+    <section id="splitView" class="splitview" hidden aria-label="قطية الرحلة"></section>
+
     <section id="ownerBox" class="ownerbox" hidden>
       <button type="button" id="editOpen" class="wide-outline">عدّل قائمة الكشتة</button>
       <div id="editPanel" class="edit-panel" hidden>
@@ -1884,9 +1889,11 @@
       note("");
       showKashtaHead();
       render();
+      if (SPLIT_NEXT) { SPLIT_NEXT = false; openSplit(false); }
     }, function () {
       if (code !== CODE) return;
       note("ما قدرت أحمّل القائمة. تأكد من النت وحدّث الصفحة.");
+      if (SPLIT_NEXT) { SPLIT_NEXT = false; openSplit(false); }
     });
   }
 
@@ -2242,7 +2249,7 @@
     if (!ME || !loaded) return;
     renderOwner();
     meName.textContent = ME;
-    $("kMe").textContent = PICKING ? (KASHTA ? KASHTA.name : "") : "أنت: " + ME;
+    $("kMe").textContent = PICKING || SPLITTING ? (KASHTA ? KASHTA.name : "") : "أنت: " + ME;
     list.textContent = "";
     sharedList.textContent = "";
     MINE = [];
@@ -2837,6 +2844,49 @@
       if (st1 && st1.pick) window.history.replaceState({ k: st1.k }, "", window.location.href);
     } catch (e) {}
   }
+
+  /* «قطية الرحلة» (home/split.js): takes the kashta's page while it is open, one step in Back. A
+     reload comes back to it. */
+  var SPLITTING = false, SPLIT_NEXT = false;
+  function openSplit(push) {
+    if (!CODE || !ME) return;
+    if (!window.KashtaSplit) {
+      /* The kashta answered before the page's own scripts were in. */
+      if (document.readyState !== "complete") document.addEventListener("DOMContentLoaded", function () { openSplit(push); });
+      return;
+    }
+    if (SPLITTING) return;
+    SPLITTING = true;
+    viewItems.classList.add("splitting");
+    document.body.classList.add("splitting");
+    $("splitView").hidden = false;
+    window.KashtaSplit.open(CODE);
+    showKashtaHead();
+    window.scrollTo(0, 0);
+    if (push && !GAS) { try { window.history.pushState({ k: CODE, split: 1 }, "", window.location.href); } catch (e) {} }
+  }
+  function closeSplit() {
+    SPLIT_NEXT = false;
+    if (!SPLITTING) return;
+    SPLITTING = false;
+    window.KashtaSplit.close();
+    viewItems.classList.remove("splitting");
+    document.body.classList.remove("splitting");
+    $("splitView").hidden = true;
+    showKashtaHead();
+    window.scrollTo(0, 0);
+  }
+  function leaveSplit() {
+    var st = null;
+    try { st = window.history.state; } catch (e) {}
+    if (!GAS && st && st.split) window.history.back(); else closeSplit();
+  }
+  $("splitOpen").addEventListener("click", function () { openSplit(true); });
+  window.addEventListener("popstate", function (e) {
+    var on = !!(e.state && e.state.split);
+    if (SPLITTING && !on) closeSplit();
+    else if (!SPLITTING && on && loaded && CODE && e.state.k === CODE) openSplit(false);
+  });
 
   /* «أغراض أخرى»: what this person wrote for themselves. */
   function renderCustom(tally) {
@@ -3433,7 +3483,7 @@
      2026: a refresh went back to «الأغراض»). */
   var VIEW_KEY = "kashta-view";
   function showView(key) {
-    if (key !== "items") closePick();
+    if (key !== "items") { closePick(); closeSplit(); }
     document.body.setAttribute("data-view", key);
     try { sessionStorage.setItem(VIEW_KEY, key); } catch (e) {}
     var needName = key === "items" && !ME && !!CODE;
@@ -3667,14 +3717,15 @@
     var head = k ? k.name : view === "main" ? greeting() : sub ? $(INNER_TITLE[view]).textContent :
       TAB_TITLE[view] ? $(TAB_TITLE[view]).textContent : view === "items" && !CODE ? "كشتاتي" : "";
     if (PICKING && !away) head = "إضافة الأغراض";
+    if (SPLITTING && !away) head = "قطية الرحلة";
     titleEl.textContent = head || "\u00a0";
     titleEl.classList.toggle("blank", !head);
     if (!GAS) document.title = k ? k.name : "دليل الكشتة";
     kBy.textContent = k && k.by ? "سواها " + k.by : "";
-    $("kMe").textContent = PICKING ? (k ? k.name : "") : ME ? "أنت: " + ME : "";
+    $("kMe").textContent = PICKING || SPLITTING ? (k ? k.name : "") : ME ? "أنت: " + ME : "";
     $("kMe").hidden = !(CODE && k && (ME || PICKING) && !away);
     kBy.hidden = !(CODE && k && k.by);
-    $("shareBtn").hidden = !(CODE && k) || PICKING;
+    $("shareBtn").hidden = !(CODE && k) || PICKING || SPLITTING;
     $("helpBtn").hidden = $("shareBtn").hidden;
     titleEl.parentNode.parentNode.classList.toggle("three", !$("shareBtn").hidden);
     if (!$("shareBtn").hidden && loaded && CODE && lsGet(HELP_KEY) === CODE && !document.body.classList.contains("joining")) {
@@ -4063,6 +4114,7 @@
 
   function openKashta(code, push) {
     closePick();
+    closeSplit();
     flushSave();
     listAt = 0;
     CODE = code;
@@ -4098,6 +4150,7 @@
   /* The main page (main page at the site's own address). */
   function openHome(push) {
     closePick();
+    closeSplit();
     flushSave();
     CODE = "";
     KASHTA = null;
@@ -4108,6 +4161,7 @@
   /* «كشتاتي»: the kashtas on this phone, and making a new one. */
   function openList(push) {
     closePick();
+    closeSplit();
     flushSave();
     CODE = "";
     KASHTA = null;
@@ -4290,6 +4344,7 @@
   $("backHome").addEventListener("click", function () {
     var view = document.body.getAttribute("data-view") || "", st = window.history.state;
     if (PICKING) leavePick();
+    else if (SPLITTING) leaveSplit();
     else if (INNER.test(view)) { if (st && st[view]) window.history.back(); else showView(/^(calculator|recipes)$/.test(view) ? "links" : "main"); }
     else openList(true);
   });
@@ -4313,6 +4368,11 @@
   window.Kashta = {
     me: function () { return ME; },
     code: function () { return CODE; },
+    /* For «قطية الرحلة» (home/split.js): the open kashta's name, its link, and its admin code if
+       this phone has it. */
+    name: function () { return KASHTA ? KASHTA.name : ""; },
+    link: kashtaLink,
+    ownerPin: ownerPin,
     current: function () { return CODE && loaded && KASHTA ? { code: CODE, name: KASHTA.name, gaps: LAST_GAPS } : null; },
     last: function () {
       var codes = myCodes() || [], o = lastSaved();
@@ -4415,6 +4475,8 @@
     }
   } else {
     boot(codeFrom(hereNow()));
+    /* A reload of «قطية الرحلة» opens it again once the kashta is here. */
+    try { SPLIT_NEXT = !!(CODE && window.history.state && window.history.state.split); } catch (e) {}
     /* (after the page's own scripts, which the inner pages need) */
     if (keepView) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", backToView); else backToView(); }
   }
@@ -4628,6 +4690,7 @@
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=2" defer></script>
 <script src="home/recipes.js?v=5" defer></script>
+<script src="home/split.js?v=1" defer></script>
 <script src="home/app.js?v=48" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
@@ -4814,6 +4877,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.57" defer></script>
+<script src="ver.js?v=2.58" defer></script>
 </body>
 </html>
