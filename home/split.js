@@ -215,7 +215,7 @@
 
   function draw() {
     if (!box) return;
-    var main = box.firstChild, bar = box.lastChild;
+    var main = box.firstChild, bar = box.children[1];
     main.textContent = "";
     bar.hidden = !S;
     if (!S) {
@@ -302,7 +302,9 @@
 
   /* ---------- the sheets ---------- */
 
-  function closeSheet() { if (sheet) { sheet.parentNode.removeChild(sheet); sheet = null; } }
+  /* The field lets go of the keyboard before it goes: an iPhone can leave the page out of place
+     when a field goes with its keyboard still up. */
+  function closeSheet() { if (sheet) { var a = document.activeElement; if (a && sheet.contains(a)) a.blur(); sheet.parentNode.removeChild(sheet); sheet = null; } }
   function openSheet(title, onSubmit) {
     closeSheet();
     sheet = el("div", "pk-sheetwrap");
@@ -494,8 +496,13 @@
         box = document.getElementById("splitView");
         box.appendChild(el("div"));
         var bar = el("div", "pk-bar");
+        /* Back is here too: on Abdullah's iPhone the top bar was stuck under the clock and could
+           not be tapped (25 Dec 2026), and this page has no tabs to leave by. */
+        var back = btn("sp-back", null, function () { document.getElementById("backHome").click(); }, "رجوع للكشتة");
+        back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span>رجوع</span>';
+        bar.appendChild(back);
         bar.appendChild(btn("pk-main", "أضف مصروف", function () { openForm(null); }));
-        bar.appendChild(btn("pk-sec", "أرسلها واتساب", send));
+        bar.appendChild(btn("pk-sec", "واتساب", send, "أرسل القطية واتساب"));
         box.appendChild(bar);
       }
       draw();

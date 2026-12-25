@@ -65,3 +65,8 @@ button.sp-open { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; 
 .sp-sheet [hidden], .splitview [hidden] { display: none !important; }
 /* Its messages show at the top, over an open sheet, so they never cover «احفظ». */
 body.splitting .toast { z-index: 40; bottom: auto; top: calc(64px + env(safe-area-inset-top)); }
+/* Taller than the screen even with little on it, so a finger can always pull it back down from
+   under the iPhone's clock. */
+body.splitting .page { min-height: calc(100vh + 60px); box-sizing: border-box; }
+.splitview button.sp-back { flex: none; display: flex; align-items: center; gap: 6px; min-height: 52px; min-width: 0; padding: 0 12px; border-radius: 14px; font-weight: 600; }
+.sp-back svg { width: 20px; height: 20px; flex: none; }
