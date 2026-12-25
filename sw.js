@@ -4,14 +4,18 @@
    With net, everything comes from the site as usual, so a new version shows at once; without it,
    or when the net takes more than three seconds, from what was kept. The kept copy of the main
    page is replaced only once every file the new page asks for is kept too, so it never opens
-   half there. Other pages of the site are kept as they are visited. Nothing to change here when
-   the page changes: the files to keep are read from the page itself. */
+   half there. The pages it links to (PAGES) and the two PDF guides (GUIDES) are kept as well, even
+   if never opened. Nothing to change here when a page changes: the files to keep are read from the
+   page itself. */
 var V = "kashta-site-3";
 var FONTS = "kashta-fonts";
 var ICONS = ["manifest.webmanifest", "icon-32.png", "icon-192.png", "apple-touch-icon.png"];
-/* Pages the main page links to that must open in the desert even if never opened with net: the
-   knots guide (one file with all its drawings). Kept once; a visit with net refreshes it. */
-var PAGES = ["knots.html"];
+/* Pages the main page leads to that must open in the desert even if never opened with net
+   (Abdullah, 25 Dec 2026). Each is kept with the files it asks for, and again when the site's
+   version (ver.js?v=) is newer than the kept one's. */
+var PAGES = ["knots.html", "plan.html", "shuwaikh.html", "weather/"];
+/* The PDF guides, about 4 MB together: kept once, last, so they never hold back the pages. */
+var GUIDES = ["guides/central.pdf", "guides/north.pdf"];
 
 /* The page's own versioned files («home/app.js?v=25»), wherever the page names them (also the
    weather files it loads later). */
@@ -25,12 +29,27 @@ function filesOf(html) {
   return out;
 }
 function fresh(u) { return fetch(new Request(u, { cache: "reload" })).then(function (r) { if (!r.ok) throw new Error(u); return r; }); }
+function verOf(html) { return (html.match(/ver\.js\?v=([0-9.]+)/) || [])[1] || ""; }
+function has(c, f) { return c.match(f).then(function (hit) { return hit || fresh(f).then(function (r) { return c.put(f, r); }); }); }
+/* Keep one of PAGES: its files first, then the page, so it never opens half there. */
+function keepLinked(c, page, ver) {
+  return c.match(page).then(function (hit) { return hit ? hit.text() : ""; }).then(function (old) {
+    if (old && verOf(old) === ver) return null;
+    return fresh(page).then(function (res) {
+      return res.clone().text().then(function (html) {
+        return Promise.all(filesOf(html).map(function (f) { return has(c, new URL(f, new URL(page, self.registration.scope)).href); }));
+      }).then(function () { return c.put(page, res); });
+    });
+  });
+}
+function keepGuides(c) { return Promise.all(GUIDES.map(function (f) { return has(c, f).catch(function () {}); })); }
 /* Keep the main page: first every file it asks for (a versioned file never changes, so one kept
    already is kept), then the page itself. */
 function keepPage(c, res) {
-  var need;
+  var need, ver;
   return res.clone().text().then(function (html) {
     need = filesOf(html).concat(ICONS);
+    ver = verOf(html);
     return Promise.all(need.map(function (f) {
       return c.match(f).then(function (hit) { return hit && /\?v=/.test(f) ? null : fresh(f).then(function (r) { return c.put(f, r); }); });
     }));
@@ -51,14 +70,16 @@ function keepPage(c, res) {
       });
     })).catch(function () {});
   }).then(function () {
-    return Promise.all(PAGES.map(function (f) {
-      return c.match(f).then(function (hit) { return hit || fresh(f).then(function (r) { return c.put(f, r); }); }).catch(function () {});
-    }));
+    return Promise.all(PAGES.map(function (f) { return keepLinked(c, f, ver).catch(function () {}); }));
   }).then(function () { return c.put("./", res); });
 }
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(V).then(function (c) { return fresh("./").then(function (res) { return keepPage(c, res); }); })
+  e.waitUntil(caches.open(V).then(function (c) { return fresh("./").then(function (res) { return keepPage(c, res); })
+    .then(function () {
+      /* The guides: on a slow net the worker does not wait for them; the next opening asks again. */
+      return Promise.race([keepGuides(c), new Promise(function (ok) { setTimeout(ok, 20000); })]);
+    }); })
     .then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener("activate", function (e) {
@@ -111,7 +132,7 @@ self.addEventListener("fetch", function (e) {
   if (r.mode === "navigate" && home) {
     e.respondWith(caches.open(V).then(function (c) {
       var net = fetch(r).then(function (res) {
-        if (res && res.ok && res.type === "basic" && !res.redirected) later(e, keepPage(c, res.clone()));
+        if (res && res.ok && res.type === "basic" && !res.redirected) later(e, keepPage(c, res.clone()).then(function () { return keepGuides(c); }));
         return res;
       });
       return netFirst(net, function () { return c.match("./"); });
