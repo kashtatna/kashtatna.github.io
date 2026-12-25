@@ -28,6 +28,7 @@ button.sp-open { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; 
 .sp-txt b, .sp-txt i { display: block; font-style: normal; overflow-wrap: anywhere; }
 .sp-txt .sp-t1 { font-size: 15px; font-weight: 500; }
 .sp-txt .sp-t2 { font-size: 12px; color: var(--muted); }
+.sp-txt .sp-wait { color: var(--accent); font-weight: 600; }
 .sp-txt .sp-big { font-size: 20px; font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
 .sp-txt .sp-big small { font-size: 15px; font-weight: 500; color: var(--muted); }
 .sp-row.me { background: var(--accent-soft); }

@@ -4,7 +4,9 @@
    everything is counted together at one rate, fixed for the kashta, and what is owed shows in
    both, so it can be paid in either («20 دينار أو 240 ريال»); all in dinars, only dinars show.
    He asked for it to stay plain: one page, one button to add, the rest a tap away.
-   What is written lives in the sheet (splitGet, splitSave… in Code.gs); the sums are done here. */
+   What is written lives in the sheet (splitGet, splitSave… in Code.gs); the sums are done here.
+   Without net an expense is kept on the phone, shows «بانتظار النت», and goes up by itself once
+   there is net and the site is open (Abdullah, 25 Dec 2026). */
 (function () {
   "use strict";
 
@@ -125,7 +127,9 @@
 
   var CUR_KEY = "kashta-split-cur", KEEP = "kashta-split:", RATE_KEY = "kashta-split-rate";
   var CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  var CODE = "", S = null, stale = false, step = 0, timer = null, box = null, sheet = null;
+  var WAIT_KEY = "kashta-split-wait", KEPT_MSG = "انحفظ بتلفونك، وينرفع إذا رجع النت.", SLOW_MS = 8000;
+  /* RAW is what the sheet last said; S is that with this phone's waiting expenses in it. */
+  var CODE = "", RAW = null, S = null, stale = false, step = 0, timer = null, box = null, sheet = null;
 
   function K() { return window.Kashta; }
   function me() { return K().me(); }
@@ -152,7 +156,154 @@
       ex: (Array.isArray(s.ex) ? s.ex : []).map(function (e) { e.on = Array.isArray(e.on) ? e.on : []; e.amt = Number(e.amt) || 0; return e; }),
       paid: Array.isArray(s.paid) ? s.paid : [] };
   }
-  function take(s) { S = norm(s); stale = false; lsSet(KEEP + CODE, JSON.stringify(S)); draw(); }
+  function readKept(code) { try { var k = JSON.parse(lsGet(KEEP + code) || "null"); return k ? norm(k) : null; } catch (e) { return null; } }
+  function show(raw) { RAW = raw; S = merge(raw, CODE); draw(); }
+  function take(s) { stale = false; s = norm(s); lsSet(KEEP + CODE, JSON.stringify(s)); show(s); }
+
+  /* ---------- waiting for the net ---------- */
+
+  /* What this phone wrote and the sheet does not have yet, one entry per expense, taken off only
+     when the sheet has answered. The expense's id is made here and the sheet keeps one row per id,
+     so sending one again (its answer got lost on the way) never writes it twice.
+     Entry: {code, me, id, x: the expense, del, edit: the sheet had it before, rate, typed: he wrote
+     the rate himself, wait, tried: the rev last sent, again: changed after a try, bad: why the sheet turned it away, rev}. */
+  var mem = null;
+  function ops() {
+    if (mem) return mem;
+    try { var a = JSON.parse(lsGet(WAIT_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (o) { return o && o.code && o.id && (o.x || o.del); }) : []; } catch (e) { return []; }
+  }
+  function saveOps(a) {
+    try {
+      if (a.length) window.localStorage.setItem(WAIT_KEY, JSON.stringify(a)); else window.localStorage.removeItem(WAIT_KEY);
+      mem = null;
+    } catch (e) { mem = a; }   /* no room on the phone: at least while the page is open */
+  }
+  function opOf(code, id, list) { return (list || ops()).filter(function (o) { return o.code === code && o.id === id; })[0] || null; }
+  function waiting(code) { return ops().some(function (o) { return o.code === code; }); }
+  /* `fn(entry)` alters the entry as it is now; giving back false takes it off the list. */
+  function editOp(o, fn) {
+    var a = ops(), cur = opOf(o.code, o.id, a);
+    if (cur && fn(cur) === false) a = a.filter(function (x) { return x !== cur; });
+    saveOps(a);
+  }
+  function putOp(o) {
+    var a = ops(), old = opOf(o.code, o.id, a);
+    if (old) {
+      a = a.filter(function (x) { return x !== old; });
+      /* Never sent: gone from the phone is gone. */
+      if (o.del && !old.edit && !old.tried) { saveOps(a); return; }
+      o.edit = old.edit; o.tried = old.tried; o.me = old.me; o.again = !!old.tried;
+    }
+    o.rev = newId();
+    o.wait = navigator.onLine === false;
+    a.push(o);
+    saveOps(a);
+  }
+  function merge(raw, code) {
+    var s = { people: raw.people, rate: raw.rate, ex: raw.ex.slice(), paid: raw.paid, guess: raw.guess };
+    ops().forEach(function (o) {
+      if (o.code !== code) return;
+      var at = -1;
+      s.ex.forEach(function (e, i) { if (e.id === o.id) at = i; });
+      if (o.del) { if (at >= 0) s.ex.splice(at, 1); return; }
+      var e = { id: o.id, what: o.x.what, amt: o.x.amt, cur: o.x.cur, by: o.x.by, on: o.x.on || [], who: at >= 0 ? s.ex[at].who : o.me, wait: o.wait, bad: o.bad };
+      if (at >= 0) s.ex[at] = e; else s.ex.push(e);
+      if (e.cur === "sar" && !s.rate) s.rate = o.rate;
+    });
+    return s;
+  }
+  function same(a, b) { return a.what === b.what && Number(a.amt) === Number(b.amt) && a.cur === b.cur && a.by === b.by && (a.on || []).join("|") === (b.on || []).join("|"); }
+  function redraw() { if (RAW && CODE) { S = merge(RAW, CODE); draw(); } }
+  function markWait() {
+    var a = ops(), n = 0;
+    a.forEach(function (o) { if (!o.wait) { o.wait = true; n++; } });
+    if (n) { saveOps(a); redraw(); }
+  }
+  /* Everything sent to the sheet from here goes one at a time, so answers come in order. A call
+     that never answers must not hold the rest for good. */
+  var line = Promise.resolve();
+  function inLine(fn, args) {
+    var p = line.then(function () {
+      return new Promise(function (ok, no) {
+        var t = setTimeout(function () { no(new Error("slow")); }, 45000);
+        K().call(fn, args).then(function (r) { clearTimeout(t); ok(r); }, function (e) { clearTimeout(t); no(e); });
+      });
+    });
+    line = p.then(function () {}, function () {});
+    return p;
+  }
+
+  /* Sends the waiting ones until none is left or the net fails. The same promise for whoever asks
+     while it is at it. */
+  var running = null;
+  function flush() {
+    if (running) return running;
+    if (navigator.onLine === false || !ops().some(function (o) { return !o.bad; })) return Promise.resolve();
+    var sent = 0;
+    function store(o, split) {
+      if (!split) return;
+      if (o.code === CODE) take(split); else lsSet(KEEP + o.code, JSON.stringify(norm(split)));
+    }
+    function off(o) { editOp(o, function (c) { if (c.rev === o.rev) return false; }); if (o.wait) sent++; }
+    function next() {
+      var o = ops().filter(function (x) { return !x.bad; })[0];
+      if (!o) return Promise.resolve();
+      return one(o).then(next);
+    }
+    function one(o) {
+      step++;
+      /* Sent before without an answer: it may be there already. */
+      var first = o.tried === o.rev && !o.del && !o.edit ? inLine("splitGet", [o.code]) : Promise.resolve(null);
+      return first.then(function (r) {
+        if (r && r.ok && r.split) {
+          /* Changed after an earlier try, the one there may be from before the change. */
+          if (norm(r.split).ex.some(function (e) { return e.id === o.id && (!o.again || same(e, o.x)); })) { step++; off(o); store(o, r.split); return; }
+          lsSet(KEEP + o.code, JSON.stringify(norm(r.split)));
+        }
+        var pin = lsGet("kashta-group-pin:" + o.code) || "", kept = readKept(o.code);
+        /* The first riyals of a kashta fix its rate: today's, unless he wrote one himself. */
+        var rate = o.del || o.x.cur !== "sar" || (kept && kept.rate) ? Promise.resolve(o.rate || 0)
+          : o.typed ? Promise.resolve(o.rate) : getRate().then(function (v) { return v || o.rate; });
+        return rate.then(function (v) {
+          var cur = opOf(o.code, o.id);
+          if (!cur || cur.rev !== o.rev) return;   /* changed meanwhile: the next round has it */
+          editOp(o, function (c) { c.tried = o.rev; });
+          return (o.del ? inLine("splitDel", [o.me, pin, o.id, o.code]) : inLine("splitSave", [o.me, pin, { id: o.id, what: o.x.what, amt: o.x.amt, cur: o.x.cur, by: o.x.by, on: o.x.on }, !!o.edit, v, o.code])).then(function (r) {
+            step++;
+            if (!r || typeof r !== "object" || r.ok === undefined) throw new Error("no answer");
+            if (r.ok) off(o);
+            else if (r.reason === "rate") throw new Error("rate");
+            else {
+              /* No room in the sheet: it stays on the phone, and says why. The rest is over for good. */
+              editOp(o, function (c) { if (c.rev !== o.rev) return; if (r.reason !== "many") return false; c.bad = r.reason; });
+              K().toast((o.x ? "«" + o.x.what + "»: " : "") + (WHY[r.reason] || "ما انحفظ. جرب مرة ثانية."));
+            }
+            if (r.split) store(o, r.split); else if (o.code === CODE) redraw();
+          });
+        });
+      });
+    }
+    var slow = setTimeout(markWait, SLOW_MS);
+    running = next().then(function () {
+      clearTimeout(slow);
+      running = null;
+      if (sent) K().toast("انرفع اللي كان بانتظار النت.");
+    }, function () {
+      clearTimeout(slow);
+      step++;
+      running = null;
+      markWait();
+    });
+    return running;
+  }
+  /* What is written, up to the sheet: gives true when it got there (or was turned away) and false
+     when it stays on the phone for now. Weak net does not keep him waiting. */
+  function send1(o) {
+    putOp(o);
+    redraw();
+    var got = flush().then(function () { return !opOf(o.code, o.id); });
+    return Promise.race([got, new Promise(function (r) { setTimeout(function () { r(!opOf(o.code, o.id)); }, SLOW_MS); })]);
+  }
 
   var WHY = {
     notyours: "بس اللي كتبه أو مدير الكشتة يقدر يغيّره.", gone: "هالمصروف انحذف.", already: "سبقك أحد وأشّر عليها.",
@@ -163,7 +314,7 @@
   function change(fn, args) {
     var code = CODE;
     step++;
-    return K().call(fn, args.concat([code])).then(function (r) {
+    return inLine(fn, args.concat([code])).then(function (r) {
       step++;
       if (code !== CODE) return null;
       if (r && r.split) take(r.split);
@@ -175,14 +326,26 @@
       return null;
     });
   }
+  /* The sheet did not answer: the last kept, or else only the kashta's people, so that an expense
+     can be written down even where «القطية» was never opened with net. */
+  function noAnswer() {
+    stale = true;
+    var p = K().members();
+    if (!RAW && p.length) {
+      if (p.indexOf(me()) < 0) p.push(me());
+      show({ people: p, rate: 0, ex: [], paid: [], guess: true });
+    } else draw();
+  }
   function ask() {
     var code = CODE, at = step;
     if (!code) return;
+    var slow = setTimeout(function () { if (code === CODE && at === step && !stale) noAnswer(); }, SLOW_MS);
     K().call("splitGet", [code]).then(function (r) {
+      clearTimeout(slow);
       if (code !== CODE || at !== step) return;
-      if (r && r.ok) take(r.split);
+      if (r && r.ok) { take(r.split); flush(); }
       else if (!S) { stale = true; draw(); }
-    }, function () { if (code === CODE && at === step) { stale = true; draw(); } });
+    }, function () { clearTimeout(slow); if (code === CODE && at === step) noAnswer(); });
   }
 
   /* Today's riyals to one dinar. Two addresses of the same free list; else the last one this
@@ -200,7 +363,7 @@
     var got = from("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/kwd.min.json")
       .then(null, function () { return from("https://latest.currency-api.pages.dev/v1/currencies/kwd.min.json"); })
       .then(function (v) { lsSet(RATE_KEY, String(v)); return v; }, function () { rateAsk = null; return Number(lsGet(RATE_KEY)) || 0; });
-    rateAsk = Promise.race([got, new Promise(function (r) { setTimeout(function () { r(Number(lsGet(RATE_KEY)) || 0); }, 8000); })])
+    rateAsk = Promise.race([got, new Promise(function (r) { setTimeout(function () { rateAsk = null; r(Number(lsGet(RATE_KEY)) || 0); }, SLOW_MS); })])
       .then(function (v) { if (!v) rateAsk = null; return v; });
     return rateAsk;
   }
@@ -222,7 +385,7 @@
       main.appendChild(el("p", "sp-hint", stale ? "ما قدرت أفتح القطية. تأكد من النت وجرب مرة ثانية." : "لحظة…"));
       return;
     }
-    if (stale) main.appendChild(el("p", "sp-hint", "ما فيه نت، وهذا آخر شي عندك."));
+    if (stale || S.guess) main.appendChild(el("p", "sp-hint sp-off", S.guess ? "ما فيه نت، ومصاريف الربع ما تبين للحين. اللي تضيفه ينحفظ وينرفع إذا رجع النت." : "ما فيه نت، وهذا آخر شي عندك."));
     var c = calc(S), any = S.ex.length > 0;
     bar.lastChild.hidden = !any;
 
@@ -241,7 +404,7 @@
       card.appendChild(sum);
     } else {
       var e = el("div", "sp-empty");
-      e.appendChild(el("b", null, "ما فيه مصاريف للحين"));
+      if (!S.guess) e.appendChild(el("b", null, "ما فيه مصاريف للحين"));
       e.appendChild(el("p", null, "اللي يشتري شي يضيفه هني، والحسبة تطلع بروحها."));
       card.appendChild(e);
     }
@@ -262,6 +425,14 @@
       row.appendChild(txt(mine ? "تدفع " + toName(p.to) : p.to === me() ? p.from + " يدفع لك" : p.from + " يدفع " + toName(p.to), "", big));
       var b = btn("sp-pay", "تم الدفع", function () {
         b.disabled = true;
+        /* What others do not see yet cannot be settled: it goes up first. */
+        if (waiting(CODE)) {
+          flush().then(function () {
+            b.disabled = false;
+            K().toast(waiting(CODE) ? "فيه مصروف بانتظار النت. أشّر «تم الدفع» بعد ما ينرفع." : "انرفعت المصاريف. شيك على المبلغ واضغط مرة ثانية.");
+          });
+          return;
+        }
         var seen = S.paid.map(function (x) { return x.id; }), id = newId();
         change("splitPaid", [me(), { id: id, from: p.from, to: p.to, amt: p.amt }, seen]).then(function () { b.disabled = false; });
       }, "تم الدفع: " + p.from + " " + toName(p.to));
@@ -285,6 +456,7 @@
       S.ex.slice().reverse().forEach(function (e) {
         var can = e.who === me() || !!K().ownerPin(), row = can ? btn("sp-row sp-ex", null, function () { openForm(e); }, "عدّل " + e.what) : el("div", "sp-row");
         row.appendChild(txt(e.what, "دفعها " + (e.by === me() ? "أنت" : e.by) + (e.on.length ? "، على " + e.on.join(" و") : "")));
+        if (e.wait || e.bad) row.lastChild.appendChild(el("i", "sp-t2 sp-wait", e.bad ? "ما انرفع. " + (WHY[e.bad] || "") : "بانتظار النت"));
         var m = exMoney(e), a = el("span", "sp-amt", m[0] + " ");
         a.appendChild(el("small", null, m[1]));
         row.appendChild(a);
@@ -295,7 +467,7 @@
     if (c.both) {
       var r = el("div", "sp-rate");
       r.appendChild(el("span", null, "الدينار بـ" + num(S.rate, 2) + " ريال"));
-      if (K().ownerPin()) r.appendChild(btn(null, "عدّل السعر", openRate));
+      if (K().ownerPin() && RAW.rate) r.appendChild(btn(null, "عدّل السعر", openRate));
       main.appendChild(r);
     }
   }
@@ -355,7 +527,8 @@
 
   function openForm(old) {
     var by = old ? old.by : S.people.indexOf(me()) >= 0 ? me() : S.people[0], cur = old ? old.cur : lsGet(CUR_KEY) === "sar" ? "sar" : "kwd";
-    var id = old ? old.id : newId(), saving = false;
+    var id = old ? old.id : newId(), saving = false, code = CODE;
+    var inSheet = !!old && RAW.ex.some(function (e) { return e.id === old.id; });
     var f = openSheet(old ? "عدّل المصروف" : "أضف مصروف", save);
     var what = field(f, "شنو شريت؟", 40);
     what.placeholder = "مثلاً أغراض الجمعية";
@@ -366,8 +539,8 @@
     cs.setAttribute("role", "radiogroup");
     cs.setAttribute("aria-label", "العملة");
     var rateIn = null;
-    choices(cs, ["kwd", "sar"], "radio", function (x) { return x === cur; }, function (x) { cur = x; if (x === "sar" && !S.rate) getRate(); }, function (x) { return x === "sar" ? "ريال" : "دينار"; });
-    if (cur === "sar" && !S.rate) getRate();
+    choices(cs, ["kwd", "sar"], "radio", function (x) { return x === cur; }, function (x) { cur = x; if (x === "sar" && !RAW.rate) getRate(); }, function (x) { return x === "sar" ? "ريال" : "دينار"; });
+    if (cur === "sar" && !RAW.rate) getRate();
     var bl = el("p", "pk-lbl", "منو دفع؟"), bc = el("div", "pk-chips"), all = names();
     if (all.indexOf(by) < 0) all.unshift(by);
     bc.setAttribute("role", "radiogroup");
@@ -399,7 +572,11 @@
       var sure = false, del = btn("sp-del", "احذف المصروف", function () {
         if (!sure) { sure = true; del.textContent = "أكيد؟ اضغط مرة ثانية"; return; }
         del.disabled = ok.disabled = true;
-        change("splitDel", [me(), K().ownerPin(), old.id]).then(function (r) { if (r && r.ok) closeSheet(); else del.disabled = ok.disabled = false; });
+        var mine = sheet, op = { code: CODE, me: me(), id: old.id, del: true, edit: inSheet };
+        send1(op).then(function (done) {
+          if (sheet === mine) closeSheet();
+          if (!done) K().toast("انحذف من تلفونك، وينحذف عند الكل إذا رجع النت.");
+        });
       });
       f.appendChild(del);
     } else setTimeout(function () { try { what.focus(); } catch (e) {} }, 50);
@@ -416,17 +593,23 @@
       ok.textContent = "لحظة…";
       function again() { saving = ok.disabled = false; ok.textContent = "احفظ"; }
       var mine = sheet;
-      (cur === "sar" && !S.rate ? (rateIn && amount(rateIn.value) ? Promise.resolve(amount(rateIn.value)) : getRate()) : Promise.resolve(0)).then(function (rate) {
+      /* For riyals before the kashta has a rate: what he wrote, else the last one this phone got
+         (a fresh one is asked for when it goes up), else ask. */
+      var typed = rateIn ? amount(rateIn.value) : 0, need = cur === "sar" && !RAW.rate, known = typed || Number(lsGet(RATE_KEY)) || (S.rate || 0);
+      (need && !known ? getRate() : Promise.resolve(need ? known : 0)).then(function (rate) {
         if (sheet !== mine) return;
-        if (cur === "sar" && !S.rate && !(rate >= 1 && rate <= 100)) {
+        if (need && !(rate >= 1 && rate <= 100)) {
           again();
           if (!rateIn) rateIn = field(rateBox, "الدينار بكم ريال؟", 8, "decimal");
           K().toast("ما قدرت أجيب سعر الصرف، اكتبه.");
           rateIn.focus();
           return;
         }
-        change("splitSave", [me(), K().ownerPin(), { id: id, what: w, amt: a, cur: cur, by: by, on: who.length === pool.length ? [] : who }, !!old, rate]).then(function (r) {
-          if (r && r.ok) { lsSet(CUR_KEY, cur); if (sheet === mine) closeSheet(); } else again();
+        var op = { code: code, me: me(), id: id, x: { what: w, amt: a, cur: cur, by: by, on: who.length === pool.length ? [] : who }, edit: inSheet, rate: rate, typed: !!typed };
+        lsSet(CUR_KEY, cur);
+        send1(op).then(function (done) {
+          if (sheet === mine) closeSheet();
+          if (!done) K().toast(KEPT_MSG);
         });
       });
     }
@@ -490,8 +673,9 @@
 
   window.KashtaSplit = {
     open: function (code) {
-      CODE = code; S = null; stale = false; step++;
-      try { var k = JSON.parse(lsGet(KEEP + code) || "null"); if (k) S = norm(k); } catch (e) {}
+      CODE = code; stale = false; step++;
+      RAW = readKept(code);
+      S = RAW ? merge(RAW, code) : null;
       if (!box) {
         box = document.getElementById("splitView");
         box.appendChild(el("div"));
@@ -510,9 +694,17 @@
       clearInterval(timer);
       timer = setInterval(function () { if (!document.hidden && !sheet) ask(); }, 30000);
     },
-    close: function () { CODE = ""; S = null; step++; clearInterval(timer); closeSheet(); }
+    close: function () { CODE = ""; RAW = S = null; step++; clearInterval(timer); closeSheet(); }
   };
   (window.KashtaBusy = window.KashtaBusy || []).push(function () { return !!sheet; });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeSheet(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden && CODE && !sheet) ask(); });
+
+  /* What waits goes up whichever page of the site is open here, not only «القطية». */
+  markWait();
+  function later() { if (!document.hidden && ops().length) flush(); }
+  setTimeout(later, 4000);
+  setInterval(later, 60000);
+  window.addEventListener("online", function () { setTimeout(function () { later(); if (CODE && !sheet) ask(); }, 1000); });
+  document.addEventListener("visibilitychange", later);
 })();

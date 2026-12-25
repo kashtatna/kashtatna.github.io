@@ -40,7 +40,7 @@
 <script src="pts-group.js?v=2"></script>
 <link rel="stylesheet" href="home/app.css?v=32">
 <link rel="stylesheet" href="home/recipes.css?v=3">
-<link rel="stylesheet" href="home/split.css?v=2">
+<link rel="stylesheet" href="home/split.css?v=3">
 <style>
   /* Layout idea: one phone-width column. A sticky strip keeps the count and the
      two controls in reach; the meals block asks who is buying what, then the
@@ -501,6 +501,11 @@
   .rowtext { display: flex; flex-direction: column; min-width: 0; }
   .row.done .txt { color: var(--muted); text-decoration: line-through; }
   .who { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .claimlost { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; padding: 12px 14px; border: 1.5px solid var(--accent); border-radius: 14px; background: var(--accent-soft); }
+  .claimlost[hidden] { display: none; }
+  .claimlost ul { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; list-style: none; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+  .claimlost button { flex: none; min-width: 60px; min-height: 44px; margin: 0; }
+  .duty > .who { margin: 0; }
   .who.has { color: var(--accent); font-weight: 600; }
   .row.taken label { cursor: default; }
   input[type="checkbox"]:disabled { opacity: .55; cursor: default; }
@@ -1097,6 +1102,7 @@
 
     <!-- «قطية الرحلة»: who paid what and who pays whom (home/split.js; Abdullah, 24 Dec 2026). -->
     <div id="splitRow" class="splitrow"><button type="button" id="splitOpen" class="sp-open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/></svg><span>قطية الرحلة</span><svg class="sp-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></button></div>
+    <div id="claimLost" class="claimlost" role="status" hidden><ul id="claimLostList"></ul><button type="button" id="claimLostOk" class="small">تم</button></div>
     <section id="splitView" class="splitview" hidden aria-label="قطية الرحلة"></section>
 
     <section id="ownerBox" class="ownerbox" hidden>
@@ -1799,8 +1805,7 @@
     }, function () {
       setUnsent(p.code, p.me, true);
       if (leaving === true) return;
-      if (!OFF) toast("ما انحفظ تأشيرك. تأكد من النت.");
-      else if (!OFF_TOLD) { OFF_TOLD = true; toast("تأشيرك محفوظ بتلفونك، وينرسل إذا رجع النت."); }
+      if (!OFF_TOLD) { OFF_TOLD = true; toast("تأشيرك محفوظ بتلفونك، وينرسل إذا رجع النت."); }
     });
   }
 
@@ -1842,7 +1847,7 @@
   }
 
   function applyShared(sh) {
-    SHARED = normShared(sh);
+    SHARED = withMine(normShared(sh));
     checkTrip();
     render();
   }
@@ -1875,32 +1880,179 @@
     });
   }
 
-  function toggleClaim(key, mineNow) {
-    var holders = (SHARED.claims[key] || []).filter(function (n) { return n !== ME; });
-    if (!mineNow) holders.push(ME);
-    if (holders.length) SHARED.claims[key] = holders; else delete SHARED.claims[key];
-    if (mineNow && SHARED.loaded[key]) {
-      var stillIn = SHARED.loaded[key].filter(function (n) { return n !== ME; });
-      if (stillIn.length) SHARED.loaded[key] = stillIn; else delete SHARED.loaded[key];
-    }
-    render();
-    send(mineNow ? "unclaim" : "claim", [ME, key, CODE], function (res) {
-      if (res && res.ok === false) {
-        if (res.reason === "full") toast("سبقك " + joinNames(res.by) + " عليه.");
-        else if (res.reason === "gone") toast("هذا الغرض انشال من القائمة.");
-      }
+  /* «عليّ» without net (Abdullah, 25 Dec 2026). What this person did on shared items (took one,
+     let it go, ticked it into the car) is written on the phone first, one entry per item with how
+     it should end up, and leaves the phone's list only when the sheet has it. Asking the sheet for
+     the same thing twice changes nothing, so an answer that got lost on the way is simply asked for
+     again. An item someone else took first stays with them, and this person is told in a box that
+     waits for his tap. An entry made before «رحلة جديدة للكل» is not counted in the new trip.
+     Entry: {code, me, key, want: true|false|null, car: true|false|null, trip, wait, rev}. */
+  var CLAIMS_KEY = "kashta-claims-wait", LOST_KEY = "kashta-claims-lost", claimMem = null;
+  var KEPT_MSG = "انحفظ بتلفونك، وينرفع إذا رجع النت.", SENT_MSG = "انرفع اللي كان بانتظار النت.";
+  function claimOps() {
+    if (claimMem) return claimMem;
+    try { var a = JSON.parse(lsGet(CLAIMS_KEY) || "[]"); return Array.isArray(a) ? a.filter(function (o) { return o && o.code && o.me && o.key; }) : []; } catch (e) { return []; }
+  }
+  function saveClaimOps(a) {
+    try {
+      if (a.length) window.localStorage.setItem(CLAIMS_KEY, JSON.stringify(a)); else window.localStorage.removeItem(CLAIMS_KEY);
+      claimMem = null;
+    } catch (e) { claimMem = a; }   /* no room on the phone: at least while the page is open */
+  }
+  function sameOp(a, b) { return a.code === b.code && a.me === b.me && a.key === b.key; }
+  function findOp(o, list) { return (list || claimOps()).filter(function (x) { return sameOp(x, o); })[0] || null; }
+  /* `change(entry)` alters the entry as it is now; giving back false takes it off the list. */
+  function editOp(o, change) {
+    var a = claimOps(), cur = findOp(o, a);
+    if (cur && change(cur) === false) a = a.filter(function (x) { return x !== cur; });
+    saveClaimOps(a);
+  }
+  function noNet() { return OFF || navigator.onLine === false; }
+  /* Whether an item's row says «بانتظار النت». */
+  function waitMark(key, mine) { var o = findOp({ code: CODE, me: ME, key: key }); return !!(o && o.wait && (mine || o.want === false)); }
+  function needOfKey(key) {
+    var n = 0;
+    CATALOG.forEach(function (s) {
+      if (s.kind === "role" && key === ROLE + SEP + s.name) n = 1;
+      s.items.forEach(function (it) { if (key === s.name + SEP + it.name) n = it.need; });
     });
+    return n;
+  }
+  /* What the sheet says, with this person's own waiting changes on it. */
+  function withMine(sh) {
+    claimOps().forEach(function (o) {
+      if (o.code !== CODE || o.me !== ME || o.trip !== sh.trip) return;
+      function put(map, on) {
+        var l = (map[o.key] || []).filter(function (n) { return n !== ME; });
+        if (on) l.push(ME);
+        if (l.length) map[o.key] = l; else delete map[o.key];
+      }
+      var has = (sh.claims[o.key] || []).indexOf(ME) >= 0;
+      if (o.want === true && !has && (sh.claims[o.key] || []).length < needOfKey(o.key)) { put(sh.claims, true); has = true; }
+      if (o.want === false) { put(sh.claims, false); put(sh.loaded, false); has = false; }
+      if (o.car !== null && has) put(sh.loaded, o.car);
+    });
+    return sh;
   }
 
-  function setLoaded(key, on) {
-    var list = (SHARED.loaded[key] || []).filter(function (n) { return n !== ME; });
-    if (on) list.push(ME);
-    if (list.length) SHARED.loaded[key] = list; else delete SHARED.loaded[key];
-    render();
-    send("setLoaded", [ME, key, on, CODE], function (res) {
-      if (res && res.ok === false && res.reason === "notmine") toast("هذا الغرض مو عليك.");
-    });
+  var claimsRun = false, claimsFailed = 0, claimsTold = false;
+  function claimsWait(tell) {
+    var a = claimOps(), n = a.filter(function (o) { return !o.wait; }).length;
+    if (n) { a.forEach(function (o) { o.wait = true; }); saveClaimOps(a); if (loaded) render(); }
+    if (tell && a.length && !claimsTold) { claimsTold = true; toast(KEPT_MSG); }
   }
+  /* A tap: the entry, then up to the sheet at once if it can. */
+  function putClaim(key, ch) {
+    var a = claimOps(), me = { code: CODE, me: ME, key: key }, o = findOp(me, a);
+    if (!o) { o = me; o.want = o.car = null; a.push(o); }
+    if (ch.want !== undefined) { o.car = ch.want && o.want === false ? false : null; o.want = ch.want; }
+    if (ch.car !== undefined) o.car = ch.car;
+    o.trip = SHARED.trip;
+    o.rev = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    if (noNet()) o.wait = true;
+    saveClaimOps(a);
+    epoch++;
+    SHARED = withMine(SHARED);
+    render();
+    if (navigator.onLine === false) claimsWait(true); else sendClaims(true);
+  }
+  function lostAll() { try { var o = JSON.parse(lsGet(LOST_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function setLost(code, list) { var all = lostAll(); if (list.length) all[code] = list; else delete all[code]; lsSet(LOST_KEY, JSON.stringify(all)); }
+  function tellLost(code, text) {
+    var l = Array.isArray(lostAll()[code]) ? lostAll()[code] : [];
+    if (l.indexOf(text) < 0) setLost(code, l.concat(text));
+    paintLost();
+    if (code !== CODE || !$("claimLost").offsetParent) toast(text);
+  }
+  function paintLost() {
+    var l = CODE && lostAll()[CODE], box = $("claimLost");
+    box.hidden = !(Array.isArray(l) && l.length);
+    var ul = $("claimLostList");
+    ul.textContent = "";
+    if (!box.hidden) l.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+  }
+  $("claimLostOk").addEventListener("click", function () { setLost(CODE, []); paintLost(); });
+
+  /* Sends the waiting entries one after another until none is left or the net fails. */
+  function sendClaims(tapped) {
+    if (claimsRun || !claimOps().length || navigator.onLine === false) return;
+    if (!tapped && Date.now() - claimsFailed < 20000) return;
+    claimsRun = true;
+    busy++;
+    var last = null, at = 0, trips = {}, waited = 0, lost = false;
+    function done(failed) {
+      claimsRun = false;
+      busy--;
+      if (failed) { claimsFailed = Date.now(); claimsWait(!!tapped || claimOps().some(function (o) { return !o.wait; })); return; }
+      claimsFailed = 0;
+      claimsTold = false;
+      if (waited && !lost) toast(SENT_MSG);
+      if (!CODE || !loaded || busy > 0) return;
+      if (last && last.code === CODE && at === epoch && !OFF) applyShared(last.shared); else refresh();
+    }
+    function ask(fn, args) {   /* a call that never answers must not hold the rest for good */
+      return inTurn(function () {
+        return new Promise(function (ok, no) { var t = setTimeout(function () { no(new Error("slow")); }, 45000); call(fn, args).then(function (r) { clearTimeout(t); ok(r); }, function (e) { clearTimeout(t); no(e); }); });
+      });
+    }
+    function next() {
+      var a = claimOps(), o = a.filter(function (x) { return x.code === CODE; })[0] || a[0];
+      if (!o) { done(false); return; }
+      /* One that waited may be from before a new trip was started. */
+      if (o.wait && trips[o.code] === undefined) {
+        ask("poll", [o.code]).then(function (st) {
+          trips[o.code] = st && st.shared ? Number(st.shared.trip) || 1 : 0;
+          next();
+        }, function () { done(true); });
+        return;
+      }
+      if (o.wait && trips[o.code] !== o.trip) {
+        editOp(o, function () { return false; });
+        lost = true;
+        if (trips[o.code] && o.want) tellLost(o.code, "بدت رحلة جديدة، واللي حجزته بدون نت ما انحسب. احجزه مرة ثانية.");
+        next();
+        return;
+      }
+      var fn = o.want === true ? "claim" : o.want === false ? "unclaim" : "setLoaded";
+      at = epoch;
+      var slow = setTimeout(function () { claimsWait(true); }, SLOW_MS);
+      ask(fn, fn === "setLoaded" ? [o.me, o.key, o.car === true, o.code] : [o.me, o.key, o.code]).then(function (res) {
+        clearTimeout(slow);
+        if (!res || typeof res !== "object" || res.ok === undefined) { done(true); return; }
+        if (res.shared) { last = { code: o.code, shared: res.shared }; keepShared(o.code, res.shared); }
+        if (o.wait) waited++;
+        if (res.ok === false) {
+          var item = o.key.split(SEP).pop(), here = !o.wait && o.code === CODE;
+          /* He may have let it go himself in the meantime: then there is nothing to tell. */
+          var cur = findOp(o), mind = !cur || cur.want !== false || o.want === false;
+          editOp(o, function (c) { return !(c.want === o.want || res.reason === "nokashta"); });
+          if (o.wait) lost = true;
+          if (!mind) {}
+          else if (res.reason === "full") { if (here) toast("سبقك " + joinNames(res.by) + " عليه."); else tellLost(o.code, "«" + item + "» سبقك عليه " + joinNames(res.by) + "، فما انحجز باسمك."); }
+          else if (res.reason === "gone") { if (here) toast("هذا الغرض انشال من القائمة."); else tellLost(o.code, "«" + item + "» انشال من القائمة."); }
+          else if (res.reason === "notmine") { if (here) toast("هذا الغرض مو عليك."); else if (o.car) tellLost(o.code, "«" + item + "» ما عاد عليك."); }
+        } else editOp(o, function (c) {
+          if (o.want !== null) { if (c.want === o.want) c.want = null; }
+          else if (c.want === null && c.car === o.car) c.car = null;
+          return c.want !== null || c.car !== null;
+        });
+        next();
+      }, function () { clearTimeout(slow); done(true); });
+    }
+    next();
+  }
+  /* The kept copy follows, so the page opened again without net shows it. */
+  function keepShared(code, shared) {
+    kept("state:" + code).then(function (st) { if (st) { st.shared = shared; keep("state:" + code, st); } });
+  }
+  /* Left from before the page was closed: they are old now, whatever they were then. */
+  claimsWait(false);
+  setTimeout(function () { sendClaims(); }, 3000);
+  window.addEventListener("online", function () { claimsFailed = 0; setTimeout(function () { sendClaims(); }, 1000); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) sendClaims(); });
+
+  function toggleClaim(key, mineNow) { putClaim(key, { want: !mineNow }); }
+  function setLoaded(key, on) { putClaim(key, { car: on }); }
 
   function toggleExtra(name, on) {
     SHARED.extras = SHARED.extras.filter(function (x) { return x !== name; });
@@ -1958,7 +2110,7 @@
       rememberKashta(code);
       CATALOG = Array.isArray(st.catalog) ? st.catalog : [];
       LIST = normList(st.list);
-      SHARED = normShared(st.shared);
+      SHARED = withMine(normShared(st.shared));
       MEMBERS = Array.isArray(st.members) ? st.members.slice() : [];
       if (ME) {
         if (OFF) { PERSONAL = cached() || freshPersonal(SHARED.trip); checkTrip(); }
@@ -1968,6 +2120,7 @@
       showKashtaHead();
       render();
       if (SPLIT_NEXT) { SPLIT_NEXT = false; openSplit(false); }
+      if (!OFF) sendClaims();
     }
   }
 
@@ -1985,8 +2138,8 @@
       if (OFF) {   /* the net is back */
         OFF = false;
         note("");
-        if (ME && lsGet(unsentKey(CODE, ME))) savePersonalSoon();
       }
+      if (ME && !pendingSave && lsGet(unsentKey(CODE, ME))) savePersonalSoon();
       gotInfo(st.info);
       flushPts();
       if (st.kashta && KASHTA && (st.kashta.name !== KASHTA.name || st.kashta.by !== KASHTA.by)) {
@@ -1998,7 +2151,7 @@
       if (JSON.stringify(cat) !== JSON.stringify(CATALOG)) { CATALOG = cat; changed = true; }
       var lst = normList(st.list);
       if (JSON.stringify(lst) !== JSON.stringify(LIST)) { LIST = lst; changed = true; }
-      var sh = normShared(st.shared);
+      var sh = withMine(normShared(st.shared));
       if (JSON.stringify(sh) !== JSON.stringify(SHARED)) { SHARED = sh; changed = true; }
       var mem = Array.isArray(st.members) ? st.members : MEMBERS;
       if (JSON.stringify(mem) !== JSON.stringify(MEMBERS)) { MEMBERS = mem.slice(); changed = true; }
@@ -2006,6 +2159,7 @@
       checkTrip();
       if (trip !== PERSONAL.trip) changed = true;
       if (changed) render();
+      sendClaims();
     }, function () {});
   }
   setInterval(function () { if (!document.hidden) refresh(); }, POLL_MS);
@@ -2016,14 +2170,16 @@
   /* ---------- rendering ---------- */
 
   /* Status lines under a shared item, one per person who took it. */
-  function statusLines(holders, inCar, need, named) {
-    if (!holders.length) return [need >= 2 ? "يكفي اثنين" : "يكفي واحد"];
+  function statusLines(holders, inCar, need, named, wait) {
+    if (wait && holders.indexOf(ME) < 0) wait = "إلغاؤك بانتظار النت";
+    if (!holders.length) return [wait || (need >= 2 ? "يكفي اثنين" : "يكفي واحد")];
     var lines = holders.map(function (n) {
       var car = inCar.indexOf(n) >= 0;
-      if (n === ME) return car ? "بسيارتك" : "عليك، أشّر إذا حطيته بالسيارة";
+      if (n === ME) return (car ? "بسيارتك" : wait ? "عليك" : "عليك، أشّر إذا حطيته بالسيارة") + (wait ? "، بانتظار النت" : "");
       if (named) return car ? "بالسيارة" : "للحين مو بالسيارة";
       return car ? "بسيارة " + n : "على " + n + "، للحين مو بالسيارة";
     });
+    if (typeof wait === "string") lines.push(wait);
     if (need >= 2 && holders.length < need) lines.push("يبي واحد بعد");
     return lines;
   }
@@ -2105,7 +2261,7 @@
       strike = allIn;
       /* Taken by one other person and nothing left to take: their name at the end of the row. */
       var named = !mine && full && holders.length === 1;
-      var lines = statusLines(holders, inCar, need, named);
+      var lines = statusLines(holders, inCar, need, named, waitMark(key, mine));
       if (holders.length || !quiet) {
         lines.forEach(function (line) {
           body.appendChild(el("span", holders.length && line !== "يبي واحد بعد" ? "who has" : "who", line));
@@ -2213,6 +2369,7 @@
     q.appendChild(label);
     card.appendChild(q);
 
+    if (waitMark(key, mine)) card.appendChild(el("p", "who has", mine ? "بانتظار النت" : "إلغاؤك بانتظار النت"));
     if (mine) {
       label.textContent = sec.name + " عليك";
       var cancel = el("button", "claim cancel", "إلغاء");
@@ -2325,6 +2482,7 @@
   }
 
   function render() {
+    paintLost();
     if (!ME || !loaded) return;
     renderOwner();
     meName.textContent = ME;
@@ -3415,12 +3573,17 @@
       PERSONAL.onlyLeft = false;
       savePersonalSoon();
       /* also your «حطيته بالسيارة» marks; what you said is on you stays on you */
+      var mineIn = Object.keys(SHARED.loaded).filter(function (k) { return SHARED.loaded[k].indexOf(ME) >= 0; });
       Object.keys(SHARED.loaded).forEach(function (k) {
         var left = SHARED.loaded[k].filter(function (n) { return n !== ME; });
         if (left.length) SHARED.loaded[k] = left; else delete SHARED.loaded[k];
       });
+      var ticked = [];
+      claimOps().forEach(function (o) { if (o.code === CODE && o.me === ME && o.car) ticked.push(o.key); });
+      if (noNet()) mineIn.forEach(function (k) { if (ticked.indexOf(k) < 0) ticked.push(k); });
+      ticked.forEach(function (k) { putClaim(k, { car: false }); });
       render();
-      send("clearMyCar", [ME, CODE]);
+      if (!noNet()) send("clearMyCar", [ME, CODE]);
       toast("مسحت تأشيراتك. اللي عليك باقي عليك.");
       return;
     }
@@ -4470,6 +4633,7 @@
     name: function () { return KASHTA ? KASHTA.name : ""; },
     link: kashtaLink,
     ownerPin: ownerPin,
+    members: function () { return loaded ? MEMBERS.slice() : []; },
     current: function () { return CODE && loaded && KASHTA ? { code: CODE, name: KASHTA.name, gaps: LAST_GAPS } : null; },
     last: function () {
       var codes = myCodes() || [], o = lastSaved();
@@ -4787,7 +4951,7 @@
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=2" defer></script>
 <script src="home/recipes.js?v=6" defer></script>
-<script src="home/split.js?v=2" defer></script>
+<script src="home/split.js?v=3" defer></script>
 <script src="home/app.js?v=49" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
@@ -4974,6 +5138,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.62" defer></script>
+<script src="ver.js?v=2.63" defer></script>
 </body>
 </html>
