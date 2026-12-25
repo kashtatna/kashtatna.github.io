@@ -1669,7 +1669,40 @@
     return p;
   }
 
+  /* The last answers of the sheet, kept on the phone for the desert (Abdullah, 25 Dec 2026): a
+     kashta opened or looked at with net opens without it, and so does the list of kashtas. They
+     sit in the phone's page store, not in localStorage, which the recorded tracks need. */
+  var KEPT_STORE = "kashta-data", KEPT_LAST = {}, SLOW_MS = 8000;
+  var OLD_NOTE = "ما فيه نت، وهذا آخر شي عندك.";
+  function keptUrl(key) { return new URL("kept/" + encodeURIComponent(key), window.location.href.split(/[?#]/)[0]).href; }
+  function keep(key, data) {
+    if (!window.caches) return;
+    var text = JSON.stringify(data);
+    if (KEPT_LAST[key] === text) return;
+    KEPT_LAST[key] = text;
+    window.caches.open(KEPT_STORE).then(function (c) { return c.put(keptUrl(key), new Response(text)); }).then(null, function () { delete KEPT_LAST[key]; });
+  }
+  function kept(key) {
+    if (!window.caches) return Promise.resolve(null);
+    return window.caches.open(KEPT_STORE).then(function (c) { return c.match(keptUrl(key)); })
+      .then(function (r) { return r ? r.json() : null; }).then(null, function () { return null; });
+  }
+  function keepAnswer(fn, args, res) {
+    if (!res || res.missing) return;
+    if (fn === "getState" || fn === "poll") {
+      var st = {};
+      Object.keys(res).forEach(function (k) { if (k !== "personal") st[k] = res[k]; });
+      keep("state:" + args[fn === "poll" ? 0 : 1], st);
+    } else if (fn === "myKashtas" && Array.isArray(res.list)) keep("mine", res.list);
+  }
+
   function call(fn, args, opts) {
+    return callNet(fn, args, opts).then(function (res) {
+      try { keepAnswer(fn, args || [], res); } catch (e) {}
+      return res;
+    });
+  }
+  function callNet(fn, args, opts) {
     var tries = 0;
     function go() {
       return call1(fn, args, opts).then(null, function (e) {
@@ -1731,10 +1764,19 @@
   }
   function cacheLocal() { if (CODE && ME) lsSet(cacheKey(), JSON.stringify(PERSONAL)); }
 
-  var saveTimer = null, pendingSave = null;
+  /* Own ticks that did not reach the sheet (no net): this phone's copy wins the next time the
+     kashta loads, and is sent then. */
+  function unsentKey(code, me) { return "kashta-unsent:" + code + ":" + me; }
+  function setUnsent(code, me, on) {
+    if (on) lsSet(unsentKey(code, me), "1");
+    else { try { window.localStorage.removeItem(unsentKey(code, me)); } catch (e) {} }
+  }
+
+  var saveTimer = null, pendingSave = null, OFF = false, OFF_TOLD = false;
   function savePersonalSoon() {
     if (!CODE || !ME) return;
     cacheLocal();
+    if (navigator.onLine === false) setUnsent(CODE, ME, true);
     pendingSave = { me: ME, code: CODE, data: PERSONAL };
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = setTimeout(flushSave, 700);
@@ -1752,8 +1794,13 @@
     if (!p) return;
     var data = JSON.parse(JSON.stringify(p.data));
     var job = function () { return call("savePersonal", [p.me, data, p.code], { keepalive: leaving === true }); };
-    (leaving === true ? job() : inTurn(job)).then(null, function () {
-      if (leaving !== true) toast("ما انحفظ تأشيرك. تأكد من النت.");
+    (leaving === true ? job() : inTurn(job)).then(function () {
+      if (!pendingSave) setUnsent(p.code, p.me, false);
+    }, function () {
+      setUnsent(p.code, p.me, true);
+      if (leaving === true) return;
+      if (!OFF) toast("ما انحفظ تأشيرك. تأكد من النت.");
+      else if (!OFF_TOLD) { OFF_TOLD = true; toast("تأشيرك محفوظ بتلفونك، وينرسل إذا رجع النت."); }
     });
   }
 
@@ -1768,8 +1815,9 @@
 
   function adoptPersonal(server) {
     var fromServer = server && typeof server === "object" && Object.keys(server).length ? validPersonal(server) : null;
-    PERSONAL = fromServer || cached() || freshPersonal(SHARED.trip);
-    if (!fromServer) savePersonalSoon();
+    var mine = lsGet(unsentKey(CODE, ME)) ? cached() : null;
+    PERSONAL = mine || fromServer || cached() || freshPersonal(SHARED.trip);
+    if (mine || !fromServer) savePersonalSoon();
     checkTrip();
     cacheLocal();
   }
@@ -1820,7 +1868,10 @@
       busy--;
       if (code !== CODE) return;
       toast("ما انحفظ. تأكد من النت وجرب مرة ثانية.");
-      if (busy === 0) refresh();
+      if (busy > 0) return;
+      if (!OFF) { refresh(); return; }
+      /* No net: the page goes back to what is really in the sheet. */
+      kept("state:" + code).then(function (st) { if (st && OFF && busy === 0 && code === CODE) applyShared(st.shared); });
     });
   }
 
@@ -1864,14 +1915,39 @@
     var code = CODE;
     if (!code) return;
     note("");
+    OFF = OFF_TOLD = false;
+    /* Without net, or while it takes long, the kept copy. Gives true when it is on the page. */
+    function openKept() {
+      return kept("state:" + code).then(function (st) {
+        if (!st || code !== CODE || loaded) return loaded && OFF;
+        OFF = true;
+        take(st);
+        note(OLD_NOTE);
+        return true;
+      });
+    }
+    var slow = setTimeout(openKept, SLOW_MS);
     withSpin(call("getState", [ME, code])).then(function (st) {
+      clearTimeout(slow);
       if (code !== CODE) return;
+      if (OFF && st && !st.missing) { refresh(); return; }
       if (!st || st.missing) {
         forgetKashta(code);
         toast("ما لقيت هالكشتة. يمكن انحذفت أو اللنك ناقص.");
         openHome(true);
         return;
       }
+      take(st);
+      note("");
+    }, function () {
+      clearTimeout(slow);
+      openKept().then(function (there) {
+        if (there || code !== CODE) return;
+        note("ما قدرت أحمّل القائمة. تأكد من النت وحدّث الصفحة.");
+        if (SPLIT_NEXT) { SPLIT_NEXT = false; openSplit(false); }
+      });
+    });
+    function take(st) {
       KASHTA = st.kashta;
       lsSet(LAST_KEY, JSON.stringify({ code: code, name: KASHTA ? KASHTA.name : "" }));
       INFO = typeof st.info === "string" ? st.info : "";
@@ -1884,17 +1960,15 @@
       LIST = normList(st.list);
       SHARED = normShared(st.shared);
       MEMBERS = Array.isArray(st.members) ? st.members.slice() : [];
-      if (ME) adoptPersonal(st.personal);
+      if (ME) {
+        if (OFF) { PERSONAL = cached() || freshPersonal(SHARED.trip); checkTrip(); }
+        else adoptPersonal(st.personal);
+      }
       loaded = true;
-      note("");
       showKashtaHead();
       render();
       if (SPLIT_NEXT) { SPLIT_NEXT = false; openSplit(false); }
-    }, function () {
-      if (code !== CODE) return;
-      note("ما قدرت أحمّل القائمة. تأكد من النت وحدّث الصفحة.");
-      if (SPLIT_NEXT) { SPLIT_NEXT = false; openSplit(false); }
-    });
+    }
   }
 
   function refresh() {
@@ -1907,6 +1981,11 @@
         toast("ما لقيت هالكشتة. يمكن انحذفت.");
         openHome(true);
         return;
+      }
+      if (OFF) {   /* the net is back */
+        OFF = false;
+        note("");
+        if (ME && lsGet(unsentKey(CODE, ME))) savePersonalSoon();
       }
       gotInfo(st.info);
       flushPts();
@@ -3526,7 +3605,7 @@
     css.rel = "stylesheet";
     css.href = "weather/app.css?v=18";
     document.head.appendChild(css);
-    wxLoad = ["weather/rate.js?v=16", "weather/sky.js?v=1", "weather/data.js?v=6", "weather/app.js?v=37"].filter(function (src) {
+    wxLoad = ["weather/rate.js?v=16", "weather/sky.js?v=1", "weather/data.js?v=7", "weather/app.js?v=38"].filter(function (src) {
       return !(/rate\.js/.test(src) && window.WX) && !(/sky\.js/.test(src) && window.Sky) && !(/data\.js/.test(src) && window.WXData);
     }).reduce(function (p, src) {
       return p.then(function () {
@@ -4215,16 +4294,34 @@
 
   function loadHome() {
     renderHome(null);
+    var done = false;
+    function openKept() {
+      return kept("mine").then(function (list) {
+        var codes = myCodes() || [];
+        list = (list || []).filter(function (k) { return codes.indexOf(k.code) >= 0; });
+        if (!list.length || CODE || done) return false;
+        renderHome(list);
+        myNote.textContent = OLD_NOTE;
+        myNote.hidden = false;
+        return true;
+      });
+    }
+    var slow = setTimeout(openKept, SLOW_MS);
     withSpin(call("myKashtas", [myCodes() || [], LEGACY, ME])).then(function (res) {
+      done = true;
+      clearTimeout(slow);
       if (CODE) return;
       LEGACY = false;
       HOME_LIST = res && Array.isArray(res.list) ? res.list : [];
       saveCodes(HOME_LIST.map(function (k) { return k.code; }));
       renderHome(HOME_LIST);
     }, function () {
-      if (CODE) return;
-      renderHome([]);
-      myNote.textContent = "ما قدرت أحمّل كشتاتك. تأكد من النت وحدّث الصفحة.";
+      clearTimeout(slow);
+      openKept().then(function (there) {
+        if (there || CODE) return;
+        renderHome([]);
+        myNote.textContent = "ما قدرت أحمّل كشتاتك. تأكد من النت وحدّث الصفحة.";
+      });
     });
   }
 
@@ -4685,13 +4782,13 @@
 <script src="ptr.js?v=1" defer></script>
 <script src="weather/rate.js?v=16" defer></script>
 <script src="weather/sky.js?v=1" defer></script>
-<script src="weather/data.js?v=6" defer></script>
+<script src="weather/data.js?v=7" defer></script>
 <script src="home/vendor/adhan.js?v=1" defer></script>
 <script src="home/vendor/suncalc.js?v=1" defer></script>
 <script src="home/adhkar.js?v=2" defer></script>
 <script src="home/recipes.js?v=5" defer></script>
 <script src="home/split.js?v=2" defer></script>
-<script src="home/app.js?v=48" defer></script>
+<script src="home/app.js?v=49" defer></script>
 <script>
   /* The app on the phone without the net: the main page keeps itself (sw.js), and سجّل مساري
      its own copy (track/sw.js), from the first time the app is opened with net. */
@@ -4877,6 +4974,6 @@
   window.addEventListener("kashta-sync", function () { paint(); });
 })();
 </script>
-<script src="ver.js?v=2.60" defer></script>
+<script src="ver.js?v=2.61" defer></script>
 </body>
 </html>

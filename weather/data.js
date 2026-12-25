@@ -32,8 +32,57 @@
     var a = getJSON("https://air-quality-api.open-meteo.com/v1/air-quality?" + q + "&hourly=dust&forecast_days=" + Math.min(7, n)).catch(function () { return null; });
     return Promise.all([f, a]).then(function (res) {
       var fs = [].concat(res[0]), as = res[1] ? [].concat(res[1]) : [];
+      if (n === DAYS_AHEAD && !hourly) keep(pts, fs, as);
       return fs.map(function (x, i) { return merge(x, as[i]); });
     });
+  }
+  /* The last full forecasts, kept on the phone for the desert (25 Dec 2026): one entry per question,
+     named after its points. kept(pts) gives {at, list} with, for each point, the forecast of the
+     nearest kept one (within 30 km), from today on; null when one of them has none. */
+  var STORE = "kashta-wxdata", STORE_MAX = 10, NEAR_KM = 30;
+  function keep(pts, fs, as) {
+    if (!window.caches) return;
+    var url = new URL("/kept/wx/" + pts.map(function (p) { return p.lat + "," + p.lon; }).join(";"), window.location.href).href;
+    window.caches.open(STORE).then(function (c) {
+      return c.delete(url).then(function () { return c.put(url, new Response(JSON.stringify({ at: Date.now(), f: fs, a: as }))); })
+        .then(function () { return c.keys(); })
+        .then(function (ks) { return Promise.all(ks.slice(0, Math.max(0, ks.length - STORE_MAX)).map(function (k) { return c.delete(k); })); });
+    }).then(null, function () {});
+  }
+  function km(a, lat, lon) {
+    var y = (a.lat - lat) * 111.2, x = (a.lon - lon) * 111.2 * Math.cos(a.lat * Math.PI / 180);
+    return Math.sqrt(x * x + y * y);
+  }
+  function fromToday(x) {
+    if (!x || !x.hourly) return x;
+    var t = kNow().toISOString().slice(0, 10), i = 0, H = {};
+    while (i < x.hourly.time.length && x.hourly.time[i].slice(0, 10) < t) i++;
+    Object.keys(x.hourly).forEach(function (k) { H[k] = x.hourly[k].slice(i); });
+    return { hourly: H };
+  }
+  function kept(pts) {
+    if (!window.caches) return Promise.resolve(null);
+    return window.caches.open(STORE).then(function (c) {
+      return c.keys().then(function (ks) {
+        return Promise.all(ks.map(function (k) { return c.match(k).then(function (r) { return r.json(); }); })).then(function (all) {
+          var at = Infinity, list = pts.map(function (p) {
+            var best = null;
+            ks.forEach(function (k, e) {
+              decodeURIComponent(k.url.split("/kept/wx/")[1] || "").split(";").forEach(function (s, i) {
+                var q = s.split(","), d = km(p, +q[0], +q[1]);
+                if (d <= NEAR_KM && all[e].f[i] && (!best || d < best.d - 1 || (d < best.d + 1 && all[e].at > best.at))) best = { d: d, at: all[e].at, f: all[e].f[i], a: all[e].a[i] };
+              });
+            });
+            if (!best) return null;
+            var f = fromToday(best.f);
+            if (!f.hourly.time.length) return null;
+            at = Math.min(at, best.at);
+            return merge(f, fromToday(best.a));
+          });
+          return list.length && list.every(Boolean) ? { at: at, list: list } : null;
+        });
+      });
+    }).then(null, function () { return null; });
   }
   function mean(hs, k) {
     var sum = 0, n = 0;
@@ -110,5 +159,5 @@
     { id: "ula", name: "العلا", lat: 26.61, lon: 37.92, country: "sa" },
     { id: "tabuk", name: "تبوك", lat: 28.40, lon: 36.57, country: "sa" }
   ];
-  window.WXData = { load: load, getJSON: getJSON, MODELS: MODELS, DAYS_AHEAD: DAYS_AHEAD, kNow: kNow, PLACES: PLACES };
+  window.WXData = { load: load, kept: kept, getJSON: getJSON, MODELS: MODELS, DAYS_AHEAD: DAYS_AHEAD, kNow: kNow, PLACES: PLACES };
 })();

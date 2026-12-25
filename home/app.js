@@ -220,9 +220,13 @@
       saveWx();
       paintWeather();
     }, function () {
-      wxBusy = false;
-      S.wxErr = true;
-      paintWeather();
+      /* No net: the last forecast kept on the phone for here, with the time it is from. */
+      (S.wx && S.wx.full ? Promise.resolve(null) : D.kept([{ lat: loc.lat, lon: loc.lon }])).then(function (k) {
+        wxBusy = false;
+        S.wxErr = true;
+        if (k && S.loc.lat === loc.lat && S.loc.lon === loc.lon) S.wx = { lat: loc.lat, lon: loc.lon, at: k.at, hours: k.list[0].hours, full: k.list[0] };
+        paintWeather();
+      });
     });
   }
   function dayWord(iso) {
@@ -268,7 +272,9 @@
     }
     $("hmRain").classList.remove("retry");
     $("hmNow").parentNode.classList.remove("wx-fail");
-    upd.textContent = "تحدّث " + hm(new Date(w.at));
+    /* Out with no net it can be from days back: then the day too. */
+    var age = Math.round((Date.parse(kn.toISOString().slice(0, 10)) - Date.parse(new Date(w.at + 3 * 3600e3).toISOString().slice(0, 10))) / 864e5);
+    upd.textContent = "تحدّث " + (age === 1 ? "أمس " : age > 1 ? WX.dayName(new Date(w.at + 3 * 3600e3).toISOString().slice(0, 10)) + " " : "") + hm(new Date(w.at));
     var h = hours[i], next = hours[i + 1] || h, f = kn.getUTCMinutes() / 60;
     var temp = h.temp === null ? null : next.temp === null ? h.temp : h.temp + (next.temp - h.temp) * f;
     $("hmTemp").textContent = temp === null ? "–" : String(Math.round(temp));
@@ -1378,7 +1384,7 @@
     $("hmRain").addEventListener("click", function () { if (S.wxErr && !S.wx) getWeather(true); });
     ["hmNow", "hmNight"].forEach(function (id) {
       $(id).addEventListener("click", function () {
-        K.weather({ lat: S.loc.lat, lon: S.loc.lon, name: S.loc.none ? "" : S.loc.name, data: S.wx && S.wx.full ? S.wx.full : null }, $(id).getAttribute("data-q"));
+        K.weather({ lat: S.loc.lat, lon: S.loc.lon, name: S.loc.none ? "" : S.loc.name, data: S.wx && S.wx.full ? S.wx.full : null, old: S.wx && S.wxErr ? S.wx.at : 0 }, $(id).getAttribute("data-q"));
       });
     });
     $("hmAdhkar").addEventListener("click", openAdhkar);

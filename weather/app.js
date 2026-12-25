@@ -219,8 +219,9 @@
       S.err = false;
       if (!S.data) render();
       var places = allPlaces();
-      return load(places).then(function (all) {
+      function got(all, at) {
         var data = {};
+        S.old = at || 0;
         places.forEach(function (p, i) { data[p.id] = all[i]; });
         /* A place saved while this was loading keeps the forecast it already has. */
         allPlaces().forEach(function (p) { if (!data[p.id] && S.data && S.data[p.id]) data[p.id] = S.data[p.id]; });
@@ -228,13 +229,17 @@
         S.loadedAt = Date.now();
         var first = all[0].hours[0].time.slice(0, 10);
         if (first !== S.today) { S.today = first; fillSelects(); syncWhen(); }
-        $("updated").textContent = "آخر تحديث: " + clock(kNow());
+        $("updated").textContent = "آخر تحديث: " + (at ? oldWhen(at) : clock(kNow()));
         $("refresh").hidden = false;
         render();
-      }, function () {
+      }
+      return load(places).then(function (all) { got(all, 0); }, function () {
         /* A failed refresh keeps the numbers already on screen. */
-        if (S.data) toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية.");
-        else { S.err = true; render(); }
+        if (S.data) { toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية."); return null; }
+        return window.WXData.kept(places).then(function (k) {
+          if (S.data) return;
+          if (k) got(k.list, k.at); else { S.err = true; render(); }
+        });
       });
     }
     /* The extra point: my location, a place found by name, or a spot picked on the map. */
@@ -245,12 +250,26 @@
       return load([pt]).then(function (r) {
         if (S.pt !== pt) return;
         pt.data = r[0];
+        pt.old = 0;
         render();
       }, function () {
-        if (S.pt !== pt) return;
-        if (keep === true && pt.data) toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية.");
-        else { pt.err = true; render(); }
+        if (S.pt !== pt) return null;
+        if (keep === true && pt.data) { toast("ما قدرنا نحدّث. شيك على النت وجرب مرة ثانية."); return null; }
+        return window.WXData.kept([pt]).then(function (k) {
+          if (S.pt !== pt) return;
+          if (k) { pt.data = k.list[0]; pt.old = k.at; } else pt.err = true;
+          render();
+        });
       });
+    }
+    /* A forecast kept on the phone, shown without net: when it is from. */
+    function oldWhen(at) {
+      var d = new Date(at + 3 * 3600e3), iso = isoDay(d), n = daysBetween(iso, isoDay(kNow()));
+      return (n === 0 ? "" : n === 1 ? "أمس " : WX.dayName(iso) + " ") + clock(d);
+    }
+    function oldNote() {
+      var at = !S.compare && S.place === "pt" ? S.pt && S.pt.old : S.old;
+      return at ? '<p class="note oldwx">ما فيه نت، وهذا آخر توقع عندك (' + esc(oldWhen(at)) + ").</p>" : "";
     }
     function usePoint(pt) {
       picked("place");
@@ -451,7 +470,7 @@
       var o = analyse(data);
       if (!o) { tint(null); out.innerHTML = '<div class="card"><p class="note">ما فيه توقع لهالوقت.</p></div>'; return; }
       tint(o.level);
-      out.innerHTML =
+      out.innerHTML = oldNote() +
         '<div class="card verdict">' +
           '<div class="vtop"><div class="vmain">' +
           '<p class="vwhere">' + esc(name) + "، " + esc(spanText(false)) + "</p>" +
@@ -1366,9 +1385,9 @@
       var p = S.pt;
       if (p && p.kind === "me" && p.lat === pt.lat && p.lon === pt.lon) {
         if (pt.name) p.name = pt.name;
-        if (pt.data) p.data = pt.data;
+        if (pt.data) { p.data = pt.data; p.old = pt.old || 0; }
       } else {
-        p = S.pt = { kind: "me", name: pt.name || "موقعك", lat: pt.lat, lon: pt.lon, data: pt.data || null };
+        p = S.pt = { kind: "me", name: pt.name || "موقعك", lat: pt.lat, lon: pt.lon, data: pt.data || null, old: pt.old || 0 };
       }
       if (p.data) render(); else loadPt();
       mapUpdate();
